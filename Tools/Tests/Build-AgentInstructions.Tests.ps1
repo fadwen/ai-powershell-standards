@@ -267,20 +267,13 @@ Describe 'Content of instruction files' -Tag 'Unit' {
         @($failures) -join '; ' | Should-BeString ''
     }
 
-    It 'Indents every PowerShell sample as the CI rules check it in <RelativePath>' -ForEach $markdownCases {
-        # The settings that the CI rules give a project. A project that copies a sample must not
-        # fail the layout gate that the same standards tell it to switch on.
-        $settings = @{
-            IncludeRules = @('PSUseConsistentIndentation')
-            Rules = @{
-                PSUseConsistentIndentation = @{
-                    Enable = $true
-                    Kind = 'space'
-                    IndentationSize = 4
-                    PipelineIndentation = 'IncreaseIndentationForFirstPipeline'
-                }
-            }
-        }
+    It 'Lays out every PowerShell sample as the shipped settings check in <RelativePath>' -ForEach $markdownCases {
+        # The layout rules of the settings file that the installer gives a project, read from that
+        # file so that the test follows it. A project that copies a sample must not fail the
+        # layout gate that the same standards tell it to switch on.
+        $settingsPath = Join-Path -Path $repositoryRoot -ChildPath 'PSScriptAnalyzerSettings.psd1'
+        $shipped = Import-PowerShellDataFile -LiteralPath $settingsPath
+        $settings = @{ IncludeRules = @($shipped['Rules'].Keys); Rules = $shipped['Rules'] }
         $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
         $fences = @(& $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' })
 
@@ -294,7 +287,7 @@ Describe 'Content of instruction files' -Tag 'Unit' {
                     if ($_.Length -ge $margin) { $_.Substring($margin) } else { $_ }
                 }) -join "`n"
             foreach ($finding in @(Invoke-ScriptAnalyzer -ScriptDefinition $code -Settings $settings)) {
-                "line $($fence.Line + $finding.Line)"
+                "line $($fence.Line + $finding.Line) $($finding.RuleName)"
             }
         }
 

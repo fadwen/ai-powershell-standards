@@ -54,7 +54,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Three samples, in the function rules, the PlatyPS rules, and the Pester migration guide, indented
   a line that continues an expression after an operator, which `PSUseConsistentIndentation` reports
   under the settings that the CI rules give. Each expression is now in parentheses, which the rule
-  accepts, and the style notes say to write it that way. A test runs every PowerShell sample through that rule.
+  accepts, and the style notes say to write a break after an operator or a comma that way. A test
+  runs every PowerShell sample through the layout rules of `PSScriptAnalyzerSettings.psd1`.
 
 ## [2.0.0] - 2026-11-24
 
