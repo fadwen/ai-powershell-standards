@@ -17,11 +17,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - A file that a command writes on purpose to hold a secret is a credential store, and no longer a
-  SEC-06 finding in every review. SEC-54 says what it needs: readable by the current user only, and
-  the secret encrypted or in a secret vault, with help that says what is stored. SEC-55 allows
-  plain-text credentials for a person to read only for accounts that the code itself created in a
-  test environment, only when the caller asks for the file. The security review skill checks such
-  a file against the two rules.
+  SEC-06 finding in every review. SEC-54 says where a secret that is kept for later use goes: a
+  secret vault, or a file that only the current user has access to and that holds the secret
+  encrypted, with help that says what is stored. SEC-55 allows plain-text credentials for a person
+  to read only for accounts that the code itself created in a test environment, only when the
+  caller asks for the file. The notes say what the permissions are on each platform, and the new
+  example `New-PrivateFile` sets them before the secret is written. `Export-Clixml` of a credential
+  encrypts on Windows only, so such a file does not meet SEC-54 on Linux or macOS. The security
+  review skill checks such a file against the two rules.
 - The credential scan runs trufflehog 3.100.1, pinned by the SHA-256 of each of its six release
   archives, and a scan that the installer adds with `-IncludeCredentialScan trufflehog` gets the same
   pin. The statements of the CI rules and the `powershell-credential-scan` skill about trufflehog
