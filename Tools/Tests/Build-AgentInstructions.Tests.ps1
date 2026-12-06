@@ -267,6 +267,33 @@ Describe 'Content of instruction files' -Tag 'Unit' {
         @($failures) -join '; ' | Should-BeString ''
     }
 
+    It 'Lays out every PowerShell sample as the shipped settings check in <RelativePath>' -ForEach $markdownCases {
+        # The layout rules of the settings file that the installer gives a project, read from that
+        # file so that the test follows it. A project that copies a sample must not fail the
+        # layout gate that the same standards tell it to switch on.
+        $settingsPath = Join-Path -Path $repositoryRoot -ChildPath 'PSScriptAnalyzerSettings.psd1'
+        $shipped = Import-PowerShellDataFile -LiteralPath $settingsPath
+        $settings = @{ IncludeRules = @($shipped['Rules'].Keys); Rules = $shipped['Rules'] }
+        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
+        $fences = @(& $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' })
+
+        $failures = foreach ($fence in $fences) {
+            # A sample inside a list item is indented as a whole. That indent is not part of it.
+            $codeLines = $fence.Code.Split("`n")
+            $margin = ($codeLines | Where-Object { $_.Trim() } |
+                    ForEach-Object { $_.Length - $_.TrimStart().Length } |
+                    Measure-Object -Minimum).Minimum
+            $code = ($codeLines | ForEach-Object {
+                    if ($_.Length -ge $margin) { $_.Substring($margin) } else { $_ }
+                }) -join "`n"
+            foreach ($finding in @(Invoke-ScriptAnalyzer -ScriptDefinition $code -Settings $settings)) {
+                "line $($fence.Line + $finding.Line) $($finding.RuleName)"
+            }
+        }
+
+        @($failures) -join '; ' | Should-BeString ''
+    }
+
     It 'Names only files that exist in <RelativePath>' -ForEach $markdownCases {
         $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
         $mentioned = [regex]::Matches($text, '`(?<path>\.github/instructions/[\w./-]+\.md)`') |

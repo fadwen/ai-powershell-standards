@@ -460,8 +460,8 @@ foreach ($setupFile in $setupFiles) {
             $isSetupBlock = $false
             if ($statement -is [System.Management.Automation.Language.PipelineAst]) {
                 $first = $statement.PipelineElements[0]
-                $isSetupBlock = $first -is [System.Management.Automation.Language.CommandAst] -and
-                    $first.GetCommandName() -in 'BeforeAll', 'AfterAll'
+                $isSetupBlock = ($first -is [System.Management.Automation.Language.CommandAst] -and
+                    $first.GetCommandName() -in 'BeforeAll', 'AfterAll')
             }
 
             if (-not $isSetupBlock) {

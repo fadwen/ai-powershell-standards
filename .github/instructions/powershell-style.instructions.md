@@ -113,7 +113,8 @@ change. Do not reformat code that the task does not otherwise touch.
 
 ## Notes and examples
 
-Compliant layout (STY-02, STY-03, STY-04). Splatting replaces a long line and needs no backticks:
+Compliant layout (STY-02, STY-03, STY-04). Put an expression broken after an operator or a comma
+in parentheses, and indent its next line. Splatting replaces a long line and needs no backticks:
 
 ```powershell
 $copyParameters = @{
