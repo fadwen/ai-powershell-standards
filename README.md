@@ -148,7 +148,12 @@ code and tests that pass as shipped. Copy it, install the standards beside it, a
 ```powershell
 $projectPath = 'C:\Projects\MyModule'
 Copy-Item -LiteralPath ./ai-powershell-standards/Templates/Powershell-Module -Destination $projectPath -Recurse
-./ai-powershell-standards/Tools/Install-CopilotStandards.ps1 -ProjectPath $projectPath -IncludeAnalyzerSettings -IncludeSyncWorkflow
+$install = @{
+    ProjectPath = $projectPath
+    IncludeAnalyzerSettings = $true
+    IncludeSyncWorkflow = $true
+}
+./ai-powershell-standards/Tools/Install-CopilotStandards.ps1 @install
 Invoke-Pester -Path (Join-Path -Path $projectPath -ChildPath 'Tests')
 ```
 
