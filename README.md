@@ -148,7 +148,12 @@ code and tests that pass as shipped. Copy it, install the standards beside it, a
 ```powershell
 $projectPath = 'C:\Projects\MyModule'
 Copy-Item -LiteralPath ./ai-powershell-standards/Templates/Powershell-Module -Destination $projectPath -Recurse
-./ai-powershell-standards/Tools/Install-CopilotStandards.ps1 -ProjectPath $projectPath -IncludeAnalyzerSettings -IncludeSyncWorkflow
+$install = @{
+    ProjectPath = $projectPath
+    IncludeAnalyzerSettings = $true
+    IncludeSyncWorkflow = $true
+}
+./ai-powershell-standards/Tools/Install-CopilotStandards.ps1 @install
 Invoke-Pester -Path (Join-Path -Path $projectPath -ChildPath 'Tests')
 ```
 
@@ -428,8 +433,10 @@ To change a rule:
 3. Run `./Tools/Invoke-QualityGate.ps1`.
 
 The gate runs every test and fails below 80 percent coverage. The tests also check that the
-generated files match their sources, that every PowerShell sample in the instructions parses, that
-every file the instructions mention exists, and that the repository's own PowerShell passes
+generated files match their sources, that every PowerShell sample in the instructions, in this
+README, and in the other documents that [CONTRIBUTING.md](CONTRIBUTING.md) names parses, passes the
+layout rules of `PSScriptAnalyzerSettings.psd1`, and is ASCII, that every file the instructions
+mention exists, and that the repository's own PowerShell passes
 `Test-StandardsCompliance.ps1`. When a rule states how PowerShell or Pester behaves, test the
 statement on PowerShell 7.6 and Windows PowerShell 5.1 before writing it down, and on PowerShell
 7.7 as well when the statement is about 7.7.

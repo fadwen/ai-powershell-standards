@@ -41,8 +41,11 @@ that the agents read from them.
 - **Test a claim before writing it down.** Run a statement about how PowerShell, Pester, or a tool
   behaves on PowerShell 7.6 and Windows PowerShell 5.1 first, and say in the rule what was measured.
   Run a statement about PowerShell 7.7 on PowerShell 7.7 as well.
-- **Keep samples honest.** Every PowerShell sample in the instruction files and guides must parse
-  and be ASCII. The function and test templates are real files with their own tests.
+- **Keep samples honest.** Every PowerShell sample must parse, pass the layout rules of
+  `PSScriptAnalyzerSettings.psd1`, and be ASCII. That holds for the instruction files, the guides,
+  and the skills, and for `README.md`, this file, and the READMEs under `Templates` and
+  `powershell-standards`. The help Markdown under `docs`, which PlatyPS generates, is not read. The
+  function and test templates are real files with their own tests.
 - **Link only to installed files.** A link from an instruction file or a guide must stay inside
   `.github/instructions/`, or it dangles in every consumer. Name other files by path, and link to
   the rest of this repository by absolute GitHub URL.
