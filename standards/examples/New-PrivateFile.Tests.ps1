@@ -11,13 +11,8 @@ BeforeAll {
 
     # Describes who has access to a file in one string, so that one assertion reads the same on
     # every platform: the single entry of the access list on Windows, the file mode elsewhere.
-    function Get-TestFileAccess {
-        [CmdletBinding()]
-        [OutputType([string])]
-        param(
-            [Parameter(Mandatory)]
-            [string]$LiteralPath
-        )
+    $getFileAccess = {
+        param([string]$LiteralPath)
 
         if ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) {
             $security = Get-Acl -LiteralPath $LiteralPath
@@ -57,14 +52,14 @@ Describe 'New-PrivateFile' -Tag 'Unit', 'Public' {
 
             $result | Should-Be $storePath
             (Get-Item -LiteralPath $storePath).Length | Should-Be 0
-            Get-TestFileAccess -LiteralPath $storePath | Should-Be $expectedAccess
+            & $getFileAccess -LiteralPath $storePath | Should-Be $expectedAccess
         }
 
         It 'Gives the folder''s permissions to a file that is created without it' {
             # The reason the function exists: a new file is open to more than the current user.
             Set-Content -LiteralPath $storePath -Value 'plain' -Encoding ascii
 
-            Get-TestFileAccess -LiteralPath $storePath | Should-NotBe $expectedAccess
+            & $getFileAccess -LiteralPath $storePath | Should-NotBe $expectedAccess
         }
 
         It 'Restricts a file that is already there and keeps its content' {
@@ -73,7 +68,7 @@ Describe 'New-PrivateFile' -Tag 'Unit', 'Public' {
             $null = New-PrivateFile -LiteralPath $storePath
 
             (Get-Content -LiteralPath $storePath -Raw).Trim() | Should-Be 'kept'
-            Get-TestFileAccess -LiteralPath $storePath | Should-Be $expectedAccess
+            & $getFileAccess -LiteralPath $storePath | Should-Be $expectedAccess
         }
 
         It 'Keeps the access when <Writer> writes the secret afterwards' -ForEach @(
@@ -91,7 +86,7 @@ Describe 'New-PrivateFile' -Tag 'Unit', 'Public' {
             }
 
             (Get-Content -LiteralPath $storePath -Raw) | Should-MatchString ([regex]::Escape($text))
-            Get-TestFileAccess -LiteralPath $storePath | Should-Be $expectedAccess
+            & $getFileAccess -LiteralPath $storePath | Should-Be $expectedAccess
         }
 
         It 'Creates nothing under -WhatIf' {
@@ -118,7 +113,7 @@ Describe 'New-PrivateFile' -Tag 'Unit', 'Public' {
         BeforeEach {
             $null = New-PrivateFile -LiteralPath $storePath
             $password = [guid]::NewGuid().ToString()
-            $securePassword = ConvertTo-SecureString -String $password -AsPlainText -Force
+            $securePassword = [System.Net.NetworkCredential]::new('', $password).SecurePassword
             [PSCredential]::new('store-user', $securePassword) | Export-Clixml -LiteralPath $storePath
             $fileText = Get-Content -LiteralPath $storePath -Raw
             # The password as the hexadecimal digits of its UTF-16 bytes, which is how a
