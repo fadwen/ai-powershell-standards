@@ -155,7 +155,8 @@ counts as much as one listed here.
   (`Get-Credential`, `Read-Host`) when a credential or value is missing. It fails with an error that
   names what is missing.
 - **SEC-06** Secrets and personal data MUST NOT be written to any stream, log, error message, or
-  file. This includes dumping `$PSBoundParameters` or a whole input object.
+  file. This includes dumping `$PSBoundParameters` or a whole input object. A file that exists to
+  hold a secret is a credential store (SEC-54, SEC-55).
 - **SEC-10** Commands MUST NOT be built from strings: no `Invoke-Expression`, and no
   `[scriptblock]::Create()` on text that includes input. Pass arguments with splatting, or as an
   array for a native executable.
