@@ -58,8 +58,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   runs every PowerShell sample through the layout rules of `PSScriptAnalyzerSettings.psd1`.
 - The README's sample for a new module splats the installer's parameters. Its command line was 132
   characters, over the 115 that STY-03 and the analyzer settings it installs allow. The samples of
-  the README, `CONTRIBUTING.md`, and the READMEs of the templates and examples are now parsed and
-  checked for layout with those of the instruction files.
+  the README, `CONTRIBUTING.md`, and the READMEs of the templates and examples are now parsed,
+  checked for layout, and checked for non-ASCII characters with those of the instruction files.
 
 ## [2.0.0] - 2026-11-24
 
