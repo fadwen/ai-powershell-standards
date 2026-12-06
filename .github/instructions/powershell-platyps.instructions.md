@@ -333,8 +333,8 @@ To catch a changed signature as well, compare the parameters in the committed Ma
 the loaded command:
 
 ```powershell
-$commonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters +
-    [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
+$commonParameters = ([System.Management.Automation.PSCmdlet]::CommonParameters +
+    [System.Management.Automation.PSCmdlet]::OptionalCommonParameters)
 
 foreach ($commandName in $exported) {
     $committed = Import-MarkdownCommandHelp -Path "./docs/ModuleName/$commandName.md"

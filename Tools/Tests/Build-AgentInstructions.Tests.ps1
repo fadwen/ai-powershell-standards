@@ -267,6 +267,40 @@ Describe 'Content of instruction files' -Tag 'Unit' {
         @($failures) -join '; ' | Should-BeString ''
     }
 
+    It 'Indents every PowerShell sample as the CI rules check it in <RelativePath>' -ForEach $markdownCases {
+        # The settings that the CI rules give a project. A project that copies a sample must not
+        # fail the layout gate that the same standards tell it to switch on.
+        $settings = @{
+            IncludeRules = @('PSUseConsistentIndentation')
+            Rules = @{
+                PSUseConsistentIndentation = @{
+                    Enable = $true
+                    Kind = 'space'
+                    IndentationSize = 4
+                    PipelineIndentation = 'IncreaseIndentationForFirstPipeline'
+                }
+            }
+        }
+        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
+        $fences = @(& $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' })
+
+        $failures = foreach ($fence in $fences) {
+            # A sample inside a list item is indented as a whole. That indent is not part of it.
+            $codeLines = $fence.Code.Split("`n")
+            $margin = ($codeLines | Where-Object { $_.Trim() } |
+                    ForEach-Object { $_.Length - $_.TrimStart().Length } |
+                    Measure-Object -Minimum).Minimum
+            $code = ($codeLines | ForEach-Object {
+                    if ($_.Length -ge $margin) { $_.Substring($margin) } else { $_ }
+                }) -join "`n"
+            foreach ($finding in @(Invoke-ScriptAnalyzer -ScriptDefinition $code -Settings $settings)) {
+                "line $($fence.Line + $finding.Line)"
+            }
+        }
+
+        @($failures) -join '; ' | Should-BeString ''
+    }
+
     It 'Names only files that exist in <RelativePath>' -ForEach $markdownCases {
         $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
         $mentioned = [regex]::Matches($text, '`(?<path>\.github/instructions/[\w./-]+\.md)`') |

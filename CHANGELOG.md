@@ -51,6 +51,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   workflow say that every run does. A passing run wrote nothing to the log before, so a reader could
   not tell a scan that left nothing out from a step that did nothing. A run in which a scan fails
   writes no count, not even a partial one, because it would miss what the failed scan reports.
+- Three samples, in the function rules, the PlatyPS rules, and the Pester migration guide, indented
+  a line that continues an expression after an operator, which `PSUseConsistentIndentation` reports
+  under the settings that the CI rules give. Each expression is now in parentheses, which the rule
+  accepts, and the style notes say to write it that way. A test runs every PowerShell sample through that rule.
 
 ## [2.0.0] - 2026-11-24
 

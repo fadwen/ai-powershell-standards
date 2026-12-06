@@ -257,8 +257,8 @@ function ConvertTo-Outcome {
         # A lone element is a single object without the envelope's value property. A string is
         # IEnumerable (of characters) and a hashtable is IEnumerable (of entries), so both are
         # settled before the enumerable check.
-        $isLoneElement = $null -ne $InputObject -and $InputObject -isnot [string] -and
-            ($InputObject -is [hashtable] -or $InputObject -isnot [System.Collections.IEnumerable])
+        $isLoneElement = ($null -ne $InputObject -and $InputObject -isnot [string] -and
+            ($InputObject -is [hashtable] -or $InputObject -isnot [System.Collections.IEnumerable]))
         if ($isLoneElement) {
             if ($InputObject -is [hashtable]) {
                 $isLoneElement = -not $InputObject.ContainsKey('value')
