@@ -22,7 +22,8 @@ BeforeAll {
             }
             'protected={0}; {1}' -f $security.AreAccessRulesProtected, (@($entries) -join '; ')
         } else {
-            [string][System.IO.File]::GetUnixFileMode($LiteralPath)
+            # The mode in octal digits, as chmod writes it.
+            [System.Convert]::ToString([int][System.IO.File]::GetUnixFileMode($LiteralPath), 8)
         }
     }
 
@@ -30,7 +31,7 @@ BeforeAll {
         $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
         $expectedAccess = "protected=True; $currentUser=FullControl/Allow"
     } else {
-        $expectedAccess = 'UserRead, UserWrite'
+        $expectedAccess = '600'
     }
 }
 
