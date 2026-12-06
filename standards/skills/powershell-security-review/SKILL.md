@@ -13,7 +13,8 @@ Read `.github/instructions/powershell-security.instructions.md` first, unless it
    pipeline input. Treat each as untrusted unless the code proves otherwise.
 2. Follow each input to where it is used and check:
    - Secrets and credentials: SEC-01 to SEC-08, and SEC-50 to SEC-53 where the code uses a secret
-     vault. Search for literals that look like passwords, tokens, keys, and connection strings,
+     vault. A file that the code writes on purpose to hold a secret is checked against SEC-54 and
+     SEC-55, and not reported under SEC-06. Search for literals that look like passwords, tokens, keys, and connection strings,
      including in comments, defaults, and test data.
    - Web requests that carry a credential: SEC-09. Look for a request that does not pass
      `-MaximumRedirection 0`, and for `-FollowRelLink` and `-PreserveAuthorizationOnRedirect`.
@@ -25,7 +26,8 @@ Read `.github/instructions/powershell-security.instructions.md` first, unless it
    - Code signing, where the code signs files: SEC-30 to SEC-35.
    - Transport and privilege: SEC-14 and SEC-15.
 3. Check what the code writes. Verbose, debug, warning, and error messages, log files, and exported
-   files must not contain secrets or personal data.
+   files must not contain secrets or personal data. A credential store that meets SEC-54 or SEC-55
+   is the one exception. Report one that does not meet them.
 4. Run PSScriptAnalyzer. Its rules `PSAvoidUsingPlainTextForPassword`,
    `PSAvoidUsingConvertToSecureStringWithPlainText`, `PSAvoidUsingUsernameAndPasswordParams`, and
    `PSAvoidUsingInvokeExpression` cover part of this.

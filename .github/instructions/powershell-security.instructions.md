@@ -28,7 +28,8 @@ These rules apply to every `.ps1` and `.psm1` file.
   (`Get-Credential`, `Read-Host`) when a credential or value is missing. It fails with an error that
   names what is missing.
 - **SEC-06** Secrets and personal data MUST NOT be written to any stream, log, error message, or
-  file. This includes dumping `$PSBoundParameters` or a whole input object.
+  file. This includes dumping `$PSBoundParameters` or a whole input object. A file that exists to
+  hold a secret is a credential store (SEC-54, SEC-55).
 - **SEC-07** A `SecureString` MUST NOT be decrypted to plain text unless it is absolutely
   necessary. When it is, decrypt only during the method call that needs the value:
   `$connection.SetCredential($Credential.GetNetworkCredential())`.
@@ -117,6 +118,13 @@ These rules apply to every `.ps1` and `.psm1` file.
   stored for: `Low`, `Medium`, `High`, or `Critical`. A credential that fails MUST NOT be stored.
 - **SEC-53** Store a credential with `Set-Secret` in a named vault, and record with `-Metadata` who
   stored it, when, and at which security level.
+- **SEC-54** A file that the code writes in order to hold a secret MUST be readable by the current
+  user only, and MUST hold the secret encrypted, or be an entry in a secret vault (SEC-53). The
+  help of the command says what it stores and where.
+- **SEC-55** A credential MAY be written as plain text for a person to read only when all of these
+  hold: the code itself created the account, in a test environment; the caller asks for the file
+  with a parameter; the file is readable by the current user only; and the help says what the file
+  holds. A credential of an account that the code did not create MUST NOT be written this way.
 
 ## Notes and examples
 
@@ -609,7 +617,7 @@ token of 16 or more. In a single-quoted string a quote character is written twic
 string. The password pattern also matches `$password = Get-Secret -Name Db`, so read a match before
 reporting it.
 
-### Secret vault (SEC-50 to SEC-53)
+### Secret vault and credential stores (SEC-50 to SEC-55)
 
 The `Get-Secret` call for SEC-50 is the sample under SEC-02 above.
 
@@ -646,3 +654,17 @@ if ($PSCmdlet.ShouldProcess($Name, 'Store credential')) {
 
 The help of `Set-Secret` says that a metadata value must be a string, an integer, or a `DateTime`,
 and that the call fails when the vault does not support metadata.
+
+**SEC-54, SEC-55.** SEC-06 is about a secret that leaks into output. A file that a command writes
+on purpose, because holding the secret is what the command is for, is a credential store, and these
+two rules say what it needs. A review reports such a file under them and not under SEC-06, and it
+still reports one that is not protected, or whose help does not say what it holds.
+
+`Export-Clixml` of a `PSCredential` is one way to hold a secret encrypted. Measured on PowerShell
+7.6.10 and Windows PowerShell 5.1, on Windows: the file does not hold the password as plain text,
+and `Import-Clixml` by the same user returns it. That was not measured on Linux or macOS; use a
+secret vault there.
+
+SEC-55 is for a tool that builds a test environment and has to hand a person the passwords of the
+accounts it made. It is the caller's choice in every run, so the parameter has no default that
+writes the file.
