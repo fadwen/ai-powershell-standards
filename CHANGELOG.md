@@ -30,6 +30,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   pin. The statements of the CI rules and the `powershell-credential-scan` skill about trufflehog
   were measured again on 3.100.1 on Linux, macOS, and Windows, and hold as written; only the share
   of random values that it leaves out is restated from the new runs.
+- The statements that name a servicing release of PowerShell were measured again on PowerShell
+  7.6.11 and 7.7.1, with Windows PowerShell 5.1 beside them, and name those versions: the table of
+  what a calling script sees, the web request statements of SEC-09, the features and the changed
+  behaviour of 7.7, and the PSFramework statements of the `powershell-logging` skill. Each holds
+  as written, and no rule changed.
 - The README shows what the installer writes: the start and the end of its table, with the number of
   rows in a new project, and a filter that lists only the files that a run changed. A test compares
   both with the installer's real output.

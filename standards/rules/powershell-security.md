@@ -183,7 +183,7 @@ foreach ($key in $context.Keys) {
 }
 ```
 
-**SEC-09.** Measured on PowerShell 7.6.10 and 7.7.0, against a local server that answers as two
+**SEC-09.** Measured on PowerShell 7.6.11 and 7.7.1, against a local server that answers as two
 hosts:
 
 | Where the request goes | `Authorization` header | A key in another header, such as `X-Api-Key` |
@@ -220,7 +220,7 @@ in the standards repository, under `standards/examples`:
 
 <!-- include: standards/examples/Get-PagedResponse.ps1 -->
 
-Run on PowerShell 7.7.0, PowerShell 7.6.10, and Windows PowerShell 5.1 under strict mode, against the
+Run on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1 under strict mode, against the
 same server. Three pages arrived with the credential on each, whether the link was absolute or
 relative, stood among other relations, or came in a header named `link`. Each of these ended the
 function with an error and without a further request: a next link on another host, a next link
@@ -258,7 +258,7 @@ param(
 )
 ```
 
-A path parameter carries no length limit (SEC-16). Measured on PowerShell 7.6.10 and Windows
+A path parameter carries no length limit (SEC-16). Measured on PowerShell 7.6.11 and Windows
 PowerShell 5.1: a path of 40,000 characters fails with an error when it is read or written.
 
 **SEC-11.** The exception for a command line run as given rests on its rights: the user who
@@ -545,7 +545,7 @@ function below does that. It and its tests are files in the standards repository
 
 <!-- include: standards/examples/New-PrivateFile.ps1 -->
 
-Run on Windows with PowerShell 7.6.10 and Windows PowerShell 5.1, and on Linux and macOS with
+Run on Windows with PowerShell 7.6.11 and Windows PowerShell 5.1, and on Linux and macOS with
 PowerShell 7.6: a file made with `Set-Content` alone is open to more than the current user, the
 function leaves the one entry or the mode `600`, and `Export-Clixml`, `Set-Content`, and
 `[System.IO.File]::WriteAllText()` into the file afterwards keep that.

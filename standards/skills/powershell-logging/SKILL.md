@@ -15,8 +15,8 @@ Read these first, unless they are already loaded:
 - `.github/instructions/powershell-error-handling.instructions.md`
 - `.github/instructions/powershell-security.instructions.md`
 
-Every statement about PSFramework below was measured with PSFramework 1.15.479 on PowerShell 7.7.0,
-PowerShell 7.6.10, and Windows PowerShell 5.1.
+Every statement about PSFramework below was measured with PSFramework 1.15.479 on PowerShell 7.7.1,
+PowerShell 7.6.11, and Windows PowerShell 5.1.
 
 ## Steps
 
@@ -75,7 +75,7 @@ decides where the messages go.
 - Do not pass `-ErrorRecord` for a failure. PSFramework adds the exception's message to the logged
   message, and that message can hold what SEC-06 keeps out. The message of a file system error
   holds the resolved path, with the user name under a profile, even when the caller gave a
-  relative path: measured with an access-denied folder on PowerShell 7.6.10 and Windows
+  relative path: measured with an access-denied folder on PowerShell 7.6.11 and Windows
   PowerShell 5.1. Name the type of the exception in the message instead. The caller still gets
   the whole error from `$PSCmdlet.WriteError($_)`.
 - Do not write a message for every item of a large input. One call took between 16 microseconds
