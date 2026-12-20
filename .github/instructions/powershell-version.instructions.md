@@ -403,7 +403,7 @@ publisher, as it ships Pester 3.4.0.
 | --- | --- | --- |
 | PSScriptAnalyzer | 1.25.0 | |
 | Pester | 6.2.0 | See `.github/instructions/powershell-pester.instructions.md` |
-| Microsoft.PowerShell.PlatyPS | 1.0.3 | See `.github/instructions/powershell-platyps.instructions.md` |
+| Microsoft.PowerShell.PlatyPS | 1.0.4 | See `.github/instructions/powershell-platyps.instructions.md` |
 | Microsoft.PowerShell.PSResourceGet | 1.2.0 | Included with PowerShell 7.6. PowerShell 7.6.10 includes 1.2.1, and 7.7.0 includes 1.3.1. |
 | Microsoft.PowerShell.ThreadJob | 2.2.0 | Included with PowerShell 7.6 |
 | PSReadLine | 2.4.5 | Included with PowerShell 7.6 |

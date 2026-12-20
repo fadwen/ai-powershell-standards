@@ -30,6 +30,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   pin. The statements of the CI rules and the `powershell-credential-scan` skill about trufflehog
   were measured again on 3.100.1 on Linux, macOS, and Windows, and hold as written; only the share
   of random values that it leaves out is restated from the new runs.
+- The rules name Microsoft.PowerShell.PlatyPS 1.0.4, in PLT-01, the tool versions, the drift gate
+  sample, and the `powershell-module-help` skill. Every statement of the help rules about the
+  module was run again on 1.0.4 beside 1.0.3, on PowerShell 7.6 and Windows PowerShell 5.1, and
+  the two versions gave the same result for each.
 - The README shows what the installer writes: the start and the end of its table, with the number of
   rows in a new project, and a filter that lists only the files that a run changed. A test compares
   both with the installer's real output.

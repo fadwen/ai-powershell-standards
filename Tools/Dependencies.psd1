@@ -38,7 +38,7 @@
         @{
             Name = 'Microsoft.PowerShell.PlatyPS'
             Source = 'PSGallery'
-            Version = '1.0.3'
+            Version = '1.0.4'
             PinnedIn = @{
                 'standards/rules/powershell-version.md' = '| Microsoft.PowerShell.PlatyPS | {0} |'
                 'standards/rules/powershell-platyps.md' = "PlatyPS'; ModuleVersion = '{0}'"
