@@ -58,7 +58,7 @@ the shared rules in the standards repository.
 Both are pinned to a commit, with the release in a comment beside it:
 
 - `actions/checkout` v7.0.1
-- `peter-evans/create-pull-request` v8.1.3
+- `peter-evans/create-pull-request` v8.1.4
 
 ## credential-scan.yml
 

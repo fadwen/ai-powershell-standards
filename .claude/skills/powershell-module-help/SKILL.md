@@ -10,7 +10,7 @@ holds the rules and every command used below.
 
 ## Steps
 
-1. Confirm the tool. `Get-Module -ListAvailable Microsoft.PowerShell.PlatyPS` must show version 1.0.3
+1. Confirm the tool. `Get-Module -ListAvailable Microsoft.PowerShell.PlatyPS` must show version 1.0.4
    or later. Do not use the retired `platyPS` module or its commands.
 2. Find the state of the module's help: whether `docs/<ModuleName>/` exists, which exported commands
    have a Markdown file, and whether the exported functions carry `.EXTERNALHELP`.

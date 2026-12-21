@@ -9,7 +9,7 @@ returns come from a fixed table that knows the services Billing, Identity, and R
 - PowerShell 7.6 or later, Core edition. The module calls no platform-specific commands.
 - No other module is needed to use it.
 - Pester 6.3.0 or later, to run the tests.
-- Microsoft.PowerShell.PlatyPS 1.0.3 or later, to rebuild the help.
+- Microsoft.PowerShell.PlatyPS 1.0.4 or later, to rebuild the help.
 
 ## Installation
 
