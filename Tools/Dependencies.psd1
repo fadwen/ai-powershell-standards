@@ -118,11 +118,11 @@
             Name = 'peter-evans/create-pull-request'
             Source = 'GitHub'
             Repository = 'peter-evans/create-pull-request'
-            Version = '8.1.3'
+            Version = '8.1.4'
             PinnedIn = @{
                 'Templates/Workflows/sync-copilot-standards.yml' = 'peter-evans/create-pull-request@{1} # v{0}'
             }
-            Commit = '3ffccacd46053766916f087ce41d627c0b8cf2d1'
+            Commit = '197560e40247a4a511e4a792e6dbcfbcabd37b03'
         }
         @{
             Name = 'actions/checkout (rule examples)'
