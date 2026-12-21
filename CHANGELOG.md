@@ -41,6 +41,16 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   own rights, the help says that it is run as a command, and the code does not put it into
   PowerShell that it builds itself. Passing it as the command of `cmd.exe /c` or
   `powershell.exe -Command` is that case.
+- The rules and the Pester guides target Pester 6.3.0, and every statement in them about Pester was
+  run again on it under PowerShell 7.6 and Windows PowerShell 5.1. TST-14 now says that
+  `Should-BeCollection` compares the items in order, with `-IgnoreOrder` to opt out. The texts also
+  follow these changes of 6.3.0: `Should-Throw -ExceptionType` compares the exception that a method
+  call in its own script block raised, a configuration key that is not an option is an error when
+  the configuration is created and `GetUnknownKeys()` is gone, an empty or `$null` `-ForEach` has
+  new messages, a name token without a value stays as written, a shuffle seed gives each file the
+  same order in every kind of run, and a repository root is found where `.git` is a file. A test
+  file that follows TST-01 now requires Pester 6.3.0. A test that relied on `Should-BeCollection`
+  to ignore order fails after the update until it passes `-IgnoreOrder`.
 
 ### Fixed
 

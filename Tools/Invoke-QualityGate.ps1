@@ -1,5 +1,5 @@
 #requires -Version 7.6
-#requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 <#
 .SYNOPSIS

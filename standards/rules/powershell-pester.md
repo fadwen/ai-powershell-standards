@@ -1,7 +1,7 @@
 # PowerShell testing with Pester
 
 These rules apply to test files (`*.Tests.ps1`) and to the helper scripts in a `Tests` folder. They
-target Pester 6.2.0, which runs on PowerShell 7 and Windows PowerShell 5.1. Longer guides for
+target Pester 6.3.0, which runs on PowerShell 7 and Windows PowerShell 5.1. Longer guides for
 specific topics are listed at the end.
 
 ## Rules
@@ -9,7 +9,7 @@ specific topics are listed at the end.
 ### Files
 
 - **TST-01** A test file is named after the file it tests, `<FileName>.Tests.ps1`, and starts with
-  `#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }`.
+  `#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }`.
 - **TST-02** Every test file is self-contained. It loads the code under test in its own top-level
   `BeforeAll`, and builds the data for `-ForEach` in `BeforeDiscovery`.
 - **TST-03** Build paths from `$PSScriptRoot`. Files that a test creates go in `$TestDrive`.
@@ -35,8 +35,9 @@ specific topics are listed at the end.
 - **TST-13** Assert a type with `Should-HaveType`, not by comparing `.GetType().Name` with a string.
   For a custom object give its type name: `Should-HaveType '<TypeName>'`.
   `Should-HaveType ([PSCustomObject])` MUST NOT be used; it passes for any value.
-- **TST-14** `Should-BeCollection` does not check order in Pester 6.2.0. To assert order, assert the
-  count and then the element at each index.
+- **TST-14** `Should-BeCollection` compares the items in order, from Pester 6.3.0. Pass `-IgnoreOrder`
+  when the source has no defined order. Pester 6.2.0 does not check order: there, assert the count
+  and then the element at each index.
 - **TST-15** Assert an expected failure with `Should-Throw`, giving the exception type or the error ID
   where the code defines one. A message pattern needs wildcards: `-ExceptionMessage '*not found*'`.
 - **TST-16** There is no `Should-NotThrow`. To assert that a command does not fail, call it with
@@ -96,7 +97,7 @@ The function under test is the template in the core instructions.
 
 <!-- include: standards/examples/Get-ConfigValue.Tests.ps1 -->
 
-This file passes on Pester 6.2.0 under PowerShell 7.6 and Windows PowerShell 5.1.
+This file passes on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
 
 ### Loading the code under test (TST-02, TST-03, TST-21)
 
@@ -104,7 +105,7 @@ For a standalone function file, dot-source it as the file above does. For a modu
 manifest and name the module in mocks:
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeAll {
     if (-not (Get-Module -Name ModuleName)) {
@@ -148,7 +149,7 @@ the tests in a new process, as CI does.
 **TST-23.** A `BeforeAll` in a `Context` runs before any `BeforeEach`, so a mock defined in the
 parent's `BeforeEach` is not active while it runs, and the command it calls runs for real.
 `Should-Invoke` counts only the calls made inside the current `It` unless a scope is given. Both
-were measured on Pester 6.2.0. Keep `BeforeEach` for mocks that only the tests themselves call
+were measured on Pester 6.3.0. Keep `BeforeEach` for mocks that only the tests themselves call
 (TST-24).
 
 ```powershell
@@ -178,22 +179,24 @@ fails there.
 
 ### Assertions that cannot pass by accident (TST-11 to TST-17)
 
-Each statement was verified on Pester 6.2.0.
+Each statement was verified on Pester 6.3.0.
 
 | Assertion | Behaviour |
 | --- | --- |
 | `5 \| Should-HaveType ([PSCustomObject])` | Passes. Every piped value is wrapped, so this proves nothing. |
 | `$widget \| Should-HaveType 'Contoso.Widget'` | Passes only when that is the object's type name. |
 | `$widget.PSTypeName \| Should-Be 'Contoso.Widget'` | Always fails. `PSTypeName` is not a property. |
-| `1, 2, 3 \| Should-BeCollection @(3, 2, 1)` | Passes. Order is not checked. |
+| `1, 2, 3 \| Should-BeCollection @(3, 2, 1)` | Fails. The items are compared in order. |
+| `1, 2, 3 \| Should-BeCollection @(3, 2, 1) -IgnoreOrder` | Passes. |
 | `1, 2, 3 \| Should-BeCollection -Count 3` | Passes. Use this before indexing. |
 | `@() \| Should-All { $_ -gt 0 }` | Fails. An empty input cannot pass. |
 | `@() \| Should-NotBeNull` | Fails. |
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage 'b'` | Fails. The pattern must match the whole message. |
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage '*b*'` | Passes. |
 
-Pin the Pester version in CI. The ordering behaviour of `Should-BeCollection` is changing in Pester's
-development branch, so an unpinned install can change what a test means.
+Pin the Pester version in CI. On Pester 6.2.0 the first `Should-BeCollection` row above passes,
+because that version does not check order, and it has no `-IgnoreOrder` parameter. An unpinned
+install can change what a test means in this way.
 
 For a typed array, pass the value with `-Actual` so that the pipeline does not unroll it:
 
@@ -210,8 +213,10 @@ sets that to `Stop` for `pwsh` steps, which turns the error into a terminating o
 in CI and passes on a developer's computer.
 
 `Should-Throw -ExceptionType` compares the outer exception. A failure inside a .NET method call
-arrives wrapped in a `MethodInvocationException`, so assert that type, or assert the message or the
-error ID instead.
+in the code under test arrives wrapped in a `MethodInvocationException`, so assert that type, or
+assert the message or the error ID instead. A method call that is written in the script block of
+`Should-Throw` itself is the exception: Pester 6.3.0 compares the exception that the method raised
+there, and Pester 6.2.0 the wrapper.
 
 `Should-Throw -FullyQualifiedErrorId` compares the whole ID with `-like`. The ID that a function gives
 its `ErrorRecord` is followed by a comma and the command name, so write
@@ -265,7 +270,7 @@ discovery in Pester 6.
 ### The CI gate (TST-40, TST-42)
 
 ```powershell
-Import-Module -Name Pester -RequiredVersion 6.2.0
+Import-Module -Name Pester -RequiredVersion 6.3.0
 
 $configuration = New-PesterConfiguration
 $configuration.Run.Path = './Tests'
@@ -300,13 +305,13 @@ if ($coverage -lt $target) {
 
 `CodeCoverage.CoveragePercentTarget` only sets the figure that Pester reports against. It does not
 fail the run, so the script compares the percentage with it and lists the uncovered commands of
-each file. When Pester 6.2.0 finds no test files it reports an error and returns nothing, which is
+each file. When Pester 6.3.0 finds no test files it reports an error and returns nothing, which is
 why the script tests for `$null` first.
 
 `CoveragePercent` is the share of commands that ran, not of lines. A line that holds several
 commands counts once for each of them.
 
-Every entry of `CodeCoverage.Path` must point at something that exists. Measured on Pester 6.2.0:
+Every entry of `CodeCoverage.Path` must point at something that exists. Measured on Pester 6.3.0:
 with `'./Public/*.ps1', './Classes/*.ps1'` and no `Classes` folder, Pester analysed 0 commands in 0
 files and reported 0 percent, and the result was still `Passed`. A project without a coverage gate
 would not notice.
@@ -318,7 +323,7 @@ would not notice.
   blocks in reverse, so group setup by what it sets up rather than merging unrelated work into one
   block.
 - `Run.Parallel`, `Mock.Global`, and shared setup in `Pester.BeforeContainer.ps1` files are marked
-  experimental in 6.2.0. Do not enable or add them unless the user asks; TST-02 keeps each test file
+  experimental in 6.3.0. Do not enable or add them unless the user asks; TST-02 keeps each test file
   self-contained. When the same setup is repeated in many test files, propose a
   `Pester.BeforeContainer.ps1` file to the user instead of adding one.
 - The exception for `Run.Parallel` is the fast-feedback job of the CI workflow in

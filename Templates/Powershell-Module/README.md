@@ -9,7 +9,7 @@ the shape of a module; replace it with your own.
 
 - PowerShell 7.6 or later, Core edition. The module calls no platform-specific commands.
 - No other module is needed to use it.
-- Pester 6.2.0 or later, to run the tests.
+- Pester 6.3.0 or later, to run the tests.
 
 ## Installation
 

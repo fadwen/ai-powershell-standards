@@ -1,4 +1,4 @@
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 # The computer names below are test data for mocked CIM calls, not machines the tests reach.
 # Repositories that install these examples run PSScriptAnalyzer over this file, and the rule

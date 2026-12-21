@@ -8,7 +8,7 @@ repository that contains PowerShell code.
 - **CIC-01** A pull request pipeline runs PSScriptAnalyzer and Pester, and fails when either reports
   a problem. A module that ships compiled help also runs the help checks.
 - **CIC-02** Install build tools at a fixed version, for example
-  `Install-PSResource -Name Pester -Version 6.2.0`. An unpinned install can change what a passing
+  `Install-PSResource -Name Pester -Version 6.3.0`. An unpinned install can change what a passing
   build means.
 - **CIC-03** Run PowerShell steps with `shell: pwsh`. When the project declares Windows PowerShell 5.1
   support, add a job that runs the tests under 5.1 (`shell: powershell` on a Windows runner). Do not
@@ -92,7 +92,7 @@ jobs:
         shell: pwsh
         run: |
           Install-PSResource -Name PSScriptAnalyzer -Version 1.25.0 -TrustRepository
-          Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository
+          Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
 
       - name: Run PSScriptAnalyzer
         shell: pwsh
@@ -124,7 +124,7 @@ same in either.
 PowerShell 7.4.0 to 7.4.4, which bites self-hosted agents and pinned container images. The error is
 `Cannot convert the "PesterConfigurationDeserializer" value of type "System.String" to type "System.Type"`.
 Pester 6.2.0 imports on every 7.4 release. Measured on Linux, macOS, and Windows with PowerShell
-7.4.0 to 7.4.7 and 7.4.22.
+7.4.0 to 7.4.7 and 7.4.22. Pester 6.3.0 was imported, and ran a test, on PowerShell 7.4.0 on Windows.
 
 A commit ID is the stricter choice for CIC-09, because a tag can be moved. Write the tag after it in a
 comment, as in `actions/checkout@<commit ID> # v7.0.1`, and look the ID up; do not invent one.
@@ -328,7 +328,7 @@ jobs:
         shell: pwsh
         run: |
           Install-PSResource -Name PSScriptAnalyzer -Version 1.25.0 -TrustRepository
-          Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository
+          Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
 
       - name: Run Pester
         shell: pwsh

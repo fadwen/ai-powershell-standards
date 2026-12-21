@@ -2,7 +2,7 @@
 
 How to add an assertion to the `Should-*` family with `New-ShouldAssertion`. That command was added
 in Pester 6.1 and does not exist in 6.0. Every statement about behaviour was checked by running it
-on Pester 6.2.0. The built-in assertions are described in the [assertion guide](./assertion-guide.md).
+on Pester 6.3.0. The built-in assertions are described in the [assertion guide](./assertion-guide.md).
 
 The older mechanism, `Add-ShouldOperator`, extends only the classic `Should -Be` syntax and stops at
 32 operators. Use `New-ShouldAssertion` for new work.
@@ -303,7 +303,7 @@ experimental; the import in each test file's own `BeforeAll` needs no such file.
 An assertion that cannot fail is worse than none. Cover the pass, the failure, and the message:
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeAll {
     Import-Module -Name (Join-Path -Path $PSScriptRoot -ChildPath 'Assertions.psd1') -Force
