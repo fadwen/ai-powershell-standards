@@ -35,6 +35,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The README shows what the installer writes: the start and the end of its table, with the number of
   rows in a new project, and a filter that lists only the files that a run changed. A test compares
   both with the installer's real output.
+- PLT-01 requires Microsoft.PowerShell.PlatyPS 1.0.4 or later, where it required 1.0.3, and the
+  tool versions, the drift gate sample, and the `powershell-module-help` skill name 1.0.4 as well.
+  A project on 1.0.3 only has to update the module: every statement of the help rules about it was
+  run again on 1.0.4 beside 1.0.3, on PowerShell 7.6 and Windows PowerShell 5.1, and the two
+  versions gave the same result for each, so no help Markdown changes.
 - SEC-16 no longer limits a path to 1,000 characters. The limit stays for names, IDs, addresses,
   and other text, and the platform sets the maximum length of a path.
 - SEC-11, SEC-18, and SEC-19 cover input that code puts into a command, a query, or a path that it
