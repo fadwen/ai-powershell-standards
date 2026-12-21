@@ -3,10 +3,10 @@
 These rules apply to every `.ps1`, `.psm1`, and `.psd1` file. They say which PowerShell version to
 write for and which features that version has.
 
-The dates and version numbers on this page were checked against Microsoft's documentation, the
-PowerShell releases on GitHub, and the .NET release index on 2026-11-17. A version is supported
-until its end-of-support date; compare that date with today's date instead of relying on the
-wording here.
+The support lifecycle and its dates were checked against Microsoft's documentation, the
+PowerShell releases on GitHub, and the .NET release index on 2026-11-17. A statement that was
+measured names the release that it was run on. A version is supported until its end-of-support
+date; compare that date with today's date instead of relying on the wording here.
 
 ## Rules
 
@@ -390,6 +390,10 @@ if (Get-Command -Name Install-PSResource -ErrorAction SilentlyContinue) {
 publisher, as it ships Pester 3.4.0.
 
 ## Tool versions
+
+The first three tools are installed from the PowerShell Gallery. The version of each is the one
+that the standards repository pins, and the one that the statements about the tool were last
+measured on. The other three are included with PowerShell.
 
 | Tool | Version | Notes |
 | --- | --- | --- |

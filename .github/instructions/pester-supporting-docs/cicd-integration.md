@@ -1117,8 +1117,8 @@ sequential job of the gate script. Details are in
 
 When the script loads Pester settings from a `.psd1` file, a misspelled key is an error when the
 configuration is created, so the build fails on it without a check of its own; see
-[Pester Configuration Guide](./pester-configuration.md#checking-what-was-loaded). A seed that the
-gate prints replays its order only on the Pester version that printed it.
+[Pester Configuration Guide](./pester-configuration.md#checking-what-was-loaded). A seed that
+Pester 6.2.0 printed does not replay its order on 6.3.0.
 
 ## Checklist
 

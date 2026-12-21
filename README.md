@@ -386,7 +386,7 @@ The rules, as the agents read them:
 | Comment-based help and comments | [powershell-help](.github/instructions/powershell-help.instructions.md) |
 | Versions, lifecycle, differences on 5.1 | [powershell-version](.github/instructions/powershell-version.instructions.md) |
 | Modules and releases to the PowerShell Gallery | [powershell-modules](.github/instructions/powershell-modules.instructions.md) |
-| Pester 6.2 tests | [powershell-pester](.github/instructions/powershell-pester.instructions.md), with [thirteen guides](.github/instructions/pester-supporting-docs/) |
+| Pester 6 tests | [powershell-pester](.github/instructions/powershell-pester.instructions.md), with [thirteen guides](.github/instructions/pester-supporting-docs/) |
 | Help built with PlatyPS | [powershell-platyps](.github/instructions/powershell-platyps.instructions.md) |
 | CI workflows and build scripts | [powershell-cicd](.github/instructions/powershell-cicd.instructions.md) |
 | README files | [powershell-readme](.github/instructions/powershell-readme.instructions.md) |

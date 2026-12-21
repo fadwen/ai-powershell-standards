@@ -29,12 +29,11 @@ a declaration (VER-02); otherwise write the project's own target:
 #Requires -Version 5.1
 ```
 
-Nothing in 6.1 or 6.2 breaks a test file that was written for 6.0, and 6.3 breaks one only where
-it relied on `Should-BeCollection` to ignore order, or on one of the loose inputs listed under
-[Moving From 6.2 to 6.3](#moving-from-62-to-63). The changes in those releases
-that can affect a suite are in configuration, in shared setup files, and in a few assertion
-parameters; see [Moving From 6.0 to 6.1](#moving-from-60-to-61) and
-[Moving From 6.1 to 6.2](#moving-from-61-to-62).
+Nothing in 6.1 or 6.2 breaks a test file that was written for 6.0. The changes in those two
+releases that can affect a suite are in configuration, in shared setup files, and in a few
+assertion parameters; see [Moving From 6.0 to 6.1](#moving-from-60-to-61) and
+[Moving From 6.1 to 6.2](#moving-from-61-to-62). 6.3 does break a test file, in the cases listed
+under [Moving From 6.2 to 6.3](#moving-from-62-to-63).
 
 ## Upgrade Checklist
 

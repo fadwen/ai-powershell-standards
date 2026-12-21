@@ -49,8 +49,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the configuration is created and `GetUnknownKeys()` is gone, an empty or `$null` `-ForEach` has
   new messages, a name token without a value stays as written, a shuffle seed gives each file the
   same order in every kind of run, and a repository root is found where `.git` is a file. A test
-  file that follows TST-01 now requires Pester 6.3.0. A test that relied on `Should-BeCollection`
-  to ignore order fails after the update until it passes `-IgnoreOrder`.
+  file that follows TST-01 now requires Pester 6.3.0. This is a breaking change for a project that
+  uses the standards. Its workflow has to install Pester 6.3.0. A test that relied on
+  `Should-BeCollection` to ignore order fails until it passes `-IgnoreOrder`. A settings file with
+  a key that is not an option fails until the key is corrected or removed, and a script that calls
+  `GetUnknownKeys()` fails until the call is removed. The migration guide lists the other cases
+  under "Moving From 6.2 to 6.3".
 
 ### Fixed
 
