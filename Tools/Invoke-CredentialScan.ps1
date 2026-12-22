@@ -269,6 +269,21 @@ $ignoreArguments = @{ GivenPath = $IgnorePath; DefaultName = $definition.IgnoreF
 $ignoreFile = & $resolveOptionalFile @ignoreArguments
 Write-Verbose "Repository: $repositoryRoot. Configuration: $configFile. Ignore file: $ignoreFile."
 
+# The major version is compared before anything that belongs to one major version is read, so a
+# project that still names another one gets this error first, and all of what changes with it.
+$scannerVersion = if ($Version) { $Version } else { $definition.Version }
+if (-not $ScannerPath -and $scannerVersion.Split('.')[0] -ne $definition.Version.Split('.')[0]) {
+    $known = "This script is written for $Scanner $($definition.Version.Split('.')[0]).x"
+    $problem = "$known, whose options it uses. Version $scannerVersion has another major version."
+    $advice = 'Change the version and the hash together where the project names them.'
+    if ($isBetterleaks -and $scannerVersion.Split('.')[0] -eq '1') {
+        $files = "the $($definition.ConfigFile) nor the $($definition.IgnoreFile)"
+        $together = "betterleaks 2 reads neither $files of betterleaks 1, so those two files change with them"
+        $advice = "$advice $together. The powershell-credential-scan skill of the standards has the steps."
+    }
+    throw "$problem $advice"
+}
+
 # betterleaks reads one SHA-256 of a value on a line of its ignore file. It passes over any other
 # line with a warning, which a scan that then finds nothing would never show. A fingerprint in
 # the form of betterleaks 1, which named a place, is such a line.
@@ -302,14 +317,6 @@ try {
     if ($ScannerPath) {
         $executable = Convert-Path -LiteralPath $ScannerPath
     } else {
-        $scannerVersion = if ($Version) { $Version } else { $definition.Version }
-        if ($scannerVersion.Split('.')[0] -ne $definition.Version.Split('.')[0]) {
-            $known = "This script is written for $Scanner $($definition.Version.Split('.')[0]).x"
-            $problem = "$known, whose options it uses. Version $scannerVersion has another major version."
-            $advice = 'Change the version and the hash together where the project names them.'
-            throw "$problem $advice"
-        }
-
         $system = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
         $processor = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
         if (-not $definition.Architecture.ContainsKey($processor)) {
