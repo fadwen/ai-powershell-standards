@@ -15,7 +15,7 @@ files that GitHub Copilot, Claude Code, and Codex each read, so that all three w
 PowerShell the same way.
 
 The rules target PowerShell 7.6 (LTS), with Windows PowerShell 5.1 as a compatibility target that a
-project opts into, Pester 6.3, and Microsoft.PowerShell.PlatyPS 1.x. Statements in the rules about
+project opts into, Pester 6, and Microsoft.PowerShell.PlatyPS 1.x. Statements in the rules about
 how PowerShell and Pester behave were measured, and each one names the releases that it was run on.
 The [version rules](.github/instructions/powershell-version.instructions.md) hold the support
 lifecycle, the features that differ between versions, the changes in behaviour, and the version of
