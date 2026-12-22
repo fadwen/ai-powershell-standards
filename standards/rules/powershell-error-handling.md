@@ -177,15 +177,19 @@ second of three items, called from a script started with `-File`. `$PSCmdlet.Wri
 | Sets no preference, or passes `-ErrorAction Continue` | The function goes on |
 | Sets `$ErrorActionPreference = 'Stop'`, or passes `-ErrorAction Stop` | The function ends there, and the caller's `catch` receives the error |
 
-GitHub Actions sets `Stop` for a `pwsh` step, and so does a script that follows ERR-01. For such
-a caller, what a `catch` does after the report is lost:
+GitHub Actions sets `Stop` for a `pwsh` step, as does a script that follows ERR-01. For that
+caller, what a `catch` does after the report is lost:
 
 ```powershell
-} catch {
-    $failedNames.Add($item)
-    Remove-PartialAccount -Name $item
-    $PSCmdlet.WriteError($_)
-    continue
+foreach ($item in $Name) {
+    try {
+        Set-Account -Name $item -ErrorAction Stop
+    } catch {
+        $failedNames.Add($item)
+        Remove-PartialAccount -Name $item
+        $PSCmdlet.WriteError($_)
+        continue
+    }
 }
 ```
 
