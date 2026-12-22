@@ -33,6 +33,10 @@ run directly, and a function, which a caller invokes and which must leave the ca
 - **ERR-16** For an error scenario that callers need to tell apart, define a custom exception class
   that derives from one base exception class of the module. Carry the exception in an `ErrorRecord`
   and raise it as ERR-10 and ERR-13 say.
+- **ERR-17** In the `catch` for one item, the report is the last statement before `continue`. Record
+  the failure in the state that the function keeps, and remove what the item left behind, before
+  `$PSCmdlet.WriteError()`. When the caller asked to stop, the report ends the function.
+- **ERR-18** A function that collects errors and reports them at its end writes its result first.
 
 ### Handling failure
 
@@ -160,6 +164,38 @@ process {
 If `$record` were written inside the `try`, an error thrown by a later command in the caller's
 pipeline, such as `Get-Thing | ForEach-Object { throw 'stop' }`, would arrive in this `catch`. The
 function would report it as its own failure and carry on, and the caller would never see it.
+
+### Reporting last (ERR-17, ERR-18)
+
+A report is non-terminating only for a caller who did not ask to stop. Measured on PowerShell
+7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1, with a module function that fails for the
+second of three items, called from a script started with `-File`. `$PSCmdlet.WriteError()` and
+`Write-Error` gave the same results:
+
+| The calling script | What the report does |
+| --- | --- |
+| Sets no preference, or passes `-ErrorAction Continue` | The function goes on |
+| Sets `$ErrorActionPreference = 'Stop'`, or passes `-ErrorAction Stop` | The function ends there, and the caller's `catch` receives the error |
+
+GitHub Actions sets `Stop` for a `pwsh` step, as does a script that follows ERR-01. For that
+caller, what a `catch` does after the report is lost:
+
+```powershell
+foreach ($item in $Name) {
+    try {
+        Set-Account -Name $item -ErrorAction Stop
+    } catch {
+        $failedNames.Add($item)
+        Remove-PartialAccount -Name $item
+        $PSCmdlet.WriteError($_)
+        continue
+    }
+}
+```
+
+A function that wrote its collected errors and then its result gave the stopping caller no
+result. One that wrote the result first gave it to a pipeline, but not to a variable assigned
+from the call. A result that the caller must have is written as each part is ready (FUN-11).
 
 ### Custom exception classes (ERR-16)
 
