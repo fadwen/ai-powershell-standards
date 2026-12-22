@@ -41,7 +41,8 @@ topic file gives the reason and an example for the rules that need one.
 The numbers are not consecutive, and a gap does not mean that a rule is missing. The core rules are
 a selection from the topic files, each under the ID it has there, so the core lists STY-02 and
 STY-03 and then STY-06. Most topic files also start each section at a new ten: the style rules run
-from STY-01 to STY-08 for layout and from STY-10 to STY-16 for naming, so there is no STY-09.
+from STY-10 to STY-16 for naming and from STY-20 to STY-23 for comparisons and strings, so there
+is no STY-17.
 
 ## Requirements
 
