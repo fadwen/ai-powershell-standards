@@ -629,20 +629,25 @@ foreach ($file in $files) {
         }
 
         # The name that a call runs, without a module prefix, a folder, or the .ps1 extension.
+        # A script is called by a path, which is a string on the call, an expression that holds
+        # one, such as Join-Path, or a variable that was assigned one of the two.
+        $isScriptPath = {
+            param($node)
+            $isString = ($node -is [StringConstantExpressionAst] -or
+                $node -is [ExpandableStringExpressionAst])
+            $isString -and $node.Value -like '*.ps1'
+        }
         $getCalledName = {
             param($Call)
             $name = $Call.GetCommandName()
-            $first = $Call.CommandElements[0]
-            if ($null -eq $name -and $first -is [VariableExpressionAst]) {
-                $source = & $findAssignment -Name $first.VariablePath.UserPath -Call $Call
-                if ($null -ne $source) {
-                    $isScriptPath = {
-                        param($node)
-                        $isString = ($node -is [StringConstantExpressionAst] -or
-                            $node -is [ExpandableStringExpressionAst])
-                        $isString -and $node.Value -like '*.ps1'
-                    }
-                    $literal = $source.Right.Find($isScriptPath, $true)
+            if ($null -eq $name) {
+                $pathSource = $Call.CommandElements[0]
+                if ($pathSource -is [VariableExpressionAst]) {
+                    $source = & $findAssignment -Name $pathSource.VariablePath.UserPath -Call $Call
+                    $pathSource = if ($null -ne $source) { $source.Right } else { $null }
+                }
+                if ($null -ne $pathSource) {
+                    $literal = $pathSource.Find($isScriptPath, $true)
                     if ($null -ne $literal) {
                         $name = $literal.Value
                     }
@@ -679,10 +684,18 @@ foreach ($file in $files) {
 
             # The finding stands on the first line of the statement that holds the call, which is
             # where an exception comment is written (DOC-22), also for a call that is piped to.
+            # The body of @( ) and of $( ) is a statement block as well, and is part of the
+            # statement around it.
             $statement = $command
-            while ($null -ne $statement.Parent -and $statement.Parent -isnot [NamedBlockAst] -and
-                $statement.Parent -isnot [StatementBlockAst]) {
-                $statement = $statement.Parent
+            while ($null -ne $statement.Parent) {
+                $parent = $statement.Parent
+                $isBlock = $parent -is [NamedBlockAst] -or $parent -is [StatementBlockAst]
+                $isInExpression = ($parent -is [StatementBlockAst] -and
+                    ($parent.Parent -is [ArrayExpressionAst] -or $parent.Parent -is [SubExpressionAst]))
+                if ($isBlock -and -not $isInExpression) {
+                    break
+                }
+                $statement = $parent
             }
             $line = $statement.Extent.StartLineNumber
             $calledName = & $getCalledName -Call $command

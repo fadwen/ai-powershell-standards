@@ -238,6 +238,31 @@ function Get-Thing {
         }
         @{
             RuleId = 'TST-19'
+            Reason = 'a test file silences the script it is named after, called by a path in a string'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        & `"`$PSScriptRoot/Get-Thing.ps1`" -Name 'alpha' -ErrorAction SilentlyContinue"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file silences the script it is named after, called by a path from Join-Path'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        `$name = 'alpha'"
+                "        & (Join-Path -Path `$PSScriptRoot -ChildPath 'Get-Thing.ps1') -Name `$name -ea Ignore"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
             Reason = 'a test file adds a silent ErrorAction to a splatted hashtable by index'
             FileName = 'Get-Thing.Tests.ps1'
             Code = @(
@@ -928,6 +953,24 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
                 Call = @(
                     "        `$output = 'alpha', 'beta' |"
                     '            Get-Thing -ErrorAction SilentlyContinue'
+                )
+            }
+            @{
+                Form = 'a call on its own line inside @( )'
+                FileName = 'Get-Thing.Tests.ps1'
+                Call = @(
+                    '        $output = @('
+                    "            Get-Thing -Name 'alpha' -ErrorAction SilentlyContinue *>&1"
+                    '        )'
+                )
+            }
+            @{
+                Form = 'a call on its own line inside $( )'
+                FileName = 'Get-Thing.Tests.ps1'
+                Call = @(
+                    '        $output = $('
+                    "            Get-Thing -Name 'alpha' -ErrorAction SilentlyContinue"
+                    '        )'
                 )
             }
             @{
