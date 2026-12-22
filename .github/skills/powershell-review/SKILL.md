@@ -17,8 +17,10 @@ loaded. Every rule has an ID such as `ERR-10`; cite it.
    when that file exists, and the existing tests. Include what they report.
 3. Read the code for what tools cannot see, in this order:
    1. Correctness: logic errors, unhandled failure paths, wrong assumptions about a command's output.
-      A lookup made with `-ErrorAction SilentlyContinue` whose result guards a `Remove-*` or a
-      `Set-*` call, or becomes a count in a report, is a finding (STY-52).
+      A lookup whose error is discarded, with `-ErrorAction SilentlyContinue` or `Ignore`,
+      `2>$null`, or a `catch` that returns an empty answer, is a finding when its result guards a
+      `Remove-*` or a `Set-*` call, decides what is kept or reused, or becomes a count or a state
+      in a report (STY-52).
    2. Error handling: the ERR rules, in particular `throw` in advanced functions, a missing
       `-ErrorAction Stop` inside `try`, and empty or silent `catch` blocks.
    3. Security: the SEC rules.

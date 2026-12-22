@@ -103,10 +103,11 @@ change. Do not reformat code that the task does not otherwise touch.
   exception for that. Use `try` and `catch` with `-ErrorAction Stop` when the error detail is needed
   or the failure must stop the work.
 - **STY-52** A lookup whose answer decides what the code removes, keeps, reuses, or reports as the
-  state of a system MUST NOT be made with `-ErrorAction SilentlyContinue`. Call it with
-  `-ErrorAction Stop` inside `try`, and tell "not found" from every other failure in `catch`. Not
-  found is an answer. Any other failure is reported, and the code takes the branch that changes
-  nothing.
+  state of a system MUST NOT discard the error of the lookup: no `-ErrorAction SilentlyContinue`
+  or `Ignore`, no `2>$null`, no preference that silences it, and no `catch` that turns every
+  failure into an empty answer. Call it with `-ErrorAction Stop` inside `try`, and tell "not found"
+  from every other failure in `catch`. Not found is an answer. Any other failure is reported, and
+  the code takes the branch that changes nothing.
 
 ## Notes and examples
 
@@ -343,15 +344,21 @@ terminating error, as `ConvertFrom-Json` does for invalid text, still needs `try
 Measured on Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: with
 `-ErrorAction SilentlyContinue`, `Get-ChildItem` returned nothing for a folder that does not exist,
 and nothing for a folder that holds a file and that the user may not read. No error was shown for
-either. Code that removes a folder when the listing is empty removes the second one. With
-`-ErrorAction Stop` the first raised an `ItemNotFoundException` and the second an
-`UnauthorizedAccessException`, so the three outcomes can be told apart:
+either. Code that removes a folder when the listing is empty removes the second one. The other
+ways of discarding the error gave the same two empty answers on the three versions:
+`-ErrorAction Ignore`, `2>$null` on the call, and `$ErrorActionPreference = 'SilentlyContinue'` in
+the scope of the call. A `catch` that returns nothing for every failure does the same by its
+construction. With `-ErrorAction Stop` the first folder raised an `ItemNotFoundException` and the
+second an `UnauthorizedAccessException`, so the three outcomes can be told apart:
 
 ```powershell
 $canRemove = $false
 try {
-    $foreignItems = @(Get-ChildItem -LiteralPath $folderPath -Force -ErrorAction Stop |
-            Where-Object -Property Name -NotIn -Value $createdNames)
+    # The listing goes as deep as the removal below, and each item is compared by its path
+    # inside the folder. $createdPaths holds those paths for what this code made.
+    $rootPath = Convert-Path -LiteralPath $folderPath -ErrorAction Stop
+    $foreignItems = @(Get-ChildItem -LiteralPath $rootPath -Recurse -Force -ErrorAction Stop |
+            Where-Object { $_.FullName.Substring($rootPath.Length + 1) -notin $createdPaths })
     $canRemove = $foreignItems.Count -eq 0
 } catch [System.Management.Automation.ItemNotFoundException] {
     # The folder is already gone, which is the state this code wants.
@@ -370,5 +377,8 @@ The typed `catch` is the one that ERR-20 describes: one expected failure, with i
 command has no exception type for "not found", tell it apart by the error ID or by the status code
 of the reply. The safe branch is the one that changes nothing: a folder that could not be listed is
 kept, and a count that could not be read is reported as unknown, not as zero. Run on the same three
-versions, the sample removed a folder that held only its own file, kept one that held another file,
-kept the unreadable one and wrote one error for it, and wrote no error for the missing one.
+versions, the sample removed a folder that held only its own file and its own subfolder, kept one
+that held another file, kept one whose own subfolder held another file, kept the unreadable one and
+one with an unreadable subfolder and wrote one error for each, and wrote no error for the missing
+one. A listing of one level would not see the file in the subfolder, and the removal with
+`-Recurse` would take it: the check has to cover what the removal covers.
