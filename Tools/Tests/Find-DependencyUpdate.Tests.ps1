@@ -83,6 +83,16 @@ Describe 'Tools/Dependencies.psd1' -Tag 'Unit', 'Tools' {
         $content.Contains($Text) | Should-BeTrue -Because "'$File' should hold '$Text'"
     }
 
+    It 'Names no servicing release of PowerShell in the README' {
+        # The rules say which release each statement was measured on. A release named in the README
+        # as well is in no PinnedIn list, so it stays behind when the pin moves.
+        $readme = Get-Content -LiteralPath (Join-Path -Path $repositoryRoot -ChildPath 'README.md') -Raw
+        $releases = @([regex]::Matches($readme, '(?i)PowerShell\s+(7\.\d+\.\d+|5\.1\.\d+)') |
+                ForEach-Object { $_.Value })
+
+        $releases -join ', ' | Should-BeEmptyString
+    }
+
     It 'Describes <Name> with a known source and a version' -ForEach $dependencyCases {
         @('PSGallery', 'GitHub') | Should-ContainCollection $Dependency['Source']
         $Dependency['Version'] | Should-MatchString '^\d+(\.\d+\.\d+)?$'
