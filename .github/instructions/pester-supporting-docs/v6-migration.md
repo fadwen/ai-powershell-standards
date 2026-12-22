@@ -204,8 +204,9 @@ These exist in Pester 5.9.1 as well and are unchanged: the `NUnit3` test result 
 
 Assigning any option of `TestResult` or `CodeCoverage` now turns that section on, also when the
 value is the default. Only `Enabled = $false` keeps it off
-([Reports Turn On by Themselves](./pester-configuration.md#reports-turn-on-by-themselves)). There is no `CodeCoverage.Threshold` option; the target is
-`CodeCoverage.CoveragePercentTarget`, and it does not fail a run. Every option is listed in
+([Reports Turn On by Themselves](./pester-configuration.md#reports-turn-on-by-themselves)). There
+is no `CodeCoverage.Threshold` option; the target is `CodeCoverage.CoveragePercentTarget`, and it
+does not fail a run. Every option is listed in
 [Pester Configuration Guide](./pester-configuration.md#option-reference).
 
 ## Other Changes in Short
