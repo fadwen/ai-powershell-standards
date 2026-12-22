@@ -286,6 +286,25 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         @($failures) -join '; ' | Should-BeString ''
     }
 
+    It 'Imports a module in a new process with the call of the MOD-11 sample' {
+        # The call is taken from the rule as it is written, and run on the example module. A call
+        # that the child process cannot parse ends with exit code 1 and returns no name.
+        $rulePath = Join-Path -Path $repositoryRoot -ChildPath 'standards/rules/powershell-modules.md'
+        $ruleText = [System.IO.File]::ReadAllText($rulePath).Replace("`r`n", "`n")
+        $callPattern = '(?ms)^\$exported = @\(& pwsh .*?^    \} -args \$manifestPath\)$'
+        $call = [regex]::Match($ruleText, $callPattern)
+        $examplePath = 'powershell-standards/Examples/Module-Structure-Example/ModuleExample.psd1'
+        $manifestPath = Join-Path -Path $repositoryRoot -ChildPath $examplePath
+
+        $call.Success | Should-BeTrue -Because 'the sample should hold the call'
+        $exported = $null
+        . ([scriptblock]::Create($call.Value))
+
+        $LASTEXITCODE | Should-Be 0
+        $expected = @((Import-PowerShellDataFile -LiteralPath $manifestPath).FunctionsToExport)
+        $exported | Should-BeCollection $expected -IgnoreOrder
+    }
+
     It 'Lays out every PowerShell sample as the shipped settings check in <RelativePath>' -ForEach $sampleCases {
         # The layout rules of the settings file that the installer gives a project, read from that
         # file so that the test follows it. A project that copies a sample must not fail the

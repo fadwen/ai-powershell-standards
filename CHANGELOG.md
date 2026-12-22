@@ -189,6 +189,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   rules names the release that it was run on, and the README points there. The line of
   `CONTRIBUTING.md` that names the versions of the gate's tools is now checked against the pins, as
   the same line of the README is.
+- The release sample under MOD-11 imports the staged module in a new process with a call that the
+  child process can parse. It passed the command as a string followed by `-args`, which `pwsh`
+  joins to the command, so the sample ended with "The staged module failed to import" for every
+  module. The command is now a script block. A release script copied from the sample changes the
+  same call.
 
 ## [2.0.0] - 2026-11-24
 
