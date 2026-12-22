@@ -138,6 +138,28 @@ function Get-Thing {
             ) -join "`n"
         }
         @{
+            RuleId = 'TST-19'
+            Reason = 'a test file calls the command it is named after with -ErrorAction SilentlyContinue'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = "Describe 'Get-Thing' {`n    It 'Goes on' {`n" +
+                "        Get-Thing -Name 'alpha' -ErrorAction SilentlyContinue | Should-Be 'alpha'`n    }`n}"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file calls the command it is named after with -ErrorAction:Ignore'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = "Describe 'Get-Thing' {`n    It 'Goes on' {`n" +
+                "        Get-Thing -Name 'alpha' -ErrorAction:Ignore | Should-Be 'alpha'`n    }`n}"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file splats a silent ErrorAction to the command it is named after'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = "Describe 'Get-Thing' {`n    It 'Goes on' {`n" +
+                "        `$thingParameters = @{ Name = 'alpha'; ErrorAction = 'SilentlyContinue' }`n" +
+                "        Get-Thing @thingParameters | Should-Be 'alpha'`n    }`n}"
+        }
+        @{
             RuleId = 'ERR-02'
             Reason = 'a root module sets $ErrorActionPreference'
             FileName = 'Fixture.psm1'
@@ -279,6 +301,20 @@ function Get-Thing {
 
     # Code that looks close to a violation and is allowed.
     $allowedCases = @(
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file silences a command other than the one it is named after'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = "Describe 'Get-Thing' {`n    It 'Goes on' {`n" +
+                "        `$null = Get-Item -LiteralPath `$PSHOME -ErrorAction SilentlyContinue`n" +
+                "        Get-Thing -Name 'alpha' -ErrorAction Continue | Should-Be 'alpha'`n    }`n}"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a file that is not a test file calls a command with -ErrorAction SilentlyContinue'
+            FileName = 'Fixture.ps1'
+            Code = "`$null = Get-Item -LiteralPath `$PSHOME -ErrorAction SilentlyContinue"
+        }
         @{
             RuleId = 'ERR-17'
             Reason = 'the report is the last statement before continue'

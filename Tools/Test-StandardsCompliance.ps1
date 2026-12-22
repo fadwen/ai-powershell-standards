@@ -13,7 +13,8 @@ rule it breaks, such as ERR-11, so that it can be looked up in the rule files.
 The additional checks cover: functions without [CmdletBinding()] or without help (FUN-01, DOC-01),
 version stamps in help (DOC-07), [OutputType([PSCustomObject])] (FUN-10), throw and
 Write-Error -ErrorAction Stop in advanced functions (ERR-11), a statement after the report in a
-catch (ERR-17), $Error[0] in catch (ERR-21),
+catch (ERR-17), $Error[0] in catch (ERR-21), a test file that silences the errors of the command it
+is named after (TST-19),
 $ErrorActionPreference set in a root module (ERR-02), arrays grown with += in a loop (STY-40),
 ArrayList (STY-41), non-ASCII characters outside strings (STY-06), #requires for a version past its
 end of support (VER-05), commands that exist only in Windows PowerShell (VER-06), retired platyPS
@@ -145,7 +146,7 @@ $stringTokenKinds = @('StringLiteral', 'StringExpandable', 'HereStringLiteral', 
 # any other rule cannot be checked here and is left to a reader.
 $rulesThisScriptChecks = @(
     'DOC-01', 'DOC-07', 'ERR-02', 'ERR-11', 'ERR-17', 'ERR-21', 'FUN-01', 'FUN-10', 'MOD-03', 'PLT-01'
-    'SEC-01', 'SEC-09', 'STY-06', 'STY-07', 'STY-23', 'STY-40', 'STY-41', 'VER-05', 'VER-06'
+    'SEC-01', 'SEC-09', 'STY-06', 'STY-07', 'STY-23', 'STY-40', 'STY-41', 'TST-19', 'VER-05', 'VER-06'
 )
 $exceptionPattern = '(?i)^#\s*exception\s+to\s+(?<id>[a-z]{3}-\d{2})\s*:(?<reason>.*)$'
 # A comment that begins as an exception does, whether or not it goes on in that form.
@@ -450,6 +451,68 @@ foreach ($file in $files) {
     $assignments = $ast.FindAll({ param($node) $node -is [AssignmentStatementAst] }, $true)
     $emptyArrayVariables = [System.Collections.Generic.HashSet[string]]::new(
         [System.StringComparer]::OrdinalIgnoreCase)
+
+    # A test file is named after the command that it tests. Silence on a call of that command hides
+    # the error that a test of a failure path is there to see.
+    if ($file.Name -like '*-*.Tests.ps1') {
+        $testedCommand = $file.Name.Substring(0, $file.Name.Length - '.Tests.ps1'.Length)
+        $silentValues = @('SilentlyContinue', 'Ignore')
+        $quotes = @([char]39, [char]34)
+
+        # The variables that are assigned a hashtable with a silent ErrorAction, for a call that
+        # splats one of them.
+        $silentSplats = [System.Collections.Generic.HashSet[string]]::new(
+            [System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($assignment in $assignments) {
+            $variableName = & $getAssignedVariableName -Assignment $assignment
+            $table = $assignment.Right.Find({ param($node) $node -is [HashtableAst] }, $false)
+            if ($null -eq $variableName -or $null -eq $table) {
+                continue
+            }
+            foreach ($pair in $table.KeyValuePairs) {
+                $isSilent = ($pair.Item1.Extent.Text.Trim($quotes) -eq 'ErrorAction' -and
+                    $pair.Item2.Extent.Text.Trim($quotes) -in $silentValues)
+                if ($isSilent) {
+                    $null = $silentSplats.Add($variableName)
+                }
+            }
+        }
+
+        $commands = $ast.FindAll({ param($node) $node -is [CommandAst] }, $true)
+        foreach ($command in $commands) {
+            if ($command.GetCommandName() -ne $testedCommand) {
+                continue
+            }
+            $silentValue = $null
+            $elements = $command.CommandElements
+            for ($index = 1; $index -lt $elements.Count; $index++) {
+                $element = $elements[$index]
+                if ($element -is [VariableExpressionAst] -and $element.Splatted) {
+                    if ($silentSplats.Contains($element.VariablePath.UserPath)) {
+                        $silentValue = 'a splatted ErrorAction'
+                    }
+                    continue
+                }
+                $isErrorAction = ($element -is [CommandParameterAst] -and
+                    $element.ParameterName -in 'ErrorAction', 'ea')
+                if (-not $isErrorAction) {
+                    continue
+                }
+                $value = $element.Argument
+                if ($null -eq $value -and $index + 1 -lt $elements.Count) {
+                    $value = $elements[$index + 1]
+                }
+                if ($null -ne $value -and $value.Extent.Text.Trim($quotes) -in $silentValues) {
+                    $silentValue = "-ErrorAction $($value.Extent.Text.Trim($quotes))"
+                }
+            }
+            if ($null -ne $silentValue) {
+                $advice = 'Pass Continue or Stop, so that the test sees the error.'
+                $message = "The command under test, $testedCommand, is called with $silentValue. $advice"
+                $issues.Add(@('TST-19', 'Error', $command.Extent.StartLineNumber, $message, 'Standards'))
+            }
+        }
+    }
 
     foreach ($assignment in $assignments) {
         $variableName = & $getAssignedVariableName -Assignment $assignment

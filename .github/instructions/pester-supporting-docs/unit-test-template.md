@@ -118,9 +118,10 @@ Describe 'Get-Thing' -Tag 'Unit', 'Public' {
         }
 
         It 'Should continue processing other items when one fails' {
-            $result = Get-Thing -Name 'alpha', 'broken', 'beta' -ErrorAction SilentlyContinue
+            $output = Get-Thing -Name 'alpha', 'broken', 'beta' -ErrorAction Continue 2>&1
+            $things = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
 
-            @($result | Where-Object { $_.State -eq 'ready' }) | Should-BeCollection -Count 2
+            @($things | Where-Object { $_.State -eq 'ready' }) | Should-BeCollection -Count 2
         }
 
         It 'Should stop at the failure when the caller passes -ErrorAction Stop' {
@@ -215,8 +216,8 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
 - **Per-item failures.** The error stream is merged into the output and the records are counted
   (TST-17). `Should-Throw` would not see this error, because a module function ignores the error
   preference that `Should-Throw` sets; with `-ErrorAction Stop` in the call it does. The test
-  between those two passes `-ErrorAction SilentlyContinue` and counts only the things that were
-  still returned.
+  between those two also passes `-ErrorAction Continue`, and counts the things that were still
+  returned. None of them silences the command under test (TST-19).
 - **Performance.** `Should-BeFasterThan` sets the time limit. The scaling test compares 10 names
   with 100 and takes the best of three runs of each: measured once each, the ratio for the same
   code varied between 2 and 15. The [performance template](./performance-test-template.md)
