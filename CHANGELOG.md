@@ -186,9 +186,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and a directive in a block comment is not read.
 - The README no longer names the PowerShell and Pester releases that the rules were tested on, or
   the date. It named PowerShell 7.6.9 while the rules named later releases. Each statement in the
-  rules names the release that it was run on, and the README points there. The line of
-  `CONTRIBUTING.md` that names the versions of the gate's tools is now checked against the pins, as
-  the same line of the README is.
+  rules names the release that it was run on, and the README points there. The lines of
+  `CONTRIBUTING.md` and of `CLAUDE.md` that name the versions of the gate's tools are now checked
+  against the pins, as the same line of the README is.
 
 ## [2.0.0] - 2026-11-24
 
