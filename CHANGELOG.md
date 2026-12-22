@@ -13,6 +13,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Move the <pin> pin to <version>`, so that each release is tested and moved on its own. The issue
   moves to a still newer release, and closes once the pin is current. Dependabot opens a monthly
   pull request for the GitHub Actions in `.github/workflows`.
+- TST-19: a test of a failure path passes `-ErrorAction Continue` to the command under test, or
+  `-ErrorAction Stop` where it asserts the throw, and not `SilentlyContinue` or `Ignore`. TST-41
+  asks for both where a function goes on past a failed item, because such a function ends at its
+  report for a caller that asked to stop (ERR-17). The notes hold the pair of tests and what was
+  measured: for a function that reports before its cleanup, only the test under `Stop` fails.
+  `Tools/Test-StandardsCompliance.ps1` reports a test file that silences the command or script it
+  is named after, and lists a call whose silence a `# Exception to TST-19:` comment records, in any
+  test file. The unit test template, a sample of the mocking guide, and a test of the
+  `Get-FolderSize` example did so, and now pass `-ErrorAction Continue`. The test of that example
+  which asserts what a silent caller receives records its exception. The `powershell-write-tests`
+  and `powershell-new-function` skills name both preferences and the rule.
 - STY-52: a lookup whose answer decides what the code removes, keeps, reuses, or reports as the
   state of a system does not discard the error of the lookup, whether with
   `-ErrorAction SilentlyContinue` or `Ignore`, with `2>$null`, with an `$ErrorActionPreference`
