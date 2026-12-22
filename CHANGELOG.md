@@ -16,10 +16,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - STY-09: a length limit is met by breaking the line or by rewording, never by removing content. An
   error message, a comment, and the justification of a suppression keep what they said. DOC-10 says
   the same of a synopsis: one that is too long is rewritten, not cut off, and its detail moves to
-  the description. The notes show a justification that is continued on the next line as one string
-  literal, because PSScriptAnalyzer 1.25.0 does not apply a suppression whose justification is
-  joined from two strings. PRQ-35 asks a pull request that applies a layout or length rule across
-  existing code to say how the result was checked for meaning.
+  the description. A change of layout alone leaves the nesting of a condition and the arguments of
+  a call as readable as they were. The notes show a justification that is continued on the next
+  line as one string literal, because PSScriptAnalyzer 1.25.0 does not apply a suppression whose
+  justification is joined from two strings. The two review skills read the justification of a
+  suppression and report one whose reason is missing or cut off. PRQ-35 asks a pull request that
+  applies a layout or length rule across existing code to say how the result was checked for
+  meaning.
 
 ### Changed
 

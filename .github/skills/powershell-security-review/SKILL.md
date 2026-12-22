@@ -35,7 +35,10 @@ Read `.github/instructions/powershell-security.instructions.md` first, unless it
    that it runs against a test environment only: the author's word is not enough.
 4. Run PSScriptAnalyzer. Its rules `PSAvoidUsingPlainTextForPassword`,
    `PSAvoidUsingConvertToSecureStringWithPlainText`, `PSAvoidUsingUsernameAndPasswordParams`, and
-   `PSAvoidUsingInvokeExpression` cover part of this.
+   `PSAvoidUsingInvokeExpression` cover part of this. A `SuppressMessageAttribute` hides a finding
+   from that run, so list the suppressions with `Invoke-ScriptAnalyzer -SuppressedOnly` and read
+   each one that names a security rule. Report it when it has no `Justification`, or when the reason
+   is missing, cut off, or no longer true of the code.
 5. Confirm each finding by reading the full path from input to use. A pattern match alone is not a
    finding. The patterns of SEC-40 find candidates. `Add-Type -TypeDefinition` is a Medium finding
    (SEC-41).

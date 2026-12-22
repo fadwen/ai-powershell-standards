@@ -322,5 +322,7 @@ param()
 ```
 
 The justification says why the rule does not apply at that place. It keeps that reason when the
-line is too long (STY-09), and a review reports a justification whose reason is missing or is no
-longer true, as it does for an exception comment.
+line is too long (STY-09), and a review reports an attribute that has no justification and a
+justification whose reason is missing or is no longer true, as it does for an exception comment.
+The `powershell-review` and `powershell-security-review` skills read the suppressions for that;
+`Invoke-ScriptAnalyzer -SuppressedOnly` lists them with their justifications.

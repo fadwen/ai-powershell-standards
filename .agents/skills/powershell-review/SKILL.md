@@ -30,7 +30,8 @@ loaded. Every rule has an ID such as `ERR-10`; cite it.
    Do not report the code under it as a finding of that rule. Do report the comment when its reason
    is missing or no longer matches the code. A comment that names a security rule (SEC) excuses
    nothing: report the finding, and the comment. Do not propose such a comment as the fix for a
-   finding.
+   finding. Read the `Justification` of a `SuppressMessageAttribute` the same way: report an
+   attribute that has none, and one whose reason is missing, cut off, or no longer true (STY-09).
 
 ## Report
 
