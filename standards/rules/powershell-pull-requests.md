@@ -50,6 +50,8 @@ before it.
   MUST NOT be edited. Change them in the standards repository.
 - **PRQ-34** Open the pull request as a draft when a check fails and cannot be fixed, and name the
   check in the body.
+- **PRQ-35** A change that applies a layout or length rule across existing code says under
+  Verification how the result was checked for meaning. That the check now passes does not show it.
 
 ### Body
 
@@ -107,6 +109,11 @@ A quick test: if the text would read oddly when pasted into a changelog, rewrite
 name that starts with `powershell-`. The next update replaces them. A repository that has
 `.github/workflows/sync-copilot-standards.yml` consumes these standards, and each run of that
 workflow replaces the installed files.
+
+**PRQ-35.** A check for line length or synopsis length passes for text that was cut until it fit.
+Compare each text that the change shortened with what it said before: a synopsis, an error message,
+a comment, the justification of a suppression. Say that this was done, and for how many of them, as
+STY-09 and DOC-10 ask of the text itself.
 
 **PRQ-40.** Use this shape:
 

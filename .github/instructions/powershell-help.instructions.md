@@ -40,7 +40,9 @@ in `.github/instructions/powershell-platyps.instructions.md`.
 ### Help content
 
 - **DOC-10** `.SYNOPSIS` is one line of at most 80 characters. It uses the command's approved verb,
-  states the primary action and its value, and avoids technical jargon unless it is necessary.
+  states the primary action and its value, and avoids technical jargon unless it is necessary. A
+  synopsis that is too long is rewritten as a shorter sentence that still says what the command
+  does. It is not cut off, and the detail that no longer fits moves to `.DESCRIPTION`.
 - **DOC-11** Structure `.DESCRIPTION` in this order, leaving out a part that does not apply: core
   functionality (primary purpose and key features), why the command exists, common use cases,
   dependencies (required modules, permissions, system requirements), performance considerations,
@@ -318,3 +320,7 @@ on the function, and give the attribute a justification:
 [CmdletBinding()]
 param()
 ```
+
+The justification says why the rule does not apply at that place. It keeps that reason when the
+line is too long (STY-09), and a review reports a justification whose reason is missing or is no
+longer true, as it does for an exception comment.

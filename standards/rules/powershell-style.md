@@ -26,6 +26,10 @@ change. Do not reformat code that the task does not otherwise touch.
 - **STY-08** In a `param()` block, write each attribute on its own line above the parameter, and
   separate parameters with one blank line. Break a `[Parameter()]` attribute that is too long for
   one line after a comma, and indent the continuation lines by four spaces.
+- **STY-09** Meet a length limit by breaking the line or by rewording, never by removing content.
+  An error message, a comment, and the `Justification` of a suppression still say all that they
+  said: wrap a comment, build a long string over two lines, and continue a string that must be one
+  literal on the next line.
 
 ### Naming
 
@@ -145,6 +149,35 @@ param(
     [int]$Threshold = 90
 )
 ```
+
+**STY-09.** A check measures the length of a line and not what the line says, so text that was cut
+to fit passes it. Break the line and keep the text:
+
+```powershell
+$message = ("Configuration value '$item' was not found in '$fullPath'. " +
+    'Add it to the file, or pass a default with -DefaultValue.')
+```
+
+The `Justification` of a `SuppressMessageAttribute` cannot be built that way. Measured with
+PSScriptAnalyzer 1.25.0 on PowerShell 7.6.11 and 7.7.1: for a justification made of two strings
+joined with `+`, the analyzer wrote the error
+`All the arguments of the Suppress Message Attribute should be string constants` and reported the
+finding that the attribute was meant to suppress. One string literal that is continued on the next
+line suppressed the finding. Its text then holds the line break and the indentation of the second
+line, which nothing reads as layout:
+
+```powershell
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSAvoidUsingWriteHost', '',
+    Justification = 'The menu is drawn for a person at a console, and its colours tell the
+    groups of entries apart. Nothing reads this output.')]
+[CmdletBinding()]
+param()
+```
+
+A change that only moves text, such as one that indents continuation lines again, is held to the
+same test: the nesting of a condition and the arguments of a call still read from the layout as
+they did before.
 
 **STY-13.** A parameter named `$Input`, or a loop written as `foreach ($event in $events)`, silently
 reads or replaces the automatic variable. PSScriptAnalyzer reports assignments under

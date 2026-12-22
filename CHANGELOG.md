@@ -13,6 +13,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Move the <pin> pin to <version>`, so that each release is tested and moved on its own. The issue
   moves to a still newer release, and closes once the pin is current. Dependabot opens a monthly
   pull request for the GitHub Actions in `.github/workflows`.
+- STY-09: a length limit is met by breaking the line or by rewording, never by removing content. An
+  error message, a comment, and the justification of a suppression keep what they said. DOC-10 says
+  the same of a synopsis: one that is too long is rewritten, not cut off, and its detail moves to
+  the description. The notes show a justification that is continued on the next line as one string
+  literal, because PSScriptAnalyzer 1.25.0 does not apply a suppression whose justification is
+  joined from two strings. PRQ-35 asks a pull request that applies a layout or length rule across
+  existing code to say how the result was checked for meaning.
 
 ### Changed
 
