@@ -60,7 +60,7 @@ that the agents read from them.
 ## The checks
 
 The pull request gate runs one script, and it can be run locally to get the same answer. It needs
-PowerShell 7.6, PSScriptAnalyzer 1.25.0, and Pester 6.2.0:
+PowerShell 7.6, PSScriptAnalyzer 1.25.0, and Pester 6.3.0:
 
 ```powershell
 ./Tools/Invoke-QualityGate.ps1

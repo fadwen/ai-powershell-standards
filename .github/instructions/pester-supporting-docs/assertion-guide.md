@@ -2,7 +2,7 @@
 
 Reference for the `Should-*` assertions. The rules are TST-10 to TST-17 in the
 [Pester rules](../powershell-pester.instructions.md); this guide holds the detail behind them. Every
-statement about behaviour was checked by running it on Pester 6.2.0.
+statement about behaviour was checked by running it on Pester 6.3.0.
 
 ## Which Syntax To Use
 
@@ -17,7 +17,8 @@ Setting `Should.DisableV5 = $true` makes every classic assertion fail with
 
 - Each assertion does one job, so its options are its own (`Should-BeString -IgnoreWhitespace`) and
   its failure message is specific: a caret under the first differing character of a string, a line
-  diff for a long string, the missing and extra values of a collection with the index of each.
+  diff for a long string, the expected and the actual item of a collection at each index that
+  differs.
 - `-Expected` decides how the values are compared. `1 | Should-Be $true` and `'1' | Should-Be 1` both
   pass, so assert the type as well when the type matters.
 - `$null`, an empty collection, and a single-item array are handled by the same rules in every
@@ -104,7 +105,7 @@ reads the brackets as a wildcard and fails.
 | --- | --- | --- |
 | Value, generic | `Should-Be`, `Should-NotBe`, `Should-BeGreaterThan`, `Should-BeSame`, `Should-BeNull`, `Should-HaveType` | One value, compared the way the PowerShell operators compare |
 | Value, typed | `Should-BeString`, `Should-MatchString`, `Should-BeLikeString`, `Should-BeTrue`, `Should-BeFalsy`, `Should-BeBefore`, `Should-BeFasterThan` | One value of a known type, with options for that type |
-| Collection, generic | `Should-BeCollection`, `Should-ContainCollection`, `Should-NotContainCollection` | The same items in any order, or a sub-collection in order |
+| Collection, generic | `Should-BeCollection`, `Should-ContainCollection`, `Should-NotContainCollection` | The same items in the same order, or a sub-collection in order |
 | Collection, combinator | `Should-All`, `Should-Any` | A condition on every item, or on at least one |
 
 There are also assertions for errors (`Should-Throw`), mocks (`Should-Invoke`, `Should-NotInvoke`),
@@ -211,22 +212,27 @@ $names | Should-ContainCollection @('beta', 'alpha') -IgnoreOrder
 $names | Should-NotContainCollection @('gamma')
 ```
 
-The Pester rules list the results that matter most: `Should-BeCollection` does not compare order,
-and `Should-All` fails on an empty input. In addition:
+The Pester rules list the results that matter most: `Should-BeCollection` compares the items in
+order unless `-IgnoreOrder` is passed, and `Should-All` fails on an empty input. In addition:
 
 | Assertion | Behaviour |
 | --- | --- |
-| `1, 1, 2 \| Should-BeCollection @(1, 2, 2)` | Fails. Each value must occur the same number of times. |
+| `1, 1, 2 \| Should-BeCollection @(1, 2, 2) -IgnoreOrder` | Fails. Each value must occur the same number of times. |
 | `1, 2, 3 \| Should-BeCollection @(1, 2)` | Fails. The counts differ. |
 | `$null \| Should-BeCollection -Count 0` | Fails. `$null` is one item. Pipe `@()` for an empty collection. |
 | `'a' \| Should-BeCollection -Count 1` | Passes. |
 | `'a', 'b', 'c' \| Should-ContainCollection @('a', 'c')` | Passes. The items must appear in this order; gaps are allowed. |
 | `'a', 'b', 'c' \| Should-ContainCollection @('c', 'a')` | Fails. It passes with `-IgnoreOrder`. |
 
-To assert order, assert the count and then each element (TST-14). For a list of strings, one
-assertion on the joined text also shows the whole sequence when it fails:
+`Should-BeCollection` with the expected items asserts their order (TST-14), and its message names
+the expected and the actual item at each index that differs. Pester 6.2.0 does not compare order
+and has no `-IgnoreOrder`: there, assert the count and then each element. That form also asserts
+the order of objects by one property. For a list of strings, one assertion on the joined text
+shows the whole sequence when it fails:
 
 ```powershell
+$calls | Should-BeCollection @('Connect', 'Query', 'Disconnect')
+
 $result | Should-BeCollection -Count 2
 $result[0].Name | Should-Be 'beta'
 $result[1].Name | Should-Be 'alpha'
@@ -241,8 +247,8 @@ includes its reason:
 $results | Should-All { $_.State | Should-Be 'ready' }
 ```
 
-Use `-IgnoreOrder` on `Should-ContainCollection` when the source has no defined order, such as the
-keys of a hashtable.
+Use `-IgnoreOrder` on `Should-BeCollection` and on `Should-ContainCollection` when the source has no
+defined order, such as the keys of a hashtable.
 
 ### Errors
 
@@ -265,7 +271,10 @@ error ID:
   does not match `'ThingReadFailed,Get-Thing'`. Write `'*disk*'` or `'ThingReadFailed*'` for a
   partial match. The classic `Should -Throw 'text'` compares the same way.
 - `-ExceptionType` passes for that type or a type derived from it. It compares the outer exception:
-  a failure inside a .NET method call arrives as a `MethodInvocationException`.
+  a .NET method call that fails inside a function arrives as a `MethodInvocationException`. A
+  method call written in the script block itself is compared by the exception that the method
+  raised, and `-ExceptionMessage` by its message. Pester 6.2.0 compares the wrapper there as well.
+  The error record that `Should-Throw` returns holds the wrapper in both cases.
 - `-Because` is named only. The positional arguments are the message, the error ID, and the type,
   in that order.
 - `Should-Throw` returns the error record, so a test can assert more about it:

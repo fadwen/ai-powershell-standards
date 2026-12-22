@@ -1,4 +1,4 @@
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeDiscovery {
     $hasGit = [bool](Get-Command -Name git -CommandType Application -ErrorAction SilentlyContinue)

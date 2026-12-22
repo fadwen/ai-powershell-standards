@@ -1,4 +1,4 @@
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Get-ConfigValue.ps1')

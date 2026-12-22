@@ -4,7 +4,7 @@ This guide shows how to run Pester in a pipeline so that the build fails when it
 the CI rules in [powershell-cicd.instructions.md](../powershell-cicd.instructions.md) and rules
 TST-40 to TST-42 in [powershell-pester.instructions.md](../powershell-pester.instructions.md).
 
-The gate script and the runner script were run on Pester 6.2.0 under PowerShell 7.6 and Windows
+The gate script and the runner script were run on Pester 6.3.0 under PowerShell 7.6 and Windows
 PowerShell 5.1, and the inline scripts of the GitHub Actions workflow were run locally. The pipeline
 definitions are well-formed, but none of the pipelines was run on a CI service, and the keywords of
 the restored jobs were not checked again against the documentation of the services.
@@ -24,7 +24,7 @@ characters only.
   and 7.5 reached it on 10-Nov-2026; see
   [powershell-version.instructions.md](../powershell-version.instructions.md).
 
-Three facts about Pester 6.2.0 shape the gate:
+Three facts about Pester 6.3.0 shape the gate:
 
 1. A failed run does not always have a failed test. A failing `AfterAll` leaves `FailedCount` at 0
    and sets `FailedBlocksCount`. A file that fails discovery sets only `FailedContainersCount`. The
@@ -49,8 +49,10 @@ Three more facts shape the jobs:
    `Cannot convert the "PesterConfigurationDeserializer" value of type "System.String" to type "System.Type"`.
    The three versions import on 7.4.5 and later. The assembly of Pester 6.2.0 refers to 7.4.0.0,
    and that version imports on every 7.4 release. Measured on Linux, macOS, and Windows with
-   PowerShell 7.4.0 to 7.4.7 and 7.4.22. Hosted runners carry the latest patch release, so this
-   bites self-hosted agents and pinned container images; the pin on Pester 6.2.0 (CIC-02) avoids it.
+   PowerShell 7.4.0 to 7.4.7 and 7.4.22. The assembly of Pester 6.3.0 refers to 7.4.0.0 as well,
+   and it was imported and ran a test on PowerShell 7.4.0 on Windows. Hosted runners carry the
+   latest patch release, so this bites self-hosted agents and pinned container images; the pin on
+   Pester 6.3.0 (CIC-02) avoids it.
 
 ```text
 validate (discovery only, fast)
@@ -145,7 +147,7 @@ if (-not $OutputPath) {
 }
 $null = New-Item -Path $OutputPath -ItemType Directory -Force
 
-Import-Module -Name Pester -RequiredVersion 6.2.0
+Import-Module -Name Pester -RequiredVersion 6.3.0
 
 $configuration = New-PesterConfiguration
 $configuration.Run.Path = $TestRoot
@@ -225,7 +227,7 @@ permissions:
 
 env:
   POWERSHELL_TELEMETRY_OPTOUT: 1
-  PESTER_VERSION: '6.2.0'
+  PESTER_VERSION: '6.3.0'
 
 jobs:
   # Fast structural check. It finds an empty -ForEach, a file that cannot be discovered on its
@@ -543,7 +545,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Install-PSResource -Name PSScriptAnalyzer -Version 1.25.0 -TrustRepository
-          Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository
+          Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
 
       - name: Run PSScriptAnalyzer
         shell: pwsh
@@ -591,7 +593,7 @@ well.
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          Install-Module -Name Pester -RequiredVersion 6.2.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module -Name Pester -RequiredVersion 6.3.0 -Scope CurrentUser -Force -SkipPublisherCheck
 
       - name: Run Pester
         shell: powershell
@@ -608,10 +610,10 @@ needs `-SkipPublisherCheck`. A step that runs under both versions tests for the 
 ```powershell
 # Install-PSResource is part of PowerShell 7.4 and later. Windows PowerShell 5.1 needs Install-Module.
 if (Get-Command -Name Install-PSResource -ErrorAction Ignore) {
-    Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository
+    Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
 } else {
     Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-    Install-Module -Name Pester -RequiredVersion 6.2.0 -Scope CurrentUser -Force -SkipPublisherCheck
+    Install-Module -Name Pester -RequiredVersion 6.3.0 -Scope CurrentUser -Force -SkipPublisherCheck
 }
 ```
 
@@ -674,7 +676,7 @@ stages:
               script: |
                 $ErrorActionPreference = 'Stop'
                 Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-                Install-Module -Name Pester -RequiredVersion 6.2.0 -Scope CurrentUser -Force -SkipPublisherCheck
+                Install-Module -Name Pester -RequiredVersion 6.3.0 -Scope CurrentUser -Force -SkipPublisherCheck
                 Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
 
           - task: PowerShell@2
@@ -729,7 +731,7 @@ stages:
               pwsh: true
               script: |
                 $ErrorActionPreference = 'Stop'
-                Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository
+                Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
 
           # Only the unit tests that are tagged CrossPlatform run on Linux.
           - task: PowerShell@2
@@ -757,7 +759,7 @@ stages:
               pwsh: true
               script: |
                 $ErrorActionPreference = 'Stop'
-                Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository
+                Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
 
           - task: PowerShell@2
             displayName: Security tests
@@ -840,7 +842,7 @@ pipeline {
                         powershell '''
                             $ErrorActionPreference = 'Stop'
                             Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-                            Install-Module -Name Pester -RequiredVersion 6.2.0 -Scope CurrentUser -Force -SkipPublisherCheck
+                            Install-Module -Name Pester -RequiredVersion 6.3.0 -Scope CurrentUser -Force -SkipPublisherCheck
                             ./Tests/Invoke-Tests.ps1 -TestType All -Environment CI
                         '''
                     }
@@ -856,7 +858,7 @@ pipeline {
                     steps {
                         pwsh '''
                             $ErrorActionPreference = 'Stop'
-                            Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository
+                            Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
                             ./Tests/Invoke-Tests.ps1 -TestType All -Environment CI -CodeCoverage
                         '''
                     }
@@ -929,7 +931,7 @@ variables:
 
 .powershell_template: &powershell_template
   before_script:
-    - pwsh -NoProfile -Command "Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository"
+    - pwsh -NoProfile -Command "Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository"
 
 # GitLab needs JUnit for test results and Cobertura for coverage. Pester 6 writes both: set
 # TestResult.OutputFormat = 'JUnitXml' and CodeCoverage.OutputFormat = 'Cobertura' in
@@ -1082,7 +1084,7 @@ after they have written the warning.
 ## Parallel Runs and Coverage in CI
 
 Pester 6 has a parallel runner, `Run.Parallel`. `Run.Container` is for passing data to test files,
-not for parallelism: measured on 6.2.0, three containers that each took two seconds ran one after
+not for parallelism: measured on 6.3.0, three containers that each took two seconds ran one after
 another in the calling runspace in nine seconds, and in three seconds with `Run.Parallel` set.
 
 ```powershell
@@ -1113,14 +1115,14 @@ sequential job of the gate script. Details are in
 
 ## Settings Files in CI
 
-When the script loads Pester settings from a `.psd1` file, a misspelled key only produces a
-warning. Fail the build on it with `GetUnknownKeys()`; see
-[Pester Configuration Guide](./pester-configuration.md#checking-what-was-loaded). The runner does
-this through `Test-PesterConfiguration`.
+When the script loads Pester settings from a `.psd1` file, a misspelled key is an error when the
+configuration is created, so the build fails on it without a check of its own; see
+[Pester Configuration Guide](./pester-configuration.md#checking-what-was-loaded). A seed that
+Pester 6.2.0 printed does not replay its order on 6.3.0.
 
 ## Checklist
 
-- Tool versions are pinned: Pester 6.2.0 and PSScriptAnalyzer 1.25.0.
+- Tool versions are pinned: Pester 6.3.0 and PSScriptAnalyzer 1.25.0.
 - The pipeline calls one script, and the script tests for no tests, for `Result`, and for
   coverage.
 - A discovery-only job runs first, and the other jobs depend on it.

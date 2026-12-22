@@ -3,7 +3,7 @@
 This guide covers where test files live, how each file loads what it needs, shared setup files, and
 tags. It supports rules TST-01 to TST-04 in
 [powershell-pester.instructions.md](../powershell-pester.instructions.md). The behaviour described
-here was checked on Pester 6.2.0.
+here was checked on Pester 6.3.0.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -116,7 +116,7 @@ not see the state of the module. The test parses each source file, so it needs n
 load the module:
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeDiscovery {
     # The file is in Tests/Unit, so the repository root is two levels up.
@@ -151,7 +151,7 @@ Describe 'Background scope contract' -Tag 'Unit', 'Contract' {
 }
 ```
 
-Run on Pester 6.2.0 under PowerShell 7.6 and Windows PowerShell 5.1: the test fails for a file
+Run on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1: the test fails for a file
 that reads `$script:prefix` inside `ForEach-Object -Parallel` or `Start-Job`, and passes for a file
 whose block uses `$using:` or `-ArgumentList`.
 
@@ -188,7 +188,7 @@ Each file therefore sets up everything it needs, in two places (TST-02):
 - The top-level `BeforeAll` loads what the tests need when they run: the code under test and helpers.
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeDiscovery {
     # The file is in Tests/Unit/Public, so the Tests folder is two levels up.
@@ -241,7 +241,7 @@ Invoke-Pester -Path ./Tests/Unit/Public/Get-ServerHealth.Tests.ps1
 ## Shared Setup Files
 
 When many files need identical setup, put it in one place instead of repeating it in every file.
-In Pester 6.2.0 that place is a file named `Pester.BeforeContainer.ps1`.
+From Pester 6.1 that place is a file named `Pester.BeforeContainer.ps1`.
 
 Pester's source marks the mechanism as experimental, so the Pester rules ask that the first such
 file is added to a project only when the user asks for it. Propose one when the same setup is
@@ -284,7 +284,7 @@ BeforeAll {
 }
 ```
 
-What a statement in a setup file can reach, measured on Pester 6.2.0 in sequential and parallel
+What a statement in a setup file can reach, measured on Pester 6.3.0 in sequential and parallel
 runs:
 
 | Statement in the setup file | Visible during discovery | Visible to the tests |
@@ -357,8 +357,9 @@ foreach ($container in $result.Containers) {
 
 The search starts at `Run.RepoRoot` and nothing above it is considered. When the option is not set,
 Pester finds the root from the current location, so a run started outside the repository, or in a
-checkout that has no `.git` folder, can miss the setup files without any message. Set the option in
-scripts and CI jobs; see [Pester Configuration Guide](./pester-configuration.md#runreporoot).
+checkout that has neither a `.git` folder nor a `.git` file, can miss the setup files without any
+message. Pester 6.2.0 does not find the root of a worktree or a submodule, where `.git` is a file.
+Set the option in scripts and CI jobs; see [Pester Configuration Guide](./pester-configuration.md#runreporoot).
 
 ## Hidden Folders and Excluded Paths
 
@@ -424,7 +425,7 @@ Invoke-Pester -Path ./Tests -TagFilter 'None', 'Integration'  # untagged tests a
 
 A well-tagged suite runs zero tests with `-TagFilter 'None'`. Reading that run interactively, look
 at the `Passed` and `Failed` counts in the summary, not at the counts of discovered tests, which
-stay at the full size of the suite. Measured on 6.2.0 with three tagged tests and one untagged
+stay at the full size of the suite. Measured on 6.3.0 with three tagged tests and one untagged
 test: the summary reads `Tests Passed: 1, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 3`,
 while the count after a file, `(2 tests)`, and the `Discovery found 4 tests` line of a
 discovery-only run include the tagged tests.
@@ -464,7 +465,7 @@ Do not use `TotalCount` or `PassedCount` for this check:
 | `PassedCount` | Counts untagged tests that ran and passed. It misses an untagged test that fails, and it is 0 with `Run.SkipRun`. |
 | `ShouldRun` | Set on exactly the tests that the filter selected, with or without `Run.SkipRun`. |
 
-Measured on Pester 6.2.0 with three tagged and two untagged tests, one of which fails: `TotalCount`
+Measured on Pester 6.3.0 with three tagged and two untagged tests, one of which fails: `TotalCount`
 is 5, `PassedCount` is 1, and two tests have `ShouldRun` set.
 
 ## Directives in a Test File
@@ -517,7 +518,7 @@ Run this check in CI before the real test job. It is fast and catches structural
 ## Checklist
 
 - The file is named after the function, class, component, or source file that it tests, ends in
-  `.Tests.ps1`, and starts with the `#Requires` line for Pester 6.2.0.
+  `.Tests.ps1`, and starts with the `#Requires` line for Pester 6.3.0.
 - The file loads the code under test in its own top-level `BeforeAll`, and in `BeforeDiscovery`
   when discovery needs it.
 - Data for `-ForEach` is built in `BeforeDiscovery`, and the list cannot be empty or `$null`.

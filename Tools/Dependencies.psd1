@@ -17,7 +17,7 @@
         @{
             Name = 'Pester'
             Source = 'PSGallery'
-            Version = '6.2.0'
+            Version = '6.3.0'
             PinnedIn = @{
                 '.github/workflows/quality-gates-pr.yml' = 'Install-PSResource -Name Pester -Version {0}'
                 'standards/rules/powershell-cicd.md' = 'Install-PSResource -Name Pester -Version {0}'

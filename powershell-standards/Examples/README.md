@@ -8,7 +8,7 @@ on purpose. The function, the module, and the negative example have Pester tests
 - PowerShell 7.6 or later.
 - Windows, for `Basic-Function-Example.ps1`. It calls the CIM commands and queries computers over
   WinRM.
-- Pester 6.2.0 or later, to run the tests.
+- Pester 6.3.0 or later, to run the tests.
 - PSScriptAnalyzer 1.25.0 or later, for `Test-QualityGates.Tests.ps1`.
 
 ## Contents
