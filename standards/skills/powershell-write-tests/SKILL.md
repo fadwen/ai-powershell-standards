@@ -27,11 +27,15 @@ holds the rules, a complete test file, and a table of assertion behaviour.
    assert expected errors with `Should-Throw` or by counting error records. Never call the command
    under test with `-ErrorAction SilentlyContinue` or `Ignore`: pass `Continue`, or `Stop` where
    the test asserts the throw (TST-19).
-7. Run the tests. A test that passes on its first run has not been shown to work: break the behaviour
-   it covers, or the expected value, once to see it fail, then restore it.
+7. Run the tests.
+8. Last, run each new test against the fault (TST-18). A test that has only passed has not been shown
+   to work: take the line it guards out of the code under test, or put the old code back, and see
+   the test fail for the reason its name gives. Restore the code in `finally`, or make the change in
+   a separate worktree. Fix a test that still passes; do not report it as covering the behaviour.
 
 ## Report
 
 Say which behaviours are covered and which are not, the pass and fail counts, and the coverage figure
-if you measured it. If a test exposes a defect in the code, report the defect; do not weaken the test
+if you measured it. For each new test, say which change to the code made it fail, or that it was not
+run against the fault. If a test exposes a defect in the code, report the defect; do not weaken the test
 to make it pass, and do not change the code under test unless the user asked for that.

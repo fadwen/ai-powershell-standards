@@ -6,6 +6,16 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- TST-18: a new test is run once against the fault before it is committed. The guarded line is taken
+  out, or the old code is put back, and the test has to fail for the reason its name gives. This is
+  required of a test that guards a fix or a rule, and of each part of a contract test. The notes
+  show how to make the change and restore the file in `finally`, and a measured case: a test for a
+  function that turns strict mode off passes with that line removed, because Pester runs a test
+  file without strict mode unless the file sets it. The `powershell-write-tests` skill does this as
+  its last step and reports the change that it tried, and the `powershell-new-function` and
+  `powershell-new-module` skills do it for the tests they write. The Verification section of a pull
+  request names the change for a test that guards a fix or a rule, one for each part of a contract
+  test.
 - A check for newer releases of what the repository pins. `Tools/Dependencies.psd1` lists each pin
   and the text in each file that installs or requires it, and `Tools/Find-DependencyUpdate.ps1`
   looks up the latest release in the PowerShell Gallery or on GitHub. A workflow runs it on the 1st
