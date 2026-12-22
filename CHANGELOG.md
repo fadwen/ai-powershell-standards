@@ -15,13 +15,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   pull request for the GitHub Actions in `.github/workflows`.
 - STY-52: a lookup whose answer decides what the code removes, keeps, reuses, or reports as the
   state of a system does not discard the error of the lookup, whether with
-  `-ErrorAction SilentlyContinue` or `Ignore`, with `2>$null`, or in a `catch` that returns an empty
-  answer. A lookup that failed gives the same empty answer there as one that found nothing, so code
-  that removes a folder when its listing is empty removes a folder that it could not read. Such a
-  lookup runs with `-ErrorAction Stop` in `try`, and its `catch` tells "not found" from every other
-  failure. STY-51 keeps the null test for a probe that only feeds a message or an optional feature.
-  The two review skills report such a lookup when it guards a removal or a change, decides what is
-  kept or reused, or becomes a count or a state in a report.
+  `-ErrorAction SilentlyContinue` or `Ignore`, with `2>$null`, with an `$ErrorActionPreference`
+  that silences it, or in a `catch` that returns an empty answer. A lookup that failed gives the
+  same empty answer there as one that found nothing, so code that removes a folder when its listing
+  is empty removes a folder that it could not read. Such a lookup runs with `-ErrorAction Stop` in
+  `try`, and its `catch` tells "not found" from every other failure. STY-51 keeps the null test for
+  a probe that only feeds a message or an optional feature. The two review skills report such a
+  lookup when it guards a removal or a change, decides what is kept or reused, or becomes a count
+  or a state in a report.
 
 ### Changed
 

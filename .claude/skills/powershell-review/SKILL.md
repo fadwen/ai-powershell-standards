@@ -18,7 +18,8 @@ loaded. Every rule has an ID such as `ERR-10`; cite it.
 3. Read the code for what tools cannot see, in this order:
    1. Correctness: logic errors, unhandled failure paths, wrong assumptions about a command's output.
       A lookup whose error is discarded, with `-ErrorAction SilentlyContinue` or `Ignore`,
-      `2>$null`, or a `catch` that returns an empty answer, is a finding when its result guards a
+      `2>$null`, an `$ErrorActionPreference` of `SilentlyContinue` or `Ignore` in scope, or a
+      `catch` that returns an empty answer, is a finding when its result guards a
       `Remove-*` or a `Set-*` call, decides what is kept or reused, or becomes a count or a state
       in a report (STY-52).
    2. Error handling: the ERR rules, in particular `throw` in advanced functions, a missing

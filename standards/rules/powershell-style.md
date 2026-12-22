@@ -355,10 +355,13 @@ second an `UnauthorizedAccessException`, so the three outcomes can be told apart
 $canRemove = $false
 try {
     # The listing goes as deep as the removal below, and each item is compared by its path
-    # inside the folder. $createdPaths holds those paths for what this code made.
-    $rootPath = Convert-Path -LiteralPath $folderPath -ErrorAction Stop
+    # inside the folder. $createdPaths holds those paths for what this code made, written with
+    # the path separator of the platform. The root gets exactly one separator at its end,
+    # because Convert-Path keeps one that the caller wrote.
+    $separator = [System.IO.Path]::DirectorySeparatorChar
+    $rootPath = (Convert-Path -LiteralPath $folderPath -ErrorAction Stop).TrimEnd($separator) + $separator
     $foreignItems = @(Get-ChildItem -LiteralPath $rootPath -Recurse -Force -ErrorAction Stop |
-            Where-Object { $_.FullName.Substring($rootPath.Length + 1) -notin $createdPaths })
+            Where-Object { $_.FullName.Substring($rootPath.Length) -notin $createdPaths })
     $canRemove = $foreignItems.Count -eq 0
 } catch [System.Management.Automation.ItemNotFoundException] {
     # The folder is already gone, which is the state this code wants.
@@ -380,5 +383,6 @@ kept, and a count that could not be read is reported as unknown, not as zero. Ru
 versions, the sample removed a folder that held only its own file and its own subfolder, kept one
 that held another file, kept one whose own subfolder held another file, kept the unreadable one and
 one with an unreadable subfolder and wrote one error for each, and wrote no error for the missing
-one. A listing of one level would not see the file in the subfolder, and the removal with
-`-Recurse` would take it: the check has to cover what the removal covers.
+one. A folder path that ended in `\` or in `/` gave the same result as one without it. A listing of
+one level would not see the file in the subfolder, and the removal with `-Recurse` would take it:
+the check has to cover what the removal covers.
