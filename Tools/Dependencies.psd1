@@ -23,6 +23,7 @@
                 'standards/rules/powershell-cicd.md' = 'Install-PSResource -Name Pester -Version {0}'
                 'standards/rules/powershell-version.md' = '| Pester | {0} |'
                 'Tools/Invoke-QualityGate.ps1' = "ModuleName = 'Pester'; ModuleVersion = '{0}'"
+                'README.md' = 'and Pester {0}.'
             }
         }
         @{
@@ -33,6 +34,7 @@
                 '.github/workflows/quality-gates-pr.yml' = 'Install-PSResource -Name PSScriptAnalyzer -Version {0}'
                 'standards/rules/powershell-cicd.md' = 'Install-PSResource -Name PSScriptAnalyzer -Version {0}'
                 'standards/rules/powershell-version.md' = '| PSScriptAnalyzer | {0} |'
+                'README.md' = 'PSScriptAnalyzer {0}, and'
             }
         }
         @{

@@ -90,6 +90,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   characters, over the 115 that STY-03 and the analyzer settings it installs allow. The samples of
   the README, `CONTRIBUTING.md`, and the READMEs of the templates and examples are now parsed,
   checked for layout, and checked for non-ASCII characters with those of the instruction files.
+- The README no longer names the PowerShell and Pester releases that the rules were tested on, or
+  the date. It named PowerShell 7.6.9 while the rules named later releases. Each statement in the
+  rules names the release that it was run on, and the README points there.
 
 ## [2.0.0] - 2026-11-24
 
