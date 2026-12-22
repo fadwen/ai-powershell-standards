@@ -336,29 +336,50 @@ line removed, because Pester runs a test file without strict mode unless the fil
 $sourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Public/Get-Total.ps1'
 $testPath = Join-Path -Path $PSScriptRoot -ChildPath 'Tests/Get-Total.Tests.ps1'
 $originalBytes = [System.IO.File]::ReadAllBytes($sourcePath)
+# Latin-1 gives every byte one character, so the changed copy keeps the encoding, the byte
+# order mark, and the line endings of the file.
+$latin1 = [System.Text.Encoding]::GetEncoding(28591)
 try {
-    $original = [System.IO.File]::ReadAllText($sourcePath)
+    $original = $latin1.GetString($originalBytes)
     $mutated = $original.Replace('Set-StrictMode -Off', '')
     if ($mutated -ceq $original) {
         throw 'The mutation changed nothing.'
     }
 
-    [System.IO.File]::WriteAllText($sourcePath, $mutated)
-    # A new process, because this session keeps the code that it has loaded (TST-05).
-    & pwsh -NoProfile -Command "Invoke-Pester -Path '$testPath'"
+    [System.IO.File]::WriteAllBytes($sourcePath, $latin1.GetBytes($mutated))
+    # A new process, because this session keeps the code that it has loaded (TST-05). The path
+    # is an argument of the script block, so it is never part of the command text (SEC-10).
+    & pwsh -NoProfile -Command { Invoke-Pester -Path $args[0] } -args $testPath
 } finally {
     [System.IO.File]::WriteAllBytes($sourcePath, $originalBytes)
 }
 ```
 
 The restore is in `finally`, because a failing run can throw before a restore that is written after
-it. The bytes are written back, so the file keeps its encoding and its line endings. The alternative
-is a separate worktree: make the change there, run the test, and remove the worktree.
+it. The file is changed and restored as bytes, so the copy that the test runs has the encoding, the
+byte order mark, and the line endings of the original, and so has the restored file. A file read as
+text and written back without its byte order mark is read in the ANSI code page by Windows
+PowerShell 5.1 (STY-06), and the test can then fail for a reason that is not the missing line. The
+text that is taken out has to be ASCII, and the file UTF-8 or a single-byte code page; change a
+UTF-16 file in a separate worktree. That is the alternative for any file: make the change there, run
+the test, and remove the worktree.
+
+Run on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, where the child is
+`powershell`, with the files under a folder whose name holds an apostrophe and a space and a source
+file saved as UTF-8 with a byte order mark: the changed copy kept the mark, the test failed with the
+message above, and the file was restored byte for byte. With the path written into the text of the
+command, an apostrophe in it ends the child with a parse error and no test runs.
+
+Make the run on a PowerShell version that the project's CI runs. A test that can fail only on a
+version that no job runs guards nothing there. When the guarded behaviour differs between the
+versions that the project declares, make the run on each of them.
 
 Read the output of the run. The test has to fail, and with a message that the missing line
 explains. A run that fails for another reason, or that runs no test, shows nothing about the test.
-The exit code does not settle it: in the measurement above, the `pwsh -Command` call ended with exit
-code 0 after the failed test, on all three versions.
+The exit code does not settle it: in both measurements, the `pwsh -Command` call ended with exit
+code 0 after the failed test, on all three versions. Inside the child `$LASTEXITCODE` was 1, the
+number of failed tests, but `-Command` ends with the success of its last statement, and
+`Invoke-Pester` had returned without an error.
 
 For a contract test, which holds a rule with several parts, make one change for each part. A part
 that can be deleted without a failure has no case.

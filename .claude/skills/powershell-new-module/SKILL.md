@@ -30,12 +30,15 @@ Read these before writing files, unless they are already loaded:
    `Public` dot-sourced in that order, failing the import if a file fails to load.
 5. Add the first function with the `powershell-new-function` skill, or follow its steps.
 6. Import the module in a new session with `Import-Module ./ModuleName.psd1 -Force`, confirm that
-   `Get-Command -Module ModuleName` lists exactly the exported functions, and run the tests.
+   `Get-Command -Module ModuleName` lists exactly the exported functions, and run the tests. Run
+   each new test against the fault as well (TST-18), as the last step of the
+   `powershell-new-function` skill says.
 7. Add a `README.md` that follows `.github/instructions/powershell-readme.instructions.md`.
 
 ## Report
 
-List the files you created, the target version, and the results of the import check and the tests. Do
-not add dependencies or CI workflows unless the user asked for them; mention them as possible next
-steps instead. Every module generates its command help with PlatyPS (PLT-10): do that with the
-`powershell-module-help` skill, or say that it is still to do.
+List the files you created, the target version, and the results of the import check and the tests.
+For each new test, say which change to the code made it fail, or that it was not run against the
+fault. Do not add dependencies or CI workflows unless the user asked for them; mention them as
+possible next steps instead. Every module generates its command help with PlatyPS (PLT-10): do that
+with the `powershell-module-help` skill, or say that it is still to do.
