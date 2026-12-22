@@ -131,7 +131,7 @@ $configName = if ($configIndex -ge 0) { Split-Path -Path $args[$configIndex + 1]
 $call = [ordered]@{
     Source = $source; Arguments = @($args); ExcludeLines = $excludeLines; ProbeNames = $probeNames
     Configuration = $configName
-    Environment = @(Get-ChildItem -Path 'Env:BETTERLEAKS_*' | ForEach-Object { $_.Name })
+    Environment = @(Get-ChildItem -Path 'Env:BETTERLEAKS_*', 'Env:GITLEAKS_*' | ForEach-Object { $_.Name })
 }
 $callsPath = Join-Path -Path $folder -ChildPath 'calls.jsonl'
 $call | ConvertTo-Json -Depth 4 -Compress | Add-Content -LiteralPath $callsPath
@@ -332,8 +332,12 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             @{ Scanner = 'gitleaks'; Required = '--redact'; Forbidden = '--verbose' }
             @{ Scanner = 'trufflehog'; Required = '--no-verification'; Forbidden = '--results' }
             # A finding has another exit code than a failure.
-            @{ Scanner = 'betterleaks'; Required = '--exit-code'; Forbidden = '--no-allow-signatures' }
+            @{ Scanner = 'betterleaks'; Required = '--exit-code'; Forbidden = '--verbose' }
             @{ Scanner = 'gitleaks'; Required = '--exit-code'; Forbidden = '--validation' }
+            # A marker on a line does not leave the line out.
+            @{ Scanner = 'betterleaks'; Required = '--no-allow-signatures'; Forbidden = '--allow-signature' }
+            @{ Scanner = 'gitleaks'; Required = '--ignore-gitleaks-allow'; Forbidden = '--enable-rule' }
+            @{ Scanner = 'trufflehog'; Required = '--no-ignore-tag'; Forbidden = '--no-no-ignore-tag' }
             @{ Scanner = 'trufflehog'; Required = '--fail'; Forbidden = '--github-actions' }
             @{ Scanner = 'trufflehog'; Required = '--fail-on-scan-errors'; Forbidden = '--no-fail' }
         ) {
@@ -391,20 +395,25 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $sources -join ',' | Should-Be 'Probe,History'
         }
 
-        It 'Runs betterleaks without the environment variables that it reads, and puts them back' {
-            # A configuration or an ignore file that reaches betterleaks this way is in no count of
+        It 'Runs <Scanner> without the environment variables that it reads, and puts them back' -ForEach @(
+            @{
+                Scanner = 'betterleaks'
+                Names = 'BETTERLEAKS_CONFIG', 'BETTERLEAKS_IGNORE_FILE', 'BETTERLEAKS_VALIDATE'
+            }
+            @{ Scanner = 'gitleaks'; Names = 'GITLEAKS_CONFIG', 'GITLEAKS_CONFIG_TOML' }
+        ) {
+            # A configuration or an ignore file that reaches the scanner this way is in no count of
             # the scan.
             $repository = & $newRepository
-            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'betterleaks')
-            $names = 'BETTERLEAKS_CONFIG', 'BETTERLEAKS_IGNORE_FILE', 'BETTERLEAKS_VALIDATE'
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner $Scanner)
             $saved = @{}
-            foreach ($name in $names) {
+            foreach ($name in $Names) {
                 $saved[$name] = [System.Environment]::GetEnvironmentVariable($name)
                 Set-Item -LiteralPath "Env:$name" -Value "set-by-the-test-$name"
             }
             try {
-                $result = & $invokeStandInScan -Scanner 'betterleaks' -Repository $repository -StandIn $standIn
-                $after = @($names | ForEach-Object { [System.Environment]::GetEnvironmentVariable($_) })
+                $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+                $after = @($Names | ForEach-Object { [System.Environment]::GetEnvironmentVariable($_) })
             } finally {
                 & $restoreEnvironment -Saved $saved
             }
@@ -412,8 +421,51 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result.Problem | Should-BeNull
             $calls | Should-BeCollection -Count 3
-            $calls | Should-All { @($_.Environment).Count -eq 0 }
-            $after -join ',' | Should-Be (($names | ForEach-Object { "set-by-the-test-$_" }) -join ',')
+            # The script takes away the variables of the scanner that runs, and no others.
+            $prefix = "$($Scanner.ToUpperInvariant())_*"
+            $calls | Should-All { @($_.Environment | Where-Object { $_ -like $prefix }).Count -eq 0 }
+            $after -join ',' | Should-Be (($Names | ForEach-Object { "set-by-the-test-$_" }) -join ',')
+        }
+
+        It 'Fails for gitleaks when IgnorePath names a file and the root holds a .gitleaksignore too' {
+            # gitleaks applies both files, and the scan counts the entries of one.
+            $repository = & $newRepository
+            $rootIgnorePath = Join-Path -Path $repository -ChildPath '.gitleaksignore'
+            Set-Content -LiteralPath $rootIgnorePath -Value 'old.txt:generic-api-key:1' -Encoding ascii
+            $otherIgnorePath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+            Set-Content -LiteralPath $otherIgnorePath -Value '# Nothing is left out.' -Encoding ascii
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'gitleaks')
+            $parameters = @{ Scanner = 'gitleaks'; RepositoryPath = $repository; ScannerPath = $standIn }
+            $parameters['IgnorePath'] = $otherIgnorePath
+
+            $result = & $invokeScan -Parameters $parameters
+            $callsPath = Join-Path -Path (Split-Path -Path $standIn -Parent) -ChildPath 'calls.jsonl'
+
+            $result.Problem.Exception.Message | Should-BeLikeString '*gitleaks also applies*.gitleaksignore*'
+            Test-Path -LiteralPath $callsPath | Should-BeFalse
+        }
+
+        It 'Runs <Scanner> when IgnorePath names <Case>' -ForEach @(
+            @{ Scanner = 'gitleaks'; Case = 'the file in the root itself'; RootFile = $true; InRoot = $true }
+            @{ Scanner = 'gitleaks'; Case = 'a file, with none in the root'; RootFile = $false; InRoot = $false }
+            @{ Scanner = 'betterleaks'; Case = 'a file, with one in the root'; RootFile = $true; InRoot = $false }
+        ) {
+            # betterleaks never loads an ignore file by itself, so its root file is not applied.
+            $repository = & $newRepository
+            $name = ".${Scanner}ignore"
+            $rootIgnorePath = Join-Path -Path $repository -ChildPath $name
+            if ($RootFile) {
+                Set-Content -LiteralPath $rootIgnorePath -Value '# Nothing is left out.' -Encoding ascii
+            }
+            $otherIgnorePath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+            Set-Content -LiteralPath $otherIgnorePath -Value '# Nothing is left out.' -Encoding ascii
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner $Scanner)
+            $parameters = @{ Scanner = $Scanner; RepositoryPath = $repository; ScannerPath = $standIn }
+            $parameters['IgnorePath'] = if ($InRoot) { $rootIgnorePath } else { $otherIgnorePath }
+
+            $result = & $invokeScan -Parameters $parameters
+
+            $result.Problem | Should-BeNull
         }
 
         It 'Scans the repository that contains the script when no path is given' {
@@ -1189,6 +1241,21 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $path
         }
 
+        # A repository in which a value stands on a line that ends with a marker of a scanner, in
+        # a file that a commit removed and in a file that is still there.
+        $newMarkedRepository = {
+            param([string]$Marker)
+
+            $path = & $newRepository
+            $oldLine = "$(& $newKey -Kind 'github') # $Marker"
+            & $addCommit -Path $path -FileName 'old.txt' -Lines $oldLine -Message 'add a marked value'
+            & $invokeGit -Path $path -Arguments 'rm', '--quiet', 'old.txt'
+            & $invokeGit -Path $path -Arguments 'commit', '--quiet', '-m', 'remove the value'
+            $nowLine = "$(& $newKey -Kind 'github') # $Marker"
+            & $addCommit -Path $path -FileName 'now.txt' -Lines $nowLine -Message 'add another'
+            $path
+        }
+
         # A repository whose PowerShell names a password, in a script and in a Markdown code block.
         $newPowerShellRepository = {
             param([string]$ScriptLine)
@@ -1532,6 +1599,107 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
         }
     }
 
+    Context 'A line that a marker or an environment variable would leave out' {
+        It 'Reports with <Scanner> a value on a line with the marker <Marker>' -ForEach @(
+            @{ Scanner = 'betterleaks'; Marker = 'betterleaks:allow' }
+            @{ Scanner = 'betterleaks'; Marker = 'gitleaks:allow' }
+            @{ Scanner = 'gitleaks'; Marker = 'gitleaks:allow' }
+            @{ Scanner = 'trufflehog'; Marker = 'trufflehog:ignore' }
+        ) {
+            $repository = & $newMarkedRepository -Marker $Marker
+
+            $result = & $invokeRealScan -Scanner $Scanner -Repository $repository
+
+            $history = @($result.Findings | Where-Object { $_.Source -eq 'History' } | ForEach-Object { $_.File })
+            $files = @($result.Findings | Where-Object { $_.Source -eq 'Files' } | ForEach-Object { $_.File })
+            @($history | Sort-Object -Unique) -join ',' | Should-Be 'now.txt,old.txt'
+            $files -join ',' | Should-Be 'now.txt'
+        }
+
+        It 'Passes over a line with its marker when gitleaks runs by itself, and reports it when asked' {
+            $repository = & $newMarkedRepository -Marker 'gitleaks:allow'
+            $reportPath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).json"
+            $options = '--exit-code', '3', '--redact', '--no-banner', '--log-level', 'error'
+            $options += '--report-format', 'json', '--report-path', $reportPath
+
+            $null = & $executables['gitleaks'] git $repository @options 2>&1
+            $alone = $LASTEXITCODE
+            $null = & $executables['gitleaks'] git $repository @options --ignore-gitleaks-allow 2>&1
+            $asked = $LASTEXITCODE
+
+            $alone | Should-Be 0
+            $asked | Should-Be 3
+        }
+
+        It 'Passes over a line with its marker when trufflehog runs by itself, and reports it when asked' {
+            $repository = & $newMarkedRepository -Marker 'trufflehog:ignore'
+            $target = 'file://' + $repository.Replace('\', '/')
+            $options = '--no-verification', '--no-update', '--json', '--fail'
+
+            $null = & $executables['trufflehog'] git $target @options 2>&1
+            $alone = $LASTEXITCODE
+            $null = & $executables['trufflehog'] git $target @options --no-ignore-tag 2>&1
+            $asked = $LASTEXITCODE
+
+            $alone | Should-Be 0
+            $asked | Should-Be 183
+        }
+
+        It 'Applies the root .gitleaksignore when gitleaks <Command> is given another ignore file' -ForEach @(
+            @{ Command = 'git' }
+            @{ Command = 'dir' }
+        ) {
+            # This is why the script refuses that pair of files.
+            $repository = & $newLeakyRepository
+            $first = & $invokeRealScan -Scanner 'gitleaks' -Repository $repository
+            $fingerprints = @($first.Findings | ForEach-Object { $_.Fingerprint } | Sort-Object -Unique)
+            $otherIgnorePath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+            Set-Content -LiteralPath $otherIgnorePath -Value '# Nothing is left out.' -Encoding ascii
+            $options = '--exit-code', '3', '--redact', '--no-banner', '--log-level', 'error'
+            $options += '--gitleaks-ignore-path', $otherIgnorePath
+
+            Push-Location -LiteralPath $repository
+            try {
+                $null = & $executables['gitleaks'] $Command . @options 2>&1
+                $without = $LASTEXITCODE
+                Set-Content -LiteralPath '.gitleaksignore' -Value $fingerprints -Encoding ascii
+                $null = & $executables['gitleaks'] $Command . @options 2>&1
+                $withRootFile = $LASTEXITCODE
+            } finally {
+                Pop-Location
+            }
+
+            $fingerprints.Count | Should-BeGreaterThan 0
+            $without | Should-Be 3
+            $withRootFile | Should-Be 0
+        }
+
+        It 'Takes a configuration for gitleaks from <Variable> by itself, which the script takes away' -ForEach @(
+            @{ Variable = 'GITLEAKS_CONFIG' }
+            @{ Variable = 'GITLEAKS_CONFIG_TOML' }
+        ) {
+            # A configuration without rules reports nothing when it is loaded. The repository has
+            # no .gitleaks.toml, so the script gives gitleaks no configuration.
+            $repository = & $newLeakyRepository
+            $configPath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).toml"
+            Set-Content -LiteralPath $configPath -Value "title = 'no rules'" -Encoding ascii
+            $value = if ($Variable -eq 'GITLEAKS_CONFIG') { $configPath } else { "title = 'no rules'" }
+            $saved = @{ $Variable = [System.Environment]::GetEnvironmentVariable($Variable) }
+            Set-Item -LiteralPath "Env:$Variable" -Value $value
+            try {
+                $options = '--exit-code', '3', '--redact', '--no-banner', '--log-level', 'error'
+                $null = & $executables['gitleaks'] git $repository @options 2>&1
+                $alone = $LASTEXITCODE
+                $result = & $invokeRealScan -Scanner 'gitleaks' -Repository $repository
+            } finally {
+                & $restoreEnvironment -Saved $saved
+            }
+
+            $alone | Should-Be 0
+            $result.Findings | Should-BeCollection -Count 2
+        }
+    }
+
     Context 'What betterleaks does by itself' {
         # The script is written around these facts, and the rules state them. They belong to the
         # version of the scanner, so a new version is measured here before the script trusts it.
@@ -1656,6 +1824,22 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
 
             $result.ExitCode | Should-Be 3
             $withConfiguration.ExitCode | Should-Be 0
+        }
+
+        It 'Passes over a line with the marker <Marker> by itself, in the files and in the history' -ForEach @(
+            @{ Marker = 'betterleaks:allow' }
+            @{ Marker = 'gitleaks:allow' }
+        ) {
+            $repository = & $newMarkedRepository -Marker $Marker
+
+            $files = & $invokeBetterleaks -WorkingDirectory $repository -Arguments 'fs', './now.txt'
+            $history = & $invokeBetterleaks -WorkingDirectory $repository -Arguments 'git', '.'
+            $given = 'git', '.', '--no-allow-signatures'
+            $withOption = & $invokeBetterleaks -WorkingDirectory $repository -Arguments $given
+
+            $files.ExitCode | Should-Be 0
+            $history.ExitCode | Should-Be 0
+            @($withOption.Paths | Sort-Object) -join ',' | Should-Be 'now.txt,old.txt'
         }
 
         It 'Takes an ignore file from an environment variable, which the script takes away' {

@@ -323,7 +323,17 @@ with betterleaks 2.0.3, gitleaks 8.30.1, and trufflehog 3.100.1 on Linux, macOS,
   `--config` and `--ignore-file` or in an environment variable whose name starts with
   `BETTERLEAKS_`. A value that such a variable leaves out is in no count of the scan, so the
   scan runs betterleaks without those variables. gitleaks reads `.gitleaks.toml` from the
-  folder that it scans.
+  folder that it scans, and when it is given no configuration it takes one from the environment
+  variable `GITLEAKS_CONFIG` or `GITLEAKS_CONFIG_TOML`. The scan runs gitleaks without the
+  variables whose names start with `GITLEAKS_`. gitleaks also applies the `.gitleaksignore` of
+  the folder that it scans when `--gitleaks-ignore-path` names another file, so the scan fails
+  when it is given another ignore file while that one exists.
+- A comment on the line itself leaves a value out. gitleaks passes over a line that holds
+  `gitleaks:allow`, betterleaks over a line that holds `betterleaks:allow` or `gitleaks:allow`,
+  and trufflehog over a line that holds `trufflehog:ignore`, in the files and in the history.
+  Such a line is in no ignore file and in no configuration, and a pull request can add it with
+  the value. The scan therefore runs each scanner with the option that reports the line:
+  `--ignore-gitleaks-allow`, `--no-allow-signatures`, or `--no-ignore-tag`.
 - A line of `.betterleaksignore` is the SHA-256 of a value, and leaves that value out wherever
   it stands: in every file, in every commit, and under every rule. A line of `.gitleaksignore`
   names one place. betterleaks passes over a line in any other form with a warning, and the

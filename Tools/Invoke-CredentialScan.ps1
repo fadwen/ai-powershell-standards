@@ -28,8 +28,17 @@ the service that it seems to belong to: trufflehog runs with --no-verification, 
 with --validate=false and --analyze=false.
 
 betterleaks also takes a configuration, an ignore file, a key for its fingerprints, and the
-switches for those checks from environment variables whose names start with BETTERLEAKS_. The
-script runs it without them, so that the files named below are all that a scan reads.
+switches for those checks from environment variables whose names start with BETTERLEAKS_, and
+gitleaks takes a configuration from GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML when it is given
+none. The script runs each without the variables that start with its name, so that the files
+named below are all that a scan reads.
+
+A comment on a line does not leave that line out. Each scanner passes over a line that holds
+its marker, gitleaks:allow, betterleaks:allow, or trufflehog:ignore, and betterleaks also over a
+line with the marker of gitleaks. Such a line is in no count of this script, so each scanner
+runs with the option that reports it: --ignore-gitleaks-allow, --no-allow-signatures, or
+--no-ignore-tag. A value is left out in the ignore file or in the configuration, where the scan
+counts it.
 
 Each scanner is given a configuration file and an ignore file from the root of the repository
 when they exist:
@@ -73,7 +82,9 @@ exist.
 .PARAMETER IgnorePath
 The file that lists the findings to leave out. The default is the file named in the description,
 in the root of the repository. A default file that does not exist is left out; a path given here
-must exist.
+must exist. gitleaks also applies the .gitleaksignore in the root of the repository, whatever file
+it is given, so with gitleaks the scan fails when a path given here names another file while that
+one exists.
 
 .PARAMETER Version
 A version of the scanner other than the one this script holds. It must have the same major
@@ -260,6 +271,18 @@ $ignoreArguments = @{ GivenPath = $IgnorePath; DefaultName = $definition.IgnoreF
 $ignoreFile = & $resolveOptionalFile @ignoreArguments
 Write-Verbose "Repository: $repositoryRoot. Configuration: $configFile. Ignore file: $ignoreFile."
 
+# gitleaks applies the .gitleaksignore of the folder that it scans besides the file that it is
+# given. With another file named, what the one in the root leaves out would be in no count.
+if ($Scanner -eq 'gitleaks' -and $ignoreFile) {
+    $rootIgnoreFile = Join-Path -Path $repositoryRoot -ChildPath $definition.IgnoreFile
+    $hasRootIgnoreFile = Test-Path -LiteralPath $rootIgnoreFile -PathType Leaf
+    if ($hasRootIgnoreFile -and (Convert-Path -LiteralPath $rootIgnoreFile) -ne $ignoreFile) {
+        $problem = "gitleaks also applies '$rootIgnoreFile', besides the ignore file that IgnorePath names"
+        $advice = 'Keep the entries in one of the two files, and remove the other or leave IgnorePath out.'
+        throw "$problem, and this scan would not count what it leaves out. $advice"
+    }
+}
+
 # The major version is compared before anything that belongs to one major version is read, so a
 # project that still names another one gets this error first, and all of what changes with it.
 $scannerVersion = if ($Version) { $Version } else { $definition.Version }
@@ -384,11 +407,12 @@ try {
         param([string]$WorkingDirectory, [string[]]$Arguments)
 
         # betterleaks takes a configuration, an ignore file, a key for its fingerprints, and the
-        # switches for validation from environment variables. A value that is left out that way
-        # is in no count of this script, so the scanner runs without them.
+        # switches for validation from environment variables, and gitleaks takes a configuration
+        # from one when it is given none. A value that is left out that way is in no count of
+        # this script, so the scanner runs without the variables that start with its name.
         $savedVariables = @{}
-        if ($isBetterleaks) {
-            foreach ($variable in Get-ChildItem -Path 'Env:BETTERLEAKS_*') {
+        if ($isLeaksFamily) {
+            foreach ($variable in Get-ChildItem -Path "Env:$($Scanner.ToUpperInvariant())_*") {
                 $savedVariables[$variable.Name] = $variable.Value
             }
         }
@@ -509,6 +533,8 @@ try {
                 '--log-level', 'error'
                 '--validate=false'
                 '--analyze=false'
+                # A line with an allow marker is reported as any other line.
+                '--no-allow-signatures'
                 '--output', $reportPath
                 if ($ConfigurationPath) {
                     '--config', $ConfigurationPath
@@ -572,6 +598,8 @@ try {
                 '--log-level', 'error'
                 '--report-format', 'json'
                 '--report-path', $reportPath
+                # A line with an allow marker is reported as any other line.
+                '--ignore-gitleaks-allow'
                 if ($ConfigurationPath) {
                     '--config', $ConfigurationPath
                 }
@@ -615,6 +643,8 @@ try {
                 '--exclude-paths', $excludeFile
                 '--no-update'
                 '--no-verification'
+                # A line with an ignore marker is reported as any other line.
+                '--no-ignore-tag'
                 '--json'
                 '--fail'
                 '--fail-on-scan-errors'
