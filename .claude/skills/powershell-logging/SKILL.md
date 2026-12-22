@@ -200,8 +200,9 @@ function Get-FolderSize {
     the filter to the names of the project's log files. With the default filter, every file in
     that folder that is older than the retention time is removed.
 - Call `Wait-PSFMessage` in `finally`, then disable the instance, then put `filesystem` back.
-  Without the wait, the last message was missing from the file after the process had ended, on a
-  Windows 11 virtual machine.
+  Without the wait, one of 2,000 messages was missing from the file after the process had ended,
+  in 10 of 12 runs on a Windows 11 virtual machine. It was never the last one. With the wait all
+  2,000 arrived in every run, and five messages arrived without it as well.
 - A message that the script writes itself has the module name `<Unknown>` and the name of the
   script file as its function name. `-IncludeModules` limits an instance to the named modules, and
   leaves those messages out.
@@ -294,7 +295,7 @@ try {
     Write-PSFMessage -Level Verbose -Message "Measuring $($LiteralPath.Count) folder(s)." -Tag 'start'
     Get-FolderSize -LiteralPath $LiteralPath
 } finally {
-    # The last message can be missing from the file when the process ends without this call.
+    # A message can be missing from the file when the process ends without this call.
     Wait-PSFMessage
     Set-PSFLoggingProvider -Name logfile -InstanceName 'FolderSizeReport' -Enabled $false -Wait
     if ($ownLogWasEnabled) {
