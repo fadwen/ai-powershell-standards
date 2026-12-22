@@ -60,7 +60,7 @@
             Repository = 'PowerShell/PowerShell'
             # Only the releases of the LTS line count for this pin.
             Track = '7.6'
-            Version = '7.6.10'
+            Version = '7.6.11'
             PinnedIn = @{
                 'standards/rules/powershell-version.md' = 'PowerShell {0}'
             }
@@ -69,7 +69,7 @@
             Name = 'PowerShell'
             Source = 'GitHub'
             Repository = 'PowerShell/PowerShell'
-            Version = '7.7.0'
+            Version = '7.7.1'
             PinnedIn = @{
                 'standards/rules/powershell-version.md' = 'PowerShell {0}'
             }
