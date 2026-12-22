@@ -107,6 +107,11 @@ into `.betterleaksignore` only for a value that is a credential nowhere.
   `betterleaks config check --config .betterleaks.toml`. For trufflehog, leave a path out in
   `.trufflehog-exclude.txt` only when nothing in that path can be a credential.
 
+A marker in a comment on the line, such as `gitleaks:allow`, `betterleaks:allow`, or
+`trufflehog:ignore`, leaves nothing out of this scan: the script runs each scanner with the option
+that reports such a line, because a marker is in no count. Do not add one. A value is left out in
+the ignore file or in the configuration.
+
 An entry in an ignore file or an exception in a configuration MUST NOT be added to make the scan
 pass. Each one is a finding that was read. A rule MUST NOT be switched off with `disabledRules`,
 replaced by a rule of the same name, or filtered for that either: the scan runs again without the

@@ -89,6 +89,16 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The credential scan reports a value on a line that holds an inline marker: `gitleaks:allow`,
+  `betterleaks:allow`, or `trufflehog:ignore`. Each scanner passes over such a line by itself, in
+  the files and in the history, and the line was in neither count of the "Left out of this scan"
+  warning, so a pull request could add a credential and the marker together and pass. The script
+  now runs the scanners with `--ignore-gitleaks-allow`, `--no-allow-signatures`, and
+  `--no-ignore-tag`. A project that relied on a marker sees the finding again, and leaves it out
+  in the ignore file. The script also runs gitleaks without the environment variables whose names
+  start with `GITLEAKS_`: gitleaks took a configuration from `GITLEAKS_CONFIG` or
+  `GITLEAKS_CONFIG_TOML` when the repository had none, and what that configuration left out was
+  not counted.
 - The "What is in it" table of the README counts ten skills, not nine, and links the thirteen Pester
   guides in `.github/instructions/pester-supporting-docs/`, which it named without saying where they
   are.

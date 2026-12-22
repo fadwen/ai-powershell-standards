@@ -28,8 +28,17 @@ the service that it seems to belong to: trufflehog runs with --no-verification, 
 with --validate=false and --analyze=false.
 
 betterleaks also takes a configuration, an ignore file, a key for its fingerprints, and the
-switches for those checks from environment variables whose names start with BETTERLEAKS_. The
-script runs it without them, so that the files named below are all that a scan reads.
+switches for those checks from environment variables whose names start with BETTERLEAKS_, and
+gitleaks takes a configuration from GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML when it is given
+none. The script runs each without the variables that start with its name, so that the files
+named below are all that a scan reads.
+
+A comment on a line does not leave that line out. Each scanner passes over a line that holds
+its marker, gitleaks:allow, betterleaks:allow, or trufflehog:ignore, and betterleaks also over a
+line with the marker of gitleaks. Such a line is in no count of this script, so each scanner
+runs with the option that reports it: --ignore-gitleaks-allow, --no-allow-signatures, or
+--no-ignore-tag. A value is left out in the ignore file or in the configuration, where the scan
+counts it.
 
 Each scanner is given a configuration file and an ignore file from the root of the repository
 when they exist:
@@ -377,11 +386,12 @@ try {
         param([string]$WorkingDirectory, [string[]]$Arguments)
 
         # betterleaks takes a configuration, an ignore file, a key for its fingerprints, and the
-        # switches for validation from environment variables. A value that is left out that way
-        # is in no count of this script, so the scanner runs without them.
+        # switches for validation from environment variables, and gitleaks takes a configuration
+        # from one when it is given none. A value that is left out that way is in no count of
+        # this script, so the scanner runs without the variables that start with its name.
         $savedVariables = @{}
-        if ($isBetterleaks) {
-            foreach ($variable in Get-ChildItem -Path 'Env:BETTERLEAKS_*') {
+        if ($isLeaksFamily -or $isBetterleaks) {
+            foreach ($variable in Get-ChildItem -Path "Env:$($Scanner.ToUpperInvariant())_*") {
                 $savedVariables[$variable.Name] = $variable.Value
             }
         }
@@ -502,6 +512,8 @@ try {
                 '--log-level', 'error'
                 '--validate=false'
                 '--analyze=false'
+                # A line with an allow marker is reported as any other line.
+                '--no-allow-signatures'
                 '--output', $reportPath
                 if ($ConfigurationPath) {
                     '--config', $ConfigurationPath
@@ -565,6 +577,8 @@ try {
                 '--log-level', 'error'
                 '--report-format', 'json'
                 '--report-path', $reportPath
+                # A line with an allow marker is reported as any other line.
+                '--ignore-gitleaks-allow'
                 if ($ConfigurationPath) {
                     '--config', $ConfigurationPath
                 }
@@ -608,6 +622,8 @@ try {
                 '--exclude-paths', $excludeFile
                 '--no-update'
                 '--no-verification'
+                # A line with an ignore marker is reported as any other line.
+                '--no-ignore-tag'
                 '--json'
                 '--fail'
                 '--fail-on-scan-errors'
