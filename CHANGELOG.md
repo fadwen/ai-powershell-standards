@@ -48,6 +48,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   versions gave the same result for each, so no help Markdown changes.
 - SEC-16 no longer limits a path to 1,000 characters. The limit stays for names, IDs, addresses,
   and other text, and the platform sets the maximum length of a path.
+- The statements that name a servicing release of PowerShell were measured again on PowerShell
+  7.6.11 and 7.7.1, with Windows PowerShell 5.1 beside them, and name those versions: the table of
+  what a calling script sees, the web request statements of SEC-09, the features and the changed
+  behaviour of 7.7, and the PSFramework statements of the `powershell-logging` skill. Each holds
+  as written but one, and no rule changed. The skill said that the last message is missing from
+  the log file when a process ends without `Wait-PSFMessage`. One of 2,000 messages was missing,
+  and never the last one, so the skill and its example script now say "a message".
 - SEC-11, SEC-18, and SEC-19 cover input that code puts into a command, a query, or a path that it
   builds. A command line that the caller hands over to be run as given, such as an install command
   under test, is passed whole, without a token check or sanitizing, when it runs with the caller's
