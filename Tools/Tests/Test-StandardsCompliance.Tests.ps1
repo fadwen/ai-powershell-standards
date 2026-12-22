@@ -275,6 +275,42 @@ function Get-Thing {
             FileName = 'Fixture.ps1'
             Code = "function Get-One {`n    `$value = 1`n`n`n    `$value`n}"
         }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'a statement follows a loop that the statement after Write-Error breaks out of'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'try {'
+                '    $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '} catch {'
+                '    foreach ($problem in @($_)) {'
+                '        Write-Error -ErrorRecord $problem'
+                '        break'
+                '    }'
+                "    Write-Verbose 'Cleaning up.'"
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'a statement follows a ForEach-Object block that holds the report'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'function Get-Thing {'
+                $helpBlock
+                '    [CmdletBinding()]'
+                '    param()'
+                ''
+                '    try {'
+                '        $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '    } catch {'
+                '        $problems = @($_)'
+                '        $problems | ForEach-Object { $PSCmdlet.WriteError($_) }'
+                "        Write-Verbose 'Cleaning up.'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
     )
 
     # Code that looks close to a violation and is allowed.
@@ -315,6 +351,78 @@ function Get-Thing {
                 '    }'
                 '}'
                 "Write-Verbose 'After the catch.'"
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'continue follows the report, and the statement after the block is another branch'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'function Get-Thing {'
+                $helpBlock
+                '    [CmdletBinding()]'
+                '    param()'
+                ''
+                '    foreach ($item in 1..3) {'
+                '        try {'
+                '            $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '        } catch {'
+                '            if ($item -eq 1) {'
+                '                $PSCmdlet.WriteError($_)'
+                '                continue'
+                '            }'
+                "            Write-Verbose 'Another kind of failure.'"
+                '        }'
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'return follows the report, and the statement after the block is another branch'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'function Get-Thing {'
+                $helpBlock
+                '    [CmdletBinding()]'
+                '    param()'
+                ''
+                '    try {'
+                '        $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '    } catch {'
+                '        if ($PSHOME) {'
+                '            $PSCmdlet.WriteError($_)'
+                '            return'
+                '        }'
+                '        $PSCmdlet.ThrowTerminatingError($_)'
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'Write-Error has its own -ErrorAction Continue, which a stopping caller does not change'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'try {'
+                '    $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '} catch {'
+                '    Write-Error -ErrorRecord $_ -ErrorAction Continue'
+                "    Write-Verbose 'Cleaning up.'"
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'the report is in a script block that the catch only defines'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'try {'
+                '    $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '} catch {'
+                '    $reportLater = { Write-Error -ErrorRecord $_ }'
+                "    Write-Verbose 'Cleaning up.'"
+                '}'
             ) -join "`n"
         }
         @{
