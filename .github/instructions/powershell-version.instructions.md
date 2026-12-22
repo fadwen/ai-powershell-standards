@@ -147,9 +147,9 @@ so one helper can take every command of the module with it.
 
 ### Added in PowerShell 7.7
 
-Code that targets 7.6 MUST NOT use these (VER-04). Each was run on PowerShell 7.7.0 and is absent
-from PowerShell 7.6.10 and Windows PowerShell 5.1. A comparison of every command and parameter that
-7.6.10 and 7.7.0 ship found nothing else added outside PSResourceGet, and nothing removed.
+Code that targets 7.6 MUST NOT use these (VER-04). Each was run on PowerShell 7.7.1 and is absent
+from PowerShell 7.6.11 and Windows PowerShell 5.1. A comparison of every command and parameter that
+7.6.11 and 7.7.1 ship found nothing else added outside PSResourceGet, and nothing removed.
 
 | Feature | Use on 7.6 |
 | --- | --- |
@@ -181,9 +181,9 @@ PowerShell 7.7 promotes no feature. `PSLoadAssemblyFromNativeCode`,
 
 Code MUST NOT depend on the older behaviour.
 
-Each row for 7.7 was measured on PowerShell 7.7.0, and the older behaviour on PowerShell 7.6.10 and
+Each row for 7.7 was measured on PowerShell 7.7.1, and the older behaviour on PowerShell 7.6.11 and
 Windows PowerShell 5.1. The rows for 7.6.5, 7.6.7, and 7.6.10 are servicing releases of 7.6: they
-were measured on 7.6.10, and 7.7.0 behaves the same way.
+were measured on 7.6.11, and 7.7.1 behaves the same way.
 
 | Version | Change |
 | --- | --- |
@@ -206,7 +206,7 @@ were measured on 7.6.10, and 7.7.0 behaves the same way.
 | 7.5 | `Select-String` returns `LineNumber` as `[ulong]`. |
 | 7.4 | `Test-Json` accepts only strictly valid JSON and no longer supports Draft 4 schemas. |
 
-**CSV type information.** On 7.7.0 each call that passes the switch writes
+**CSV type information.** On 7.7.1 each call that passes the switch writes
 `Parameter 'NoTypeInformation' is obsolete`, followed by the reason. Code that also runs on Windows
 PowerShell 5.1 passes the switch only there:
 
@@ -222,7 +222,7 @@ if ($PSVersionTable.PSVersion -lt [version]'6.0') {
 $rows | Export-Csv @exportParameters
 ```
 
-Run on PowerShell 7.7.0, PowerShell 7.6.10, and Windows PowerShell 5.1: no warning, and the file
+Run on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1: no warning, and the file
 starts with the header line on all three.
 
 ### Windows PowerShell commands that are not part of PowerShell 7 (VER-06)
@@ -408,9 +408,9 @@ measured on. The other three are included with PowerShell.
 | PSScriptAnalyzer | 1.25.0 | |
 | Pester | 6.3.0 | See `.github/instructions/powershell-pester.instructions.md` |
 | Microsoft.PowerShell.PlatyPS | 1.0.4 | See `.github/instructions/powershell-platyps.instructions.md` |
-| Microsoft.PowerShell.PSResourceGet | 1.2.0 | Included with PowerShell 7.6. PowerShell 7.6.10 includes 1.2.1, and 7.7.0 includes 1.3.1. |
+| Microsoft.PowerShell.PSResourceGet | 1.2.0 | Included with PowerShell 7.6. PowerShell 7.6.11 includes 1.2.1, and 7.7.1 includes 1.3.1. |
 | Microsoft.PowerShell.ThreadJob | 2.2.0 | Included with PowerShell 7.6 |
 | PSReadLine | 2.4.5 | Included with PowerShell 7.6 |
 
-PSScriptAnalyzer 1.25.0 and Pester 6.3.0 run on PowerShell 7.7.0 as well: the quality gate of the
+PSScriptAnalyzer 1.25.0 and Pester 6.3.0 run on PowerShell 7.7.1 as well: the quality gate of the
 standards repository passes under it.
