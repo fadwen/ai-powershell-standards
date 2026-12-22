@@ -98,7 +98,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   in the ignore file. The script also runs gitleaks without the environment variables whose names
   start with `GITLEAKS_`: gitleaks took a configuration from `GITLEAKS_CONFIG` or
   `GITLEAKS_CONFIG_TOML` when the repository had none, and what that configuration left out was
-  not counted.
+  not counted. And with gitleaks the scan fails when `-IgnorePath` names a file while the root of
+  the repository holds a `.gitleaksignore`: gitleaks applies both, and the scan counted the entries
+  of one.
 - The "What is in it" table of the README counts ten skills, not nine, and links the thirteen Pester
   guides in `.github/instructions/pester-supporting-docs/`, which it named without saying where they
   are.

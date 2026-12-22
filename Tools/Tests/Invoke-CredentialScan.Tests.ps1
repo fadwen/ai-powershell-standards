@@ -406,15 +406,14 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             # the scan.
             $repository = & $newRepository
             $standIn = & $newStandIn -Scenario (& $newScenario -Scanner $Scanner)
-            $names = $Names
             $saved = @{}
-            foreach ($name in $names) {
+            foreach ($name in $Names) {
                 $saved[$name] = [System.Environment]::GetEnvironmentVariable($name)
                 Set-Item -LiteralPath "Env:$name" -Value "set-by-the-test-$name"
             }
             try {
                 $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
-                $after = @($names | ForEach-Object { [System.Environment]::GetEnvironmentVariable($_) })
+                $after = @($Names | ForEach-Object { [System.Environment]::GetEnvironmentVariable($_) })
             } finally {
                 & $restoreEnvironment -Saved $saved
             }
@@ -422,8 +421,51 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result.Problem | Should-BeNull
             $calls | Should-BeCollection -Count 3
-            $calls | Should-All { @($_.Environment).Count -eq 0 }
-            $after -join ',' | Should-Be (($names | ForEach-Object { "set-by-the-test-$_" }) -join ',')
+            # The script takes away the variables of the scanner that runs, and no others.
+            $prefix = "$($Scanner.ToUpperInvariant())_*"
+            $calls | Should-All { @($_.Environment | Where-Object { $_ -like $prefix }).Count -eq 0 }
+            $after -join ',' | Should-Be (($Names | ForEach-Object { "set-by-the-test-$_" }) -join ',')
+        }
+
+        It 'Fails for gitleaks when IgnorePath names a file and the root holds a .gitleaksignore too' {
+            # gitleaks applies both files, and the scan counts the entries of one.
+            $repository = & $newRepository
+            $rootIgnorePath = Join-Path -Path $repository -ChildPath '.gitleaksignore'
+            Set-Content -LiteralPath $rootIgnorePath -Value 'old.txt:generic-api-key:1' -Encoding ascii
+            $otherIgnorePath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+            Set-Content -LiteralPath $otherIgnorePath -Value '# Nothing is left out.' -Encoding ascii
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'gitleaks')
+            $parameters = @{ Scanner = 'gitleaks'; RepositoryPath = $repository; ScannerPath = $standIn }
+            $parameters['IgnorePath'] = $otherIgnorePath
+
+            $result = & $invokeScan -Parameters $parameters
+            $callsPath = Join-Path -Path (Split-Path -Path $standIn -Parent) -ChildPath 'calls.jsonl'
+
+            $result.Problem.Exception.Message | Should-BeLikeString '*gitleaks also applies*.gitleaksignore*'
+            Test-Path -LiteralPath $callsPath | Should-BeFalse
+        }
+
+        It 'Runs <Scanner> when IgnorePath names <Case>' -ForEach @(
+            @{ Scanner = 'gitleaks'; Case = 'the file in the root itself'; RootFile = $true; InRoot = $true }
+            @{ Scanner = 'gitleaks'; Case = 'another file, with none in the root'; RootFile = $false; InRoot = $false }
+            @{ Scanner = 'betterleaks'; Case = 'another file, with one in the root'; RootFile = $true; InRoot = $false }
+        ) {
+            # betterleaks never loads an ignore file by itself, so its root file is not applied.
+            $repository = & $newRepository
+            $name = ".${Scanner}ignore"
+            $rootIgnorePath = Join-Path -Path $repository -ChildPath $name
+            if ($RootFile) {
+                Set-Content -LiteralPath $rootIgnorePath -Value '# Nothing is left out.' -Encoding ascii
+            }
+            $otherIgnorePath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+            Set-Content -LiteralPath $otherIgnorePath -Value '# Nothing is left out.' -Encoding ascii
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner $Scanner)
+            $parameters = @{ Scanner = $Scanner; RepositoryPath = $repository; ScannerPath = $standIn }
+            $parameters['IgnorePath'] = if ($InRoot) { $rootIgnorePath } else { $otherIgnorePath }
+
+            $result = & $invokeScan -Parameters $parameters
+
+            $result.Problem | Should-BeNull
         }
 
         It 'Scans the repository that contains the script when no path is given' {
@@ -1601,6 +1643,35 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
 
             $alone | Should-Be 0
             $asked | Should-Be 183
+        }
+
+        It 'Applies the root .gitleaksignore when gitleaks <Command> is given another ignore file' -ForEach @(
+            @{ Command = 'git' }
+            @{ Command = 'dir' }
+        ) {
+            # This is why the script refuses that pair of files.
+            $repository = & $newLeakyRepository
+            $first = & $invokeRealScan -Scanner 'gitleaks' -Repository $repository
+            $fingerprints = @($first.Findings | ForEach-Object { $_.Fingerprint } | Sort-Object -Unique)
+            $otherIgnorePath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+            Set-Content -LiteralPath $otherIgnorePath -Value '# Nothing is left out.' -Encoding ascii
+            $options = '--exit-code', '3', '--redact', '--no-banner', '--log-level', 'error'
+            $options += '--gitleaks-ignore-path', $otherIgnorePath
+
+            Push-Location -LiteralPath $repository
+            try {
+                $null = & $executables['gitleaks'] $Command . @options 2>&1
+                $without = $LASTEXITCODE
+                Set-Content -LiteralPath '.gitleaksignore' -Value $fingerprints -Encoding ascii
+                $null = & $executables['gitleaks'] $Command . @options 2>&1
+                $withRootFile = $LASTEXITCODE
+            } finally {
+                Pop-Location
+            }
+
+            $fingerprints.Count | Should-BeGreaterThan 0
+            $without | Should-Be 3
+            $withRootFile | Should-Be 0
         }
 
         It 'Takes a configuration for gitleaks from <Variable> by itself, which the script takes away' -ForEach @(

@@ -275,7 +275,9 @@ with betterleaks 2.0.3, gitleaks 8.30.1, and trufflehog 3.100.1 on Linux, macOS,
   scan runs betterleaks without those variables. gitleaks reads `.gitleaks.toml` from the
   folder that it scans, and when it is given no configuration it takes one from the environment
   variable `GITLEAKS_CONFIG` or `GITLEAKS_CONFIG_TOML`. The scan runs gitleaks without the
-  variables whose names start with `GITLEAKS_`.
+  variables whose names start with `GITLEAKS_`. gitleaks also applies the `.gitleaksignore` of
+  the folder that it scans when `--gitleaks-ignore-path` names another file, so the scan fails
+  when it is given another ignore file while that one exists.
 - A comment on the line itself leaves a value out. gitleaks passes over a line that holds
   `gitleaks:allow`, betterleaks over a line that holds `betterleaks:allow` or `gitleaks:allow`,
   and trufflehog over a line that holds `trufflehog:ignore`, in the files and in the history.

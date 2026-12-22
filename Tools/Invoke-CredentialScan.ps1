@@ -82,7 +82,9 @@ exist.
 .PARAMETER IgnorePath
 The file that lists the findings to leave out. The default is the file named in the description,
 in the root of the repository. A default file that does not exist is left out; a path given here
-must exist.
+must exist. gitleaks also applies the .gitleaksignore in the root of the repository, whatever file
+it is given, so with gitleaks the scan fails when a path given here names another file while that
+one exists.
 
 .PARAMETER Version
 A version of the scanner other than the one this script holds. It must have the same major
@@ -269,6 +271,18 @@ $ignoreArguments = @{ GivenPath = $IgnorePath; DefaultName = $definition.IgnoreF
 $ignoreFile = & $resolveOptionalFile @ignoreArguments
 Write-Verbose "Repository: $repositoryRoot. Configuration: $configFile. Ignore file: $ignoreFile."
 
+# gitleaks applies the .gitleaksignore of the folder that it scans besides the file that it is
+# given. With another file named, what the one in the root leaves out would be in no count.
+if ($Scanner -eq 'gitleaks' -and $ignoreFile) {
+    $rootIgnoreFile = Join-Path -Path $repositoryRoot -ChildPath $definition.IgnoreFile
+    $hasRootIgnoreFile = Test-Path -LiteralPath $rootIgnoreFile -PathType Leaf
+    if ($hasRootIgnoreFile -and (Convert-Path -LiteralPath $rootIgnoreFile) -ne $ignoreFile) {
+        $problem = "gitleaks also applies '$rootIgnoreFile', besides the ignore file that IgnorePath names"
+        $advice = 'Keep the entries in one of the two files, and remove the other or leave IgnorePath out.'
+        throw "$problem, and this scan would not count what it leaves out. $advice"
+    }
+}
+
 # The major version is compared before anything that belongs to one major version is read, so a
 # project that still names another one gets this error first, and all of what changes with it.
 $scannerVersion = if ($Version) { $Version } else { $definition.Version }
@@ -397,7 +411,7 @@ try {
         # from one when it is given none. A value that is left out that way is in no count of
         # this script, so the scanner runs without the variables that start with its name.
         $savedVariables = @{}
-        if ($isLeaksFamily -or $isBetterleaks) {
+        if ($isLeaksFamily) {
             foreach ($variable in Get-ChildItem -Path "Env:$($Scanner.ToUpperInvariant())_*") {
                 $savedVariables[$variable.Name] = $variable.Value
             }
