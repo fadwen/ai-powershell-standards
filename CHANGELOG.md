@@ -13,6 +13,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Move the <pin> pin to <version>`, so that each release is tested and moved on its own. The issue
   moves to a still newer release, and closes once the pin is current. Dependabot opens a monthly
   pull request for the GitHub Actions in `.github/workflows`.
+- TST-18: a new test is run once against the fault before it is committed. The guarded line is taken
+  out, or the old code is put back, and the test has to fail for the reason its name gives. This is
+  required of a test that guards a fix or a rule, and of each part of a contract test. The notes
+  show how to make the change and restore the file in `finally`, and a measured case: a test for a
+  function that turns strict mode off passes with that line removed, because Pester runs a test
+  file without strict mode unless the file sets it. The `powershell-write-tests` skill does this as
+  its last step and reports the change that it tried, and the Verification section of a pull
+  request names it for a test that guards a fix.
 
 ### Changed
 

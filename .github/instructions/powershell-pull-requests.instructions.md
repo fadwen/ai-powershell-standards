@@ -130,6 +130,7 @@ What changed and why, in a few sentences. Lead with the problem it solves.
 ## Verification
 
 - The commands that were run and their results, for example "Pester: 248 passed, 0 failed".
+- For a test that guards a fix, the change to the code that made the test fail (TST-18).
 - Anything that could not be verified, stated plainly.
 
 ## Notes

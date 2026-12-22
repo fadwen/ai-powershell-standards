@@ -52,6 +52,10 @@ specific topics are listed at the end.
   `-ErrorAction Stop`; any error then fails the test. Without it, a non-terminating error does not.
 - **TST-17** Assert a non-terminating error by calling the command with `-ErrorAction Continue`,
   merging the error stream (`2>&1`), and counting the `ErrorRecord` objects.
+- **TST-18** Before a new test is committed, run it once against the fault: take the guarded line
+  out, or put the old code back, and confirm that the test fails for the reason its name gives. A
+  test that guards a fix or a rule MUST be checked this way, and a contract test once for each part
+  of its rule. Any other new test SHOULD be.
 
 ### Mocks
 
@@ -317,6 +321,47 @@ a module does not see that preference. Its non-terminating error counts only whe
 preference is `Stop`, so the same test passes in CI and fails on a developer's computer. To assert
 that a module function fails when its caller asks it to stop, pass `-ErrorAction Stop` inside the
 script block. With `-AllowNonTerminatingError`, only a terminating error passes.
+
+### Running a test against the fault (TST-18)
+
+A test for a fix is written when the code is already right, so it has only ever been seen to pass.
+What usually keeps it from failing is a mock, a preference, or an argument on the call, which stops
+the guarded path from running. Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1,
+and Windows PowerShell 5.1: a test named for a function that turns strict mode off passed with that
+line removed, because Pester runs a test file without strict mode unless the file sets it. With
+`Set-StrictMode -Version Latest` in the `BeforeAll` of the test file, the same run failed with
+`The variable '$bonus' cannot be retrieved because it has not been set`.
+
+```powershell
+$sourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Public/Get-Total.ps1'
+$testPath = Join-Path -Path $PSScriptRoot -ChildPath 'Tests/Get-Total.Tests.ps1'
+$originalBytes = [System.IO.File]::ReadAllBytes($sourcePath)
+try {
+    $original = [System.IO.File]::ReadAllText($sourcePath)
+    $mutated = $original.Replace('Set-StrictMode -Off', '')
+    if ($mutated -ceq $original) {
+        throw 'The mutation changed nothing.'
+    }
+
+    [System.IO.File]::WriteAllText($sourcePath, $mutated)
+    # A new process, because this session keeps the code that it has loaded (TST-05).
+    & pwsh -NoProfile -Command "Invoke-Pester -Path '$testPath'"
+} finally {
+    [System.IO.File]::WriteAllBytes($sourcePath, $originalBytes)
+}
+```
+
+The restore is in `finally`, because a failing run can throw before a restore that is written after
+it. The bytes are written back, so the file keeps its encoding and its line endings. The alternative
+is a separate worktree: make the change there, run the test, and remove the worktree.
+
+Read the output of the run. The test has to fail, and with a message that the missing line
+explains. A run that fails for another reason, or that runs no test, shows nothing about the test.
+The exit code does not settle it: in the measurement above, the `pwsh -Command` call ended with exit
+code 0 after the failed test, on all three versions.
+
+For a contract test, which holds a rule with several parts, make one change for each part. A part
+that can be deleted without a failure has no case.
 
 ### Pipeline input and documented examples (TST-44, TST-45)
 
