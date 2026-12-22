@@ -87,7 +87,7 @@ the exception: it belongs to the standards, and every later installation or sync
 | `SCANNER_SHA256` | The SHA-256 of the release archive of that version for the runner, as the checksum file of the release gives it. |
 
 Change the version and the hash together, and read what the new version reports in the same change:
-the built-in rules of a scanner belong to its version. The script supports betterleaks 1.x,
+the built-in rules of a scanner belong to its version. The script supports betterleaks 2.x,
 gitleaks 8.x, and trufflehog 3.x, and refuses another major version.
 
 The job checks out with `fetch-depth: 0`. The script refuses a clone that does not hold the whole

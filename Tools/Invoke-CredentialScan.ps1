@@ -12,21 +12,27 @@ SHA-256 of the archive with the value it holds for that version before it unpack
 tag can be moved to other content; the hash then no longer matches.
 
 Before it reads the repository, the scan has to find two values that the script makes in a folder
-outside it. betterleaks and trufflehog end with exit code 0 for a folder that does not exist, and
-a configuration can leave out more than was meant, so a scan that reports nothing proves nothing
-by itself.
+outside it. trufflehog ends with exit code 0 for a folder that does not exist, and a
+configuration can leave out more than was meant, so a scan that reports nothing proves nothing by
+itself.
 
 The repository is then scanned twice. The history scan reads what every commit of every branch
 and tag added, because a credential stays in a repository after the commit that removes it. The
-file scan reads the files of the checkout, because no scanner reads what a merge commit itself
-added. The history scan needs the whole history, so the script fails on a shallow clone.
+file scan reads the files of the checkout, because the history scan of gitleaks and of trufflehog
+does not read what a merge commit itself added. betterleaks reads that only when it is asked to,
+with --include merges, and the script asks. The history scan needs the whole history, so the
+script fails on a shallow clone.
 
 A finding is reported with its place and never with its value. Nothing that is found is sent to
 the service that it seems to belong to: trufflehog runs with --no-verification, and betterleaks
-without --validation.
+with --validate=false and --analyze=false.
 
-Each scanner reads a configuration file and an ignore file from the root of the repository when
-they exist:
+betterleaks also takes a configuration, an ignore file, a key for its fingerprints, and the
+switches for those checks from environment variables whose names start with BETTERLEAKS_. The
+script runs it without them, so that the files named below are all that a scan reads.
+
+Each scanner is given a configuration file and an ignore file from the root of the repository
+when they exist:
 
   betterleaks   .betterleaks.toml         .betterleaksignore
   gitleaks      .gitleaks.toml            .gitleaksignore
@@ -34,8 +40,13 @@ they exist:
 
 For trufflehog the configuration is a list of regular expressions, one on a line, for paths to
 leave out. trufflehog has no ignore file of its own: this script reads .trufflehogignore and
-leaves out a finding whose fingerprint is listed there. A fingerprint has the form that the other
-two scanners use, commit:file:rule:line for the history and file:rule:line for the files.
+leaves out a finding whose fingerprint is listed there. A fingerprint has the form that gitleaks
+uses, commit:file:rule:line for the history and file:rule:line for the files.
+
+The ignore file of betterleaks names a value and not a place. A line is the SHA-256 of the
+value, 64 hexadecimal characters, as the scan reports it for a finding, and it leaves that value
+out wherever it stands: in every file, in every commit, and under every rule. betterleaks passes
+over any other line, so the script fails for one, and names the line.
 
 Both files come from the commit that is scanned, so a change can leave out the finding that it
 adds. The scan guards against an accident, not against an author who means to get past it. To
@@ -86,7 +97,7 @@ temporary folder of the runner or of the system.
 Scans the repository that contains the script with gitleaks, at the version the script holds.
 
 .EXAMPLE
-./Invoke-CredentialScan.ps1 -Scanner betterleaks -Version '1.10.1' -Sha256 $env:BETTERLEAKS_SHA256
+./Invoke-CredentialScan.ps1 -Scanner betterleaks -Version '2.0.3' -Sha256 $env:SCANNER_SHA256
 
 Scans with a version and a hash that the workflow of the project names, so that the project
 decides when the scanner changes.
@@ -96,7 +107,8 @@ None.
 
 .OUTPUTS
 PowerShellStandards.CredentialFinding. One object for each finding, with Scanner, Source, Rule,
-File, Line, Commit, and Fingerprint properties. Source is History or Files. The objects are written
+File, Line, Commit, and Fingerprint properties. Source is History or Files. Fingerprint is the
+line that leaves the finding out when it is added to the ignore file. The objects are written
 before the error that ends the script when there is a finding.
 #>
 [CmdletBinding()]
@@ -139,7 +151,7 @@ $ErrorActionPreference = 'Stop'
 # reports: its built-in rules belong to the version.
 $scanners = @{
     betterleaks = @{
-        Version = '1.10.1'
+        Version = '2.0.3'
         ReleaseUri = 'https://github.com/betterleaks/betterleaks/releases/download/v{0}'
         Archive = 'betterleaks_{0}_{1}_{2}.{3}'
         Architecture = @{ X64 = 'x64'; Arm64 = 'arm64' }
@@ -151,12 +163,12 @@ $scanners = @{
         # exceptions did not switch the rule off.
         ProbeRules = 'generic-password', 'stripe-access-token'
         Hashes = @{
-            'darwin_arm64' = 'ca91eb3b006f15478411f235b5e2712fb15cea74f6701ebadc2364efe0af1403'
-            'darwin_x64' = '1ae2e3885d161918d8ad2e911e205e73f0d9ffba52c85b38126586c52d355ef4'
-            'linux_arm64' = '62a63199f9f61a6b5e5a6f58f048493db20fbc8c770014f4d903a4d97886e1bf'
-            'linux_x64' = 'c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e'
-            'windows_arm64' = 'f93d26dfc7b939f967c74e3f908b44faec1b1cb6ffb29c75c0a1d7e713ab8f70'
-            'windows_x64' = '53d4b37635a999992fb8e1d79f8215279315cbb3b4139314289b69407e79143d'
+            'darwin_arm64' = '66b4ee570aeb0a8183503c89f39c5f619a526756ddc07ceaf67e7903754b7fce'
+            'darwin_x64' = '3a6dd8b2ccef0d6afedb5cffa32b5fcdafd19dda249f4df6a7366ab3f3c364a4'
+            'linux_arm64' = '8790663ed57553f56aa8b750773c745fc900a5bf88055a224317fea37f096927'
+            'linux_x64' = '08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac'
+            'windows_arm64' = 'c53585ba82ebcf6e04a02e9e0fa79b9742038c8d64d0449659c2ab3559aa95be'
+            'windows_x64' = '16a54819cfa171e42f71ff2814ae88c4bd6d29761b53d2c62b0d0b50f059b2f6'
         }
     }
     gitleaks = @{
@@ -200,6 +212,7 @@ $scanners = @{
 }
 $definition = $scanners[$Scanner]
 $isLeaksFamily = $Scanner -ne 'trufflehog'
+$isBetterleaks = $Scanner -eq 'betterleaks'
 
 if ($PSBoundParameters.ContainsKey('Version') -ne $PSBoundParameters.ContainsKey('Sha256')) {
     throw 'Version and Sha256 belong together. Give both, or neither to use the version that this script holds.'
@@ -247,6 +260,29 @@ $ignoreArguments = @{ GivenPath = $IgnorePath; DefaultName = $definition.IgnoreF
 $ignoreFile = & $resolveOptionalFile @ignoreArguments
 Write-Verbose "Repository: $repositoryRoot. Configuration: $configFile. Ignore file: $ignoreFile."
 
+# betterleaks reads one SHA-256 of a value on a line of its ignore file. It passes over any other
+# line with a warning, which a scan that then finds nothing would never show. A fingerprint in
+# the form of betterleaks 1, which named a place, is such a line.
+if ($isBetterleaks -and $ignoreFile) {
+    $lineNumber = 0
+    $unreadLines = @(
+        foreach ($line in Get-Content -LiteralPath $ignoreFile) {
+            $lineNumber++
+            $entry = $line.Trim()
+            if ($entry -and -not $entry.StartsWith('#') -and $entry -notmatch '^[0-9a-fA-F]{64}$') {
+                $lineNumber
+            }
+        }
+    )
+    if ($unreadLines.Count -gt 0) {
+        $ignoreName = Split-Path -Path $ignoreFile -Leaf
+        $problem = "betterleaks does not read line $($unreadLines -join ', ') of $ignoreName"
+        $form = 'A line is the SHA-256 of a value, 64 hexadecimal characters, with nothing else on it'
+        $advice = 'Remove the line, run the scan, and add the fingerprint that it reports for the finding.'
+        throw "$problem. $form. $advice"
+    }
+}
+
 $temporaryRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [System.IO.Path]::GetTempPath() }
 $workPath = Join-Path -Path $temporaryRoot -ChildPath "credential-scan-$([guid]::NewGuid().ToString('N'))"
 $null = New-Item -Path $workPath -ItemType Directory -Force
@@ -260,7 +296,9 @@ try {
         $scannerVersion = if ($Version) { $Version } else { $definition.Version }
         if ($scannerVersion.Split('.')[0] -ne $definition.Version.Split('.')[0]) {
             $known = "This script is written for $Scanner $($definition.Version.Split('.')[0]).x"
-            throw "$known, whose options it uses. Version $scannerVersion has another major version."
+            $problem = "$known, whose options it uses. Version $scannerVersion has another major version."
+            $advice = 'Change the version and the hash together where the project names them.'
+            throw "$problem $advice"
         }
 
         $system = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
@@ -338,12 +376,29 @@ try {
     $invokeScanner = {
         param([string]$WorkingDirectory, [string[]]$Arguments)
 
+        # betterleaks takes a configuration, an ignore file, a key for its fingerprints, and the
+        # switches for validation from environment variables. A value that is left out that way
+        # is in no count of this script, so the scanner runs without them.
+        $savedVariables = @{}
+        if ($isBetterleaks) {
+            foreach ($variable in Get-ChildItem -Path 'Env:BETTERLEAKS_*') {
+                $savedVariables[$variable.Name] = $variable.Value
+            }
+        }
         Push-Location -LiteralPath $WorkingDirectory
         try {
+            # Remove-Item, because [System.Environment]::SetEnvironmentVariable() with $null leaves
+            # a variable with an empty value on PowerShell 7.6.
+            foreach ($name in $savedVariables.Keys) {
+                Remove-Item -LiteralPath "Env:$name"
+            }
             $lines = @(& $executable @Arguments 2>&1 | ForEach-Object { "$_" })
             $exitCode = $LASTEXITCODE
         } finally {
             Pop-Location
+            foreach ($name in $savedVariables.Keys) {
+                Set-Item -LiteralPath "Env:$name" -Value $savedVariables[$name]
+            }
         }
 
         @{ ExitCode = $exitCode; Lines = $lines }
@@ -416,11 +471,91 @@ try {
         $findings = [System.Collections.Generic.List[object]]::new()
         $failure = $null
         $ignoredCount = 0
-        if ($isLeaksFamily) {
-            $reportPath = Join-Path -Path $workPath -ChildPath "report-$([guid]::NewGuid().ToString('N')).json"
+        $reportPath = Join-Path -Path $workPath -ChildPath "report-$([guid]::NewGuid().ToString('N')).json"
+        if ($isBetterleaks) {
+            # The file scan reads a .git folder as files, and would report there what the history
+            # scan reports. No option leaves a path out, so the scan is given every item of the
+            # folder but that one.
+            $targets = @($Target)
+            if ($Source -eq 'Files') {
+                $targets = @(
+                    Get-ChildItem -LiteralPath $WorkingDirectory -Force |
+                        Where-Object -Property Name -NE -Value '.git' |
+                        ForEach-Object { "./$($_.Name)" }
+                )
+            }
+            # --exit-code 3 tells a finding from a failure: the scanner ends with 1 when it cannot
+            # run. --redact keeps every value out of the report and the output. A merge commit
+            # is read only with --include merges.
+            $arguments = @(
+                if ($Source -eq 'History') {
+                    'git', $Target
+                    '--include', 'merges'
+                } else {
+                    'fs'
+                    $targets
+                }
+                '--exit-code', '3'
+                '--redact'
+                '--silent'
+                '--no-color'
+                '--log-level', 'error'
+                '--validate=false'
+                '--analyze=false'
+                '--output', $reportPath
+                if ($ConfigurationPath) {
+                    '--config', $ConfigurationPath
+                }
+                if ($ignoreFile) {
+                    '--ignore-file', $ignoreFile
+                }
+            )
+            if ($targets.Count -eq 0) {
+                # A folder that holds nothing but .git has no file to scan. Without a path the
+                # scanner would read the folder, .git included.
+                $run = @{ ExitCode = 0; Lines = @() }
+            } else {
+                $run = & $invokeScanner -WorkingDirectory $WorkingDirectory -Arguments $arguments
+            }
+            if ($run.ExitCode -notin 0, 3) {
+                $failure = "Exit code $($run.ExitCode). $(& $getFailureText -Lines $run.Lines)"
+            } elseif (Test-Path -LiteralPath $reportPath) {
+                $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+                # A report can hold findings of a scan that did not read everything.
+                $state = [string]$report.scan.state
+                if ($state -ne 'complete') {
+                    $failure = "The report gives the state of the scan as '$state', not as complete."
+                }
+                foreach ($item in $report.findings) {
+                    $commit = $item.attributes.PSObject.Properties['git.sha']
+                    $file = ([string]$item.location.path).Replace('\', '/') -replace '^\./', ''
+                    $findings.Add([PSCustomObject]@{
+                            PSTypeName = 'PowerShellStandards.CredentialFinding'
+                            Scanner = $Scanner
+                            Source = $Source
+                            Rule = $item.rule_id
+                            File = $file
+                            Line = $item.location.start_line
+                            Commit = if ($null -ne $commit) { [string]$commit.Value } else { '' }
+                            # The SHA-256 of the value, which is the line that the ignore file takes.
+                            Fingerprint = $item.match.fingerprint
+                        })
+                }
+            } elseif ($run.ExitCode -eq 0 -and $targets.Count -gt 0) {
+                # Without a report the state of the scan is not known.
+                $failure = 'The scanner wrote no report.'
+            }
+
+            # The scanner applies the ignore file itself, so exit code 3 means that a finding is
+            # left. A report that holds none then was not read, and the scan must not pass for
+            # that.
+            if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
+                $failure = 'The scanner ended with the exit code for a finding, and its report holds none.'
+            }
+        } elseif ($isLeaksFamily) {
             $command = if ($Source -eq 'History') { 'git' } else { 'dir' }
-            # --exit-code 3 tells a finding from a failure: both scanners end with 1 when they
-            # cannot run. --redact keeps every value out of the report and the output.
+            # --exit-code 3 tells a finding from a failure: gitleaks ends with 1 when it cannot
+            # run. --redact keeps every value out of the report and the output.
             $arguments = @(
                 $command, $Target
                 '--exit-code', '3'
@@ -570,7 +705,8 @@ try {
 
     # What a configuration of betterleaks or gitleaks leaves out is measured and not read from its
     # text: the same setting can be written as a quoted key, a dotted key, an inline table, or a
-    # table header with spaces, and each scanner has settings that the other does not know. A
+    # table header with spaces, each scanner has settings that the other does not know, and a
+    # filter of betterleaks is an expression. A
     # second scan without the configuration reports what the built-in rules find, and a place
     # that only that scan reports is one that the configuration leaves out. A file whose every
     # line is a title, the [extend] header, or useDefault = true leaves nothing out, so a
@@ -578,7 +714,8 @@ try {
     #
     # The second scan names a configuration of its own, which holds the built-in rules and
     # nothing else. Without --config, gitleaks reads .gitleaks.toml from the folder that it
-    # scans, and the second scan would be the first one again.
+    # scans, and the second scan would be the first one again. betterleaks reads no file that
+    # it is not given.
     $measureConfiguration = $false
     $builtInRules = Join-Path -Path $workPath -ChildPath 'built-in-rules.toml'
     Set-Content -LiteralPath $builtInRules -Value '[extend]', 'useDefault = true' -Encoding ascii
@@ -635,7 +772,12 @@ try {
     }
     if ($ignoreFile) {
         $ignoreName = Split-Path -Path $ignoreFile -Leaf
-        if ($isLeaksFamily) {
+        if ($isBetterleaks) {
+            $entryCount = & $countEntries -Path $ignoreFile
+            if ($entryCount -gt 0) {
+                $leftOut.Add("every place of the value(s) that the $entryCount fingerprint(s) in $ignoreName name")
+            }
+        } elseif ($isLeaksFamily) {
             $entryCount = & $countEntries -Path $ignoreFile
             if ($entryCount -gt 0) {
                 $leftOut.Add("the findings that the $entryCount fingerprint(s) in $ignoreName name")

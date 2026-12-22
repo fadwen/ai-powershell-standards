@@ -263,7 +263,7 @@ The first run in an existing repository usually reports placeholders in tests an
 credential is revoked first, and nothing is left out of the scan only to make it pass. A project
 that already has a working scan keeps it: without the parameter the installer adds nothing.
 
-The script works with betterleaks 1.x, gitleaks 8.x, and trufflehog 3.x. Its tests run all three
+The script works with betterleaks 2.x, gitleaks 8.x, and trufflehog 3.x. Its tests run all three
 scanners on Linux, macOS, and Windows in CI.
 
 ## GitHub Actions

@@ -78,7 +78,7 @@
             Name = 'betterleaks'
             Source = 'GitHub'
             Repository = 'betterleaks/betterleaks'
-            Version = '1.10.1'
+            Version = '2.0.3'
             PinnedIn = @{
                 'Tools/Invoke-CredentialScan.ps1' = "Version = '{0}'"
                 '.github/workflows/credential-scan.yml' = "SCANNER_VERSION: '{0}'"

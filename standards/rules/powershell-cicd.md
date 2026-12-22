@@ -242,16 +242,18 @@ updates to the runbooks.
 ### Credential scan (CIC-23)
 
 Each part of the rule answers a scan that passes while a credential is in the repository. Measured
-with betterleaks 1.10.1, gitleaks 8.30.1, and trufflehog 3.100.1 on Linux, macOS, and Windows:
+with betterleaks 2.0.3, gitleaks 8.30.1, and trufflehog 3.100.1 on Linux, macOS, and Windows:
 
 - A credential stays in the history after the commit that removes it. All three scanners find it
   there, also on a branch that was never merged and on a commit that only a tag holds. A checkout
   of one commit hides it, so the job checks out with `fetch-depth: 0`.
-- No scanner's history scan reads what a merge commit itself added. The scan of the files does.
-- betterleaks and trufflehog end with exit code 0 for a folder that does not exist, and a
-  configuration can leave out more than was meant. The job therefore first has to find a value
-  in the form of a key that it makes outside the repository, put together from parts so that no
-  file holds it.
+- The history scan of gitleaks and of trufflehog does not read what a merge commit itself added,
+  and betterleaks reads it only with `--include merges`. The scan of the files reads it, for as
+  long as the file holds it.
+- trufflehog ends with exit code 0 for a folder that does not exist, where betterleaks ends with
+  1, and a configuration can leave out more than was meant. The job therefore first has to find a
+  value in the form of a key that it makes outside the repository, put together from parts so
+  that no file holds it.
 - A scanner does not report every value that has the form of a key. In four runs on Linux, macOS,
   and Windows, trufflehog left out 2 to 7 of 1,500 random values in the form of a Stripe key and 1
   to 4 of 1,500 in the form of a GitHub token, and reported each of them with
@@ -262,21 +264,41 @@ with betterleaks 1.10.1, gitleaks 8.30.1, and trufflehog 3.100.1 on Linux, macOS
 - An exception is not the only setting that leaves a value out. In a configuration of betterleaks
   or gitleaks, `disabledRules` switches a built-in rule off, a rule that the file defines
   replaces the built-in rule of the same name, and a file that it extends brings exceptions of
-  its own. betterleaks also takes a `filter`. Under each of them the scan passed over a value
-  while it still found the planted ones. TOML spells each in several ways, as a quoted key or
-  under a header with spaces, so the scan does not read the configuration for them: it scans
-  again without it and counts the places that only that scan reports.
+  its own. betterleaks also takes a `filter` and a `prefilter`, each an expression. Under each of
+  them the scan passed over a value while it still found the planted ones. TOML spells each in
+  several ways, as a quoted key or under a header with spaces, so the scan does not read the
+  configuration for them: it scans again without it and counts the places that only that scan
+  reports.
+- betterleaks reads a configuration and an ignore file only when it is given them, with
+  `--config` and `--ignore-file` or in an environment variable whose name starts with
+  `BETTERLEAKS_`. A value that such a variable leaves out is in no count of the scan, so the
+  scan runs betterleaks without those variables. gitleaks reads `.gitleaks.toml` from the
+  folder that it scans.
+- A line of `.betterleaksignore` is the SHA-256 of a value, and leaves that value out wherever
+  it stands: in every file, in every commit, and under every rule. A line of `.gitleaksignore`
+  names one place. betterleaks passes over a line in any other form with a warning, and the
+  finding that the line was written for is reported again.
 - A scanner is a release archive and not a module. Pin it by its version and by the SHA-256 of
   the archive, because a release tag can be moved to other content.
 - trufflehog writes every value that it finds into its output, as text and as JSON. betterleaks
   and gitleaks write `REDACTED` in its place when `--redact` is given. The log of a public
-  repository is public (CIC-06).
-- trufflehog reads the `.git` folder as files unless that folder is left out, and then reports
-  again what its history scan reports.
+  repository is public (CIC-06). The report of betterleaks still holds the SHA-256 of each
+  value, which is the fingerprint that the scan writes.
+- betterleaks and trufflehog read the `.git` folder as files when they are given the folder
+  that holds it, and then report again what the history scan reports. trufflehog takes a list of
+  paths to leave out. betterleaks has no such option, so its scan is given every item of the
+  folder but `.git`.
 
-betterleaks and trufflehog can check a value against the service that it seems to belong to, with
-`--validation` and by default. The scan switches that off, with `--no-verification` for
+betterleaks and trufflehog can check a value against the service that it seems to belong to:
+betterleaks with `--validate` or `--analyze`, and trufflehog by default. The scan switches that
+off, with `--validate=false` and `--analyze=false` for betterleaks and `--no-verification` for
 trufflehog. What such a check sends was not measured.
+
+betterleaks 2 does not take the files of betterleaks 1. It ends with an error for a configuration
+that holds `[[allowlists]]`, whose place a `filter` takes, and it passes over a fingerprint in the
+form `commit:file:rule:line`. The scan script therefore runs one major version of each scanner,
+and a project moves the version in its workflow, its configuration, and its ignore file in one
+change.
 
 The scan reads its ignore file, its configuration, and its own script from the commit that it
 scans, which on a pull request is the pull request's own copy. A change can therefore leave out
