@@ -13,6 +13,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Move the <pin> pin to <version>`, so that each release is tested and moved on its own. The issue
   moves to a still newer release, and closes once the pin is current. Dependabot opens a monthly
   pull request for the GitHub Actions in `.github/workflows`.
+- ERR-17 and ERR-18 say where a function reports an error. In the `catch` for one item the report
+  comes last, after the function has recorded the failure and removed what the item left behind,
+  and a function that reports collected errors at its end writes its result first. Under
+  `$ErrorActionPreference = 'Stop'` or `-ErrorAction Stop` the report ends the function, measured
+  on PowerShell 7.7.1, 7.6.11, and Windows PowerShell 5.1. `Test-StandardsCompliance.ps1` reports a
+  statement that follows the report in a `catch` block.
 
 ### Changed
 
