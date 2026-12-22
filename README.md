@@ -15,11 +15,11 @@ files that GitHub Copilot, Claude Code, and Codex each read, so that all three w
 PowerShell the same way.
 
 The rules target PowerShell 7.6 (LTS), with Windows PowerShell 5.1 as a compatibility target that a
-project opts into, Pester 6.3, and Microsoft.PowerShell.PlatyPS 1.x. Statements in the rules about
-how PowerShell and Pester behave were tested on PowerShell 7.6.9, Windows PowerShell 5.1, and
-Pester 6.2.0 on 2026-11-15, and those about Pester again on Pester 6.3.0 on 2026-12-20. The
-[version rules](.github/instructions/powershell-version.instructions.md) hold the support lifecycle,
-the features that differ between versions, and the changes in behaviour.
+project opts into, Pester 6, and Microsoft.PowerShell.PlatyPS 1.x. Statements in the rules about
+how PowerShell and Pester behave were measured, and each one names the releases that it was run on.
+The [version rules](.github/instructions/powershell-version.instructions.md) hold the support
+lifecycle, the features that differ between versions, the changes in behaviour, and the version of
+each tool that the statements were last measured on.
 
 ## What is in it
 
@@ -264,7 +264,7 @@ The first run in an existing repository usually reports placeholders in tests an
 credential is revoked first, and nothing is left out of the scan only to make it pass. A project
 that already has a working scan keeps it: without the parameter the installer adds nothing.
 
-The script works with betterleaks 1.x, gitleaks 8.x, and trufflehog 3.x. Its tests run all three
+The script works with betterleaks 2.x, gitleaks 8.x, and trufflehog 3.x. Its tests run all three
 scanners on Linux, macOS, and Windows in CI.
 
 ## GitHub Actions

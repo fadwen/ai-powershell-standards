@@ -12,12 +12,23 @@ rule it breaks, such as ERR-11, so that it can be looked up in the rule files.
 
 The additional checks cover: functions without [CmdletBinding()] or without help (FUN-01, DOC-01),
 version stamps in help (DOC-07), [OutputType([PSCustomObject])] (FUN-10), throw and
-Write-Error -ErrorAction Stop in advanced functions (ERR-11), $Error[0] in catch (ERR-21),
+Write-Error -ErrorAction Stop in advanced functions (ERR-11), a statement after the report in a
+catch (ERR-17), $Error[0] in catch (ERR-21), a test file that silences the errors of the command or
+script it is named after (TST-19),
 $ErrorActionPreference set in a root module (ERR-02), arrays grown with += in a loop (STY-40),
 ArrayList (STY-41), non-ASCII characters outside strings (STY-06), #requires for a version past its
 end of support (VER-05), commands that exist only in Windows PowerShell (VER-06), retired platyPS
 commands (PLT-01), literal secrets (SEC-01), a web request that carries a credential and follows
 redirects or links (SEC-09), and a manifest that still has the placeholder GUID (MOD-03).
+
+The check for TST-19 reads a call as it is written. It finds the command by its name, also after a
+module prefix, and a script by a path that ends in its file name, on the call or assigned to the
+variable that is invoked. It reads -ErrorAction, a prefix of it from -ErrorA on, -EA, and a
+hashtable that the test splats, with a value in quotes, as a member of the enumeration, or as a
+number. It does not find a call through a wrapper function, a call in a test file that is not named
+after what it tests, a preference that comes from a variable or from -ForEach data, a key that a
+method adds to a splatted hashtable, or $ErrorActionPreference set in the test. In a test file with
+another name, a silent call is listed only when an exception comment stands above it.
 
 A comment of the form "# Exception to ERR-11: reason", directly above a line or at the end of it,
 records a deliberate departure from a rule (DOC-22). A finding of the additional checks for that
@@ -143,8 +154,8 @@ $stringTokenKinds = @('StringLiteral', 'StringExpandable', 'HereStringLiteral', 
 # exception comment for one of them is itself a finding when it excuses nothing. A comment for
 # any other rule cannot be checked here and is left to a reader.
 $rulesThisScriptChecks = @(
-    'DOC-01', 'DOC-07', 'ERR-02', 'ERR-11', 'ERR-21', 'FUN-01', 'FUN-10', 'MOD-03', 'PLT-01'
-    'SEC-01', 'SEC-09', 'STY-06', 'STY-07', 'STY-23', 'STY-40', 'STY-41', 'VER-05', 'VER-06'
+    'DOC-01', 'DOC-07', 'ERR-02', 'ERR-11', 'ERR-17', 'ERR-21', 'FUN-01', 'FUN-10', 'MOD-03', 'PLT-01'
+    'SEC-01', 'SEC-09', 'STY-06', 'STY-07', 'STY-23', 'STY-40', 'STY-41', 'TST-19', 'VER-05', 'VER-06'
 )
 $exceptionPattern = '(?i)^#\s*exception\s+to\s+(?<id>[a-z]{3}-\d{2})\s*:(?<reason>.*)$'
 # A comment that begins as an exception does, whether or not it goes on in that form.
@@ -272,6 +283,44 @@ foreach ($file in $files) {
         $null -ne $current -and $advancedFunctionBodies.Contains($current)
     }
 
+    # The name of an action preference as it is written in code: in quotes, as a member of the
+    # enumeration, or as its number.
+    $getActionName = {
+        param([string]$Text)
+        $name = $Text.Trim().Trim([char]40, [char]41).Trim().Trim([char]39, [char]34)
+        $member = [regex]::Match($name, '::(?<name>[A-Za-z]+)$')
+        if ($member.Success) {
+            $name = $member.Groups['name'].Value
+        } elseif ($name -match '^[0-6]$') {
+            $name = ([System.Management.Automation.ActionPreference][int]$name).ToString()
+        }
+        $name
+    }
+
+    # The value that a command is given for its own -ErrorAction or -EA, or $null without one.
+    # PowerShell binds every prefix of the parameter name from -ErrorA on.
+    $ownErrorActionPattern = '^(ErrorA(c(t(i(on?)?)?)?)?|EA)$'
+    $getOwnErrorAction = {
+        param($Command)
+        $elements = $Command.CommandElements
+        for ($index = 0; $index -lt $elements.Count; $index++) {
+            $element = $elements[$index]
+            $isErrorAction = ($element -is [CommandParameterAst] -and
+                $element.ParameterName -match $ownErrorActionPattern)
+            if (-not $isErrorAction) {
+                continue
+            }
+            $valueAst = $element.Argument
+            if ($null -eq $valueAst -and $index + 1 -lt $elements.Count) {
+                $valueAst = $elements[$index + 1]
+            }
+            if ($null -ne $valueAst) {
+                return & $getActionName -Text $valueAst.Extent.Text
+            }
+        }
+        return $null
+    }
+
     foreach ($throwStatement in $ast.FindAll({ param($node) $node -is [ThrowStatementAst] }, $true)) {
         if (& $isInAdvancedFunction -Node $throwStatement) {
             $message = "throw is used in an advanced function. $terminatingAdvice"
@@ -354,20 +403,9 @@ foreach ($file in $files) {
             continue
         }
 
-        $elements = $command.CommandElements
-        for ($index = 0; $index -lt $elements.Count; $index++) {
-            $element = $elements[$index]
-            if ($element -isnot [CommandParameterAst] -or $element.ParameterName -notmatch '^(ErrorAction|EA)$') {
-                continue
-            }
-            $valueAst = $element.Argument
-            if ($null -eq $valueAst -and $index + 1 -lt $elements.Count) {
-                $valueAst = $elements[$index + 1]
-            }
-            if ($null -ne $valueAst -and $valueAst.Extent.Text.Trim('''"') -eq 'Stop') {
-                $message = "Write-Error -ErrorAction Stop is used in an advanced function. $terminatingAdvice"
-                $issues.Add(@('ERR-11', 'Error', $line, $message, 'Standards'))
-            }
+        if ((& $getOwnErrorAction -Command $command) -eq 'Stop') {
+            $message = "Write-Error -ErrorAction Stop is used in an advanced function. $terminatingAdvice"
+            $issues.Add(@('ERR-11', 'Error', $line, $message, 'Standards'))
         }
     }
 
@@ -380,6 +418,7 @@ foreach ($file in $files) {
         }
     }
 
+    $reportedLines = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($catchClause in $ast.FindAll({ param($node) $node -is [CatchClauseAst] }, $true)) {
         $errorIndexes = $catchClause.FindAll(
             {
@@ -392,6 +431,90 @@ foreach ($file in $files) {
         foreach ($errorIndex in $errorIndexes) {
             $message = '$Error is indexed inside a catch block. Read the error from $_.'
             $issues.Add(@('ERR-21', 'Error', $errorIndex.Extent.StartLineNumber, $message, 'Standards'))
+        }
+
+        # A report ends the function when the caller asked to stop, so a statement that follows it
+        # in the catch does not run for that caller. The walk goes from the report outward, block by
+        # block, up to the catch itself, and looks at the statement that control reaches next. A
+        # report in a script block that runs where it stands is followed too: the block of
+        # ForEach-Object without -Parallel, the block of Where-Object, and a block that is called
+        # with & or with a dot. One in any other script block is left out, because that block can
+        # run somewhere else: assigned to a variable, or given to Start-Job, Invoke-Command, or an
+        # event. Write-Error with its own -ErrorAction that does not stop is no such
+        # report: the caller's preference does not reach it. A report in a catch inside this one is
+        # found again by the turn of that catch, and each line is reported once.
+        $reports = $catchClause.Body.FindAll(
+            {
+                param($node)
+                ($node -is [CommandAst] -and $node.GetCommandName() -eq 'Write-Error' -and
+                (& $getOwnErrorAction -Command $node) -notin 'Continue', 'SilentlyContinue', 'Ignore') -or
+                ($node -is [InvokeMemberExpressionAst] -and
+                $node.Member.Extent.Text -eq 'WriteError' -and
+                $node.Expression.Extent.Text -eq '$PSCmdlet')
+            },
+            $true)
+        foreach ($report in $reports) {
+            $line = $report.Extent.StartLineNumber
+            $hasStatementAfter = $false
+            $current = $report
+            while ($null -ne $current -and $current -ne $catchClause) {
+                $block = $current.Parent
+                if ($current -is [ScriptBlockAst]) {
+                    $runsHere = $false
+                    $owner = if ($block -is [ScriptBlockExpressionAst]) { $block.Parent } else { $null }
+                    if ($owner -is [CommandAst]) {
+                        $ownerName = $owner.GetCommandName()
+                        $isParallel = @($owner.CommandElements | Where-Object {
+                                $_ -is [CommandParameterAst] -and $_.ParameterName -match '^Pa'
+                            }).Count -gt 0
+                        $runsHere = ($owner.CommandElements[0] -eq $block -or
+                            $ownerName -in 'Where-Object', '?', 'where' -or
+                            ($ownerName -in 'ForEach-Object', '%', 'foreach' -and -not $isParallel))
+                    }
+                    if (-not $runsHere) {
+                        break
+                    }
+                }
+
+                $next = $null
+                if ($block -is [StatementBlockAst] -or $block -is [NamedBlockAst]) {
+                    $position = $block.Statements.IndexOf($current)
+                    if ($position + 1 -lt $block.Statements.Count) {
+                        $next = $block.Statements[$position + 1]
+                    }
+                }
+                if ($null -eq $next) {
+                    $current = $block
+                    continue
+                }
+
+                # A statement that leaves is not one that follows the report. What follows is what
+                # stands after the construct that it leaves, when that construct is inside the catch.
+                # In a switch, continue goes to the next value, and after the last one control
+                # falls out below the switch, as it does for break.
+                $leftKinds = if ($next -is [ReturnStatementAst]) {
+                    , [ScriptBlockAst]
+                } elseif ($next -is [ContinueStatementAst] -or $next -is [BreakStatementAst]) {
+                    [LoopStatementAst], [SwitchStatementAst]
+                } else {
+                    $null
+                }
+                if ($null -eq $leftKinds) {
+                    $hasStatementAfter = $true
+                    break
+                }
+
+                $landing = $block
+                while ($landing -ne $catchClause -and -not ($leftKinds | Where-Object { $landing -is $_ })) {
+                    $landing = $landing.Parent
+                }
+                $current = $landing
+            }
+            if ($hasStatementAfter -and $reportedLines.Add($line)) {
+                $advice = 'It does not run when the caller asked to stop. Report last.'
+                $message = "A statement follows the report of an error in a catch block. $advice"
+                $issues.Add(@('ERR-17', 'Error', $line, $message, 'Standards'))
+            }
         }
     }
 
@@ -410,6 +533,195 @@ foreach ($file in $files) {
     $assignments = $ast.FindAll({ param($node) $node -is [AssignmentStatementAst] }, $true)
     $emptyArrayVariables = [System.Collections.Generic.HashSet[string]]::new(
         [System.StringComparer]::OrdinalIgnoreCase)
+
+    # Silence on a call of the command under test hides the error that a test of a failure path is
+    # there to see (TST-19). A test file is named after what it tests, so the call is found by that
+    # name: a command, also after a module prefix, and a script by a path that ends in its file
+    # name, written on the call or assigned to the variable that is invoked. Every other silent
+    # call in a test file is kept by its line, for an exception comment that stands above one.
+    $silentCallsByLine = @{}
+    if ($file.Name -like '*.Tests.ps1') {
+        $testedCommand = $file.Name.Substring(0, $file.Name.Length - '.Tests.ps1'.Length)
+        $silentValues = @('SilentlyContinue', 'Ignore')
+        $setupCommands = @('BeforeAll', 'BeforeEach', 'BeforeDiscovery')
+        $pathSeparators = [char[]]@(92, 47)
+        $quotes = @([char]39, [char]34)
+        $orderedAssignments = @($assignments | Sort-Object -Property { $_.Extent.StartOffset })
+
+        # The script block whose tests see what a statement assigns. A setup block counts as the
+        # block around it, because its variables are there for the tests of that block.
+        $getVisibleScope = {
+            param($Node)
+            $current = $Node.Parent
+            while ($null -ne $current -and $current -isnot [ScriptBlockAst]) {
+                $current = $current.Parent
+            }
+            if ($null -eq $current) {
+                return $null
+            }
+            $owner = $current.Parent
+            $isSetup = ($owner -is [ScriptBlockExpressionAst] -and $owner.Parent -is [CommandAst] -and
+                $owner.Parent.GetCommandName() -in $setupCommands)
+            if ($isSetup) {
+                return & $getVisibleScope -Node $owner.Parent
+            }
+            $current
+        }
+
+        # Whether a call can see what an assignment before it assigned: the assignment stands in
+        # the script block of the call or in one around it. A name that another test reuses for
+        # another hashtable is therefore not read.
+        $isSeenBy = {
+            param($Assignment, $Call)
+            if ($Assignment.Extent.StartOffset -ge $Call.Extent.StartOffset) {
+                return $false
+            }
+            $scope = & $getVisibleScope -Node $Assignment
+            $current = $Call
+            while ($null -ne $current) {
+                if ($current -eq $scope) {
+                    return $true
+                }
+                $current = $current.Parent
+            }
+            $false
+        }
+
+        # The nearest assignment of a variable that a call can see, or $null.
+        $findAssignment = {
+            param([string]$Name, $Call)
+            $nearest = $null
+            foreach ($assignment in $orderedAssignments) {
+                $assignedName = & $getAssignedVariableName -Assignment $assignment
+                if ($assignedName -eq $Name -and (& $isSeenBy -Assignment $assignment -Call $Call)) {
+                    $nearest = $assignment
+                }
+            }
+            $nearest
+        }
+
+        # The ErrorAction that a splatted variable holds at a call: the key of the hashtable that
+        # the variable was assigned, and after it each assignment to that key by index or member.
+        $getSplattedErrorAction = {
+            param([string]$Name, $Call)
+            $source = & $findAssignment -Name $Name -Call $Call
+            if ($null -eq $source) {
+                return $null
+            }
+            $value = $null
+            $table = $source.Right.Find({ param($node) $node -is [HashtableAst] }, $false)
+            if ($null -ne $table) {
+                foreach ($pair in $table.KeyValuePairs) {
+                    if ($pair.Item1.Extent.Text.Trim($quotes) -eq 'ErrorAction') {
+                        $value = & $getActionName -Text $pair.Item2.Extent.Text
+                    }
+                }
+            }
+            foreach ($assignment in $orderedAssignments) {
+                $isLater = ($assignment.Extent.StartOffset -gt $source.Extent.StartOffset -and
+                    (& $isSeenBy -Assignment $assignment -Call $Call))
+                if (-not $isLater) {
+                    continue
+                }
+                $target = $assignment.Left
+                $owner = $null
+                $key = $null
+                if ($target -is [IndexExpressionAst]) {
+                    $owner = $target.Target
+                    $key = $target.Index.Extent.Text.Trim($quotes)
+                } elseif ($target -is [MemberExpressionAst]) {
+                    $owner = $target.Expression
+                    $key = $target.Member.Extent.Text.Trim($quotes)
+                }
+                $isKey = ($owner -is [VariableExpressionAst] -and $owner.VariablePath.UserPath -eq $Name -and
+                    $key -eq 'ErrorAction')
+                if ($isKey) {
+                    $value = & $getActionName -Text $assignment.Right.Extent.Text
+                }
+            }
+            $value
+        }
+
+        # The name that a call runs, without a module prefix, a folder, or the .ps1 extension.
+        # A script is called by a path, which is a string on the call, an expression that holds
+        # one, such as Join-Path, or a variable that was assigned one of the two.
+        $isScriptPath = {
+            param($node)
+            $isString = ($node -is [StringConstantExpressionAst] -or
+                $node -is [ExpandableStringExpressionAst])
+            $isString -and $node.Value -like '*.ps1'
+        }
+        $getCalledName = {
+            param($Call)
+            $name = $Call.GetCommandName()
+            if ($null -eq $name) {
+                $pathSource = $Call.CommandElements[0]
+                if ($pathSource -is [VariableExpressionAst]) {
+                    $source = & $findAssignment -Name $pathSource.VariablePath.UserPath -Call $Call
+                    $pathSource = if ($null -ne $source) { $source.Right } else { $null }
+                }
+                if ($null -ne $pathSource) {
+                    $literal = $pathSource.Find($isScriptPath, $true)
+                    if ($null -ne $literal) {
+                        $name = $literal.Value
+                    }
+                }
+            }
+            if ($null -eq $name) {
+                return $null
+            }
+            $leaf = $name.Split($pathSeparators)[-1]
+            if ($leaf -like '*.ps1') {
+                $leaf = $leaf.Substring(0, $leaf.Length - '.ps1'.Length)
+            }
+            $leaf
+        }
+
+        foreach ($command in $ast.FindAll({ param($node) $node -is [CommandAst] }, $true)) {
+            $silentValue = $null
+            $ownValue = & $getOwnErrorAction -Command $command
+            if ($ownValue -in $silentValues) {
+                $silentValue = "-ErrorAction $ownValue"
+            }
+            foreach ($element in $command.CommandElements) {
+                if ($element -isnot [VariableExpressionAst] -or -not $element.Splatted) {
+                    continue
+                }
+                $splattedValue = & $getSplattedErrorAction -Name $element.VariablePath.UserPath -Call $command
+                if ($splattedValue -in $silentValues) {
+                    $silentValue = "a splatted ErrorAction of $splattedValue"
+                }
+            }
+            if ($null -eq $silentValue) {
+                continue
+            }
+
+            # The finding stands on the first line of the statement that holds the call, which is
+            # where an exception comment is written (DOC-22), also for a call that is piped to.
+            # The body of @( ) and of $( ) is a statement block as well, and is part of the
+            # statement around it.
+            $statement = $command
+            while ($null -ne $statement.Parent) {
+                $parent = $statement.Parent
+                $isBlock = $parent -is [NamedBlockAst] -or $parent -is [StatementBlockAst]
+                $isInExpression = ($parent -is [StatementBlockAst] -and
+                    ($parent.Parent -is [ArrayExpressionAst] -or $parent.Parent -is [SubExpressionAst]))
+                if ($isBlock -and -not $isInExpression) {
+                    break
+                }
+                $statement = $parent
+            }
+            $line = $statement.Extent.StartLineNumber
+            $calledName = & $getCalledName -Call $command
+            if ($testedCommand -like '*-*' -and $calledName -eq $testedCommand) {
+                $advice = 'Pass Continue or Stop, so that the test sees the error.'
+                $message = "The command under test, $testedCommand, is called with $silentValue. $advice"
+                $issues.Add(@('TST-19', 'Error', $line, $message, 'Standards'))
+            } elseif (-not $silentCallsByLine.ContainsKey($line)) {
+                $silentCallsByLine[$line] = "A command is called with $silentValue in a test file."
+            }
+        }
+    }
 
     foreach ($assignment in $assignments) {
         $variableName = & $getAssignedVariableName -Assignment $assignment
@@ -612,6 +924,13 @@ foreach ($file in $files) {
                 $issue[3] = "Recorded exception: $reason | $($issue[3])"
                 $isUsed = $true
             }
+        }
+        if (-not $isUsed -and $exceptedRuleId -eq 'TST-19' -and $silentCallsByLine.ContainsKey($targetLine)) {
+            # In a test file that is not named after the command, no finding stands on the call.
+            # The comment still records a decision about it, so it is listed and not reported.
+            $message = "Recorded exception: $reason | $($silentCallsByLine[$targetLine])"
+            $issues.Add(@('TST-19', 'Information', $targetLine, $message, 'Standards'))
+            $isUsed = $true
         }
         if (-not $isUsed -and $rulesThisScriptChecks -contains $exceptedRuleId) {
             $advice = 'Remove the comment, or put it directly above the line it is for.'

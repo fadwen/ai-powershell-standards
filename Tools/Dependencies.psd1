@@ -23,6 +23,8 @@
                 'standards/rules/powershell-cicd.md' = 'Install-PSResource -Name Pester -Version {0}'
                 'standards/rules/powershell-version.md' = '| Pester | {0} |'
                 'Tools/Invoke-QualityGate.ps1' = "ModuleName = 'Pester'; ModuleVersion = '{0}'"
+                'README.md' = 'and Pester {0}.'
+                'CONTRIBUTING.md' = 'and Pester {0}:'
             }
         }
         @{
@@ -33,6 +35,8 @@
                 '.github/workflows/quality-gates-pr.yml' = 'Install-PSResource -Name PSScriptAnalyzer -Version {0}'
                 'standards/rules/powershell-cicd.md' = 'Install-PSResource -Name PSScriptAnalyzer -Version {0}'
                 'standards/rules/powershell-version.md' = '| PSScriptAnalyzer | {0} |'
+                'README.md' = 'PSScriptAnalyzer {0}, and'
+                'CONTRIBUTING.md' = 'PSScriptAnalyzer {0}, and'
             }
         }
         @{
@@ -78,7 +82,7 @@
             Name = 'betterleaks'
             Source = 'GitHub'
             Repository = 'betterleaks/betterleaks'
-            Version = '1.10.1'
+            Version = '2.0.3'
             PinnedIn = @{
                 'Tools/Invoke-CredentialScan.ps1' = "Version = '{0}'"
                 '.github/workflows/credential-scan.yml' = "SCANNER_VERSION: '{0}'"

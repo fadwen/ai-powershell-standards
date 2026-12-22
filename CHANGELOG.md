@@ -13,6 +13,23 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Move the <pin> pin to <version>`, so that each release is tested and moved on its own. The issue
   moves to a still newer release, and closes once the pin is current. Dependabot opens a monthly
   pull request for the GitHub Actions in `.github/workflows`.
+- TST-19: a test of a failure path passes `-ErrorAction Continue` to the command under test, or
+  `-ErrorAction Stop` where it asserts the throw, and not `SilentlyContinue` or `Ignore`. TST-41
+  asks for both where a function goes on past a failed item, because such a function ends at its
+  report for a caller that asked to stop (ERR-17). The notes hold the pair of tests and what was
+  measured: for a function that reports before its cleanup, only the test under `Stop` fails.
+  `Tools/Test-StandardsCompliance.ps1` reports a test file that silences the command or script it
+  is named after, and lists a call whose silence a `# Exception to TST-19:` comment records, in any
+  test file. The unit test template, a sample of the mocking guide, and a test of the
+  `Get-FolderSize` example did so, and now pass `-ErrorAction Continue`. The test of that example
+  which asserts what a silent caller receives records its exception. The `powershell-write-tests`
+  and `powershell-new-function` skills name both preferences and the rule.
+- ERR-17 and ERR-18 say where a function reports an error. In the `catch` for one item the report
+  comes last, after the function has recorded the failure and removed what the item left behind,
+  and a function that reports collected errors at its end writes its result first. Under
+  `$ErrorActionPreference = 'Stop'` or `-ErrorAction Stop` the report ends the function, measured
+  on PowerShell 7.7.1, 7.6.11, and Windows PowerShell 5.1. `Test-StandardsCompliance.ps1` reports a
+  statement that follows the report in a `catch` block.
 - STY-09: a length limit is met by breaking the line or by rewording, never by removing content. An
   error message, a comment, and the justification of a suppression keep what they said. DOC-10 says
   the same of a synopsis: one that is too long is rewritten, not cut off, and its detail moves to
@@ -26,6 +43,24 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The credential scan runs betterleaks 2.0.3, and no longer runs betterleaks 1. This is a breaking
+  change for a project that installed the scan with `-IncludeCredentialScan betterleaks`: an update
+  of the standards replaces its scan script, and the scan then fails with
+  `has another major version` until the project changes three files of its own, in one pull
+  request. The error names them, and it comes before the script reads the ignore file. Its
+  workflow names the new version and the SHA-256 of the archive for its runner. Its
+  `.betterleaks.toml` is replaced, because betterleaks 2 ends with an error for `[[allowlists]]`:
+  an exception is now a condition of a `filter` expression, as in the new
+  `Templates/CredentialScan/betterleaks.toml`. And its `.betterleaksignore` is written again: a
+  line is now the SHA-256 of a value and leaves that value out in every place, where a line of
+  betterleaks 1 named one place. The scan fails for a line in any other form, which betterleaks
+  itself passes over with a warning. The `powershell-credential-scan` skill has the steps. The scan
+  also reads what a merge commit itself added, gives betterleaks every item of the repository but
+  `.git`, whose objects betterleaks 2 reads as files, fails when the report says that the scan is
+  incomplete, and runs betterleaks without the `BETTERLEAKS_` environment variables, through which
+  a configuration or an ignore file would reach it uncounted. The fingerprint of a finding of
+  betterleaks is the SHA-256 of its value. The statements of the CI rules and the skill about
+  betterleaks were measured again with 2.0.3. Scans with gitleaks and trufflehog are unchanged.
 - A file that a command writes on purpose to hold a secret is a credential store, and no longer a
   SEC-06 finding in every review. SEC-54 says where a secret that is kept for later use goes: a
   secret vault, or a file that only the current user has access to and that holds the secret
@@ -107,6 +142,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   characters, over the 115 that STY-03 and the analyzer settings it installs allow. The samples of
   the README, `CONTRIBUTING.md`, and the READMEs of the templates and examples are now parsed,
   checked for layout, and checked for non-ASCII characters with those of the instruction files.
+- The README no longer names the PowerShell and Pester releases that the rules were tested on, or
+  the date. It named PowerShell 7.6.9 while the rules named later releases. Each statement in the
+  rules names the release that it was run on, and the README points there. The line of
+  `CONTRIBUTING.md` that names the versions of the gate's tools is now checked against the pins, as
+  the same line of the README is.
 
 ## [2.0.0] - 2026-11-24
 
