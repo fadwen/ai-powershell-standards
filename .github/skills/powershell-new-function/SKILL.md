@@ -32,7 +32,9 @@ Read these before writing code, unless they are already loaded:
    `$PSCmdlet.ShouldProcess()`. If it only reads, do not.
 6. Write the tests following `.github/instructions/powershell-pester.instructions.md`, in
    `Tests/Unit/<Name>.Tests.ps1` (MOD-01) or beside the tests the project already has. Cover each
-   parameter set, the documented output, each validation failure, and each error path.
+   parameter set, the documented output, each validation failure, and each error path. Test a path
+   that goes on past a failed item under `-ErrorAction Continue` and under `-ErrorAction Stop`
+   (TST-41), and never call the function under test with `SilentlyContinue` or `Ignore` (TST-19).
 7. Run PSScriptAnalyzer on the new files, with `-Settings ./PSScriptAnalyzerSettings.psd1` when that
    file exists, and run the tests. Fix what they report.
 

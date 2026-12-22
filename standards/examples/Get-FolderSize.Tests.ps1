@@ -144,7 +144,7 @@ Describe 'Get-FolderSize' -Tag 'Unit', 'Public' {
         It 'Uses no level that PSFramework writes straight to the console' {
             $folders = $reportFolder, $emptyFolder, $missingFolder
 
-            $null = Get-FolderSize -LiteralPath $folders -ErrorAction SilentlyContinue
+            $null = Get-FolderSize -LiteralPath $folders -ErrorAction Continue 2>&1
 
             Should-Invoke -CommandName Write-PSFMessage -Times 0 -Exactly -ParameterFilter {
                 $Level -in 'Critical', 'Important', 'Host', 'Output', 'Significant'
