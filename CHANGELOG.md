@@ -18,9 +18,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   asks for both where a function goes on past a failed item, because such a function ends at its
   report for a caller that asked to stop (ERR-17). The notes hold the pair of tests and what was
   measured: for a function that reports before its cleanup, only the test under `Stop` fails.
-  `Tools/Test-StandardsCompliance.ps1` reports a test file that silences the command it is named
-  after. The unit test template, a sample of the mocking guide, and a test of the `Get-FolderSize`
-  example did so, and now pass `-ErrorAction Continue`.
+  `Tools/Test-StandardsCompliance.ps1` reports a test file that silences the command or script it
+  is named after, and lists a call whose silence a `# Exception to TST-19:` comment records, in any
+  test file. The unit test template, a sample of the mocking guide, and a test of the
+  `Get-FolderSize` example did so, and now pass `-ErrorAction Continue`. The test of that example
+  which asserts what a silent caller receives records its exception. The `powershell-write-tests`
+  and `powershell-new-function` skills name both preferences and the rule.
 - ERR-17 and ERR-18 say where a function reports an error. In the `catch` for one item the report
   comes last, after the function has recorded the failure and removed what the item left behind,
   and a function that reports collected errors at its end writes its result first. Under

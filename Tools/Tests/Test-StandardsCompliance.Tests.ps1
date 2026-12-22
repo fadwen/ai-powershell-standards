@@ -163,6 +163,124 @@ function Get-Thing {
         }
         @{
             RuleId = 'TST-19'
+            Reason = 'a test file calls the command it is named after with -ea SilentlyContinue'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        Get-Thing -Name 'alpha' -ea SilentlyContinue | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file calls the command it is named after with the prefix -ErrorA'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        Get-Thing -Name 'alpha' -ErrorA SilentlyContinue | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file gives the command it is named after a member of the enumeration'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                '        Get-Thing -ErrorAction ([System.Management.Automation.ActionPreference]::Ignore)'
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file gives the command it is named after the preference as a number'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        Get-Thing -Name 'alpha' -ErrorAction 0"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file silences the command it is named after behind a module prefix'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        ModuleName\Get-Thing -Name 'alpha' -ErrorAction SilentlyContinue"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file silences the script it is named after, called by a path in a variable'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                'BeforeAll {'
+                "    `$scriptPath = Join-Path -Path `$PSScriptRoot -ChildPath 'Get-Thing.ps1'"
+                '}'
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        & `$scriptPath -Name 'alpha' -ErrorAction SilentlyContinue"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file adds a silent ErrorAction to a splatted hashtable by index'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        `$thingParameters = @{ Name = 'alpha' }"
+                "        `$thingParameters['ErrorAction'] = 'SilentlyContinue'"
+                "        Get-Thing @thingParameters | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file adds a silent ErrorAction to a splatted hashtable by member'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        `$thingParameters = @{ Name = 'alpha' }"
+                "        `$thingParameters.ErrorAction = 'Ignore'"
+                "        Get-Thing @thingParameters | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a setup block assigns the silent hashtable that a test splats'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                '    BeforeEach {'
+                "        `$thingParameters = @{ Name = 'alpha'; ErrorAction = 'SilentlyContinue' }"
+                '    }'
+                "    It 'Goes on' {"
+                "        Get-Thing @thingParameters | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
             Reason = 'a test file splats a silent ErrorAction to the command it is named after'
             FileName = 'Get-Thing.Tests.ps1'
             Code = @(
@@ -352,6 +470,51 @@ function Get-Thing {
 
     # Code that looks close to a violation and is allowed.
     $allowedCases = @(
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a test file splats ErrorAction Continue to the command it is named after'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        `$thingParameters = @{ Name = 'alpha'; ErrorAction = 'Continue' }"
+                "        Get-Thing @thingParameters | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'another test gave the same variable name a silent hashtable for a setup command'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Sets up' {"
+                "        `$parameters = @{ LiteralPath = `$PSHOME; ErrorAction = 'SilentlyContinue' }"
+                '        $null = Get-Item @parameters'
+                '    }'
+                ''
+                "    It 'Goes on' {"
+                "        `$parameters = @{ Name = 'alpha'; ErrorAction = 'Continue' }"
+                "        Get-Thing @parameters | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'TST-19'
+            Reason = 'a splatted hashtable is given a silent ErrorAction and then Continue'
+            FileName = 'Get-Thing.Tests.ps1'
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        `$thingParameters = @{ Name = 'alpha'; ErrorAction = 'SilentlyContinue' }"
+                "        `$thingParameters['ErrorAction'] = 'Continue'"
+                "        Get-Thing @thingParameters | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
         @{
             RuleId = 'TST-19'
             Reason = 'a test file silences a command other than the one it is named after'
@@ -753,6 +916,67 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
             $findings[0].Message | Should-BeLikeString '*must end here, which the form of ERR-10 does not do. | *'
         }
 
+        It 'Accepts an exception to TST-19 above <Form>' -ForEach @(
+            @{
+                Form = 'a call on one line'
+                FileName = 'Get-Thing.Tests.ps1'
+                Call = @("        `$output = Get-Thing -Name 'alpha' -ErrorAction SilentlyContinue")
+            }
+            @{
+                Form = 'a call that is piped to on the next line'
+                FileName = 'Get-Thing.Tests.ps1'
+                Call = @(
+                    "        `$output = 'alpha', 'beta' |"
+                    '            Get-Thing -ErrorAction SilentlyContinue'
+                )
+            }
+            @{
+                Form = 'a silent call in a test file with another name'
+                FileName = 'Invoke-Report.Tests.ps1'
+                Call = @("        `$output = Get-Thing -Name 'alpha' -ErrorAction SilentlyContinue")
+            }
+        ) {
+            $code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Gives a caller who asked for silence nothing' {"
+                '        # Exception to TST-19: the test asserts what a silent caller receives.'
+                $Call
+                '        $output | Should-BeNull'
+                '    }'
+                '}'
+            ) -join "`n"
+            $filePath = & $newFixtureFile -Code $code -FileName $FileName
+
+            $findings = @(& $complianceScript -Path $filePath -PassThru |
+                    Where-Object -Property Source -EQ -Value 'Standards')
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].RuleId | Should-BeString 'TST-19'
+            $findings[0].Severity | Should-BeString 'Information'
+            $findings[0].Line | Should-Be 4
+            $expectedMessage = 'Recorded exception: the test asserts what a silent caller receives. | *'
+            $findings[0].Message | Should-BeLikeString $expectedMessage
+        }
+
+        It 'Reports an exception to TST-19 above a call that is not silent' {
+            $code = @(
+                "Describe 'Invoke-Report' {"
+                "    It 'Goes on' {"
+                '        # Exception to TST-19: nothing below is silent.'
+                "        `$output = Get-Thing -Name 'alpha' -ErrorAction Continue"
+                '    }'
+                '}'
+            ) -join "`n"
+            $filePath = & $newFixtureFile -Code $code -FileName 'Invoke-Report.Tests.ps1'
+
+            $findings = @(& $complianceScript -Path $filePath -PassThru |
+                    Where-Object -Property Source -EQ -Value 'Standards')
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].RuleId | Should-BeString 'DOC-22'
+            $findings[0].Severity | Should-BeString 'Warning'
+        }
+
         It 'Accepts the comment at the end of the line' {
             $code = & $newExceptionCode -Suffix ' # Exception to ERR-11: a scheduled script must end here.'
             $filePath = & $newFixtureFile -Code $code -FileName 'Fixture.ps1'
@@ -978,8 +1202,10 @@ Describe 'The repository''s own PowerShell files' -Tag 'Integration' {
         $folderPath = Join-Path -Path $repositoryRoot -ChildPath $Folder
 
         # Test-QualityGates.ps1 breaks the rules on purpose, to give the quality gates something to catch.
+        # A recorded exception is listed with the severity Information and is not a failure (DOC-22).
         $findings = @(& $complianceScript -Path $folderPath -PassThru |
-                Where-Object { (Split-Path -Path $_.File -Leaf) -ne 'Test-QualityGates.ps1' })
+                Where-Object { (Split-Path -Path $_.File -Leaf) -ne 'Test-QualityGates.ps1' } |
+                Where-Object -Property Severity -NE -Value 'Information')
         $summary = $findings | ForEach-Object { "$(Split-Path -Path $_.File -Leaf):$($_.Line) $($_.RuleId)" }
 
         @($summary) -join '; ' | Should-BeString ''

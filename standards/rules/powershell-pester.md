@@ -286,6 +286,27 @@ tests passed for the function as described. For a copy that reports the error be
 `Remove-PartialAccount`, the first test still passed, and so did a third test that made the call
 with `-ErrorAction SilentlyContinue` and asserted the removal. Only the test under `Stop` failed.
 
+The one test that passes `SilentlyContinue` on purpose asserts what a caller who asked for silence
+receives. It records that above the statement that makes the call, in the form of DOC-22, and a
+test under `Continue` stands beside it:
+
+```powershell
+It 'Gives a caller who asked for silence nothing on any stream' {
+    # Exception to TST-19: this test asserts what a silent caller receives. The test above
+    # sees the error.
+    $output = @(New-Account -Name 'beta' -ErrorAction SilentlyContinue *>&1)
+
+    $output.Count | Should-Be 0
+}
+```
+
+`Tools/Test-StandardsCompliance.ps1` reports a silent call of the command or script that a test
+file is named after, and lists a recorded one with its reason. It reads the call as it is written:
+`-ErrorAction`, a prefix of it from `-ErrorA` on, `-ea`, a hashtable that the test splats, and a
+value in quotes, as a member of the enumeration, or as a number. A call through a wrapper function,
+a test file with another name, a preference taken from a variable or from `-ForEach` data, and
+`$ErrorActionPreference` set in the test are left to a reader.
+
 ### Pipeline input and documented examples (TST-44, TST-45)
 
 ```powershell
