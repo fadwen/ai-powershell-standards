@@ -141,23 +141,38 @@ function Get-Thing {
             RuleId = 'TST-19'
             Reason = 'a test file calls the command it is named after with -ErrorAction SilentlyContinue'
             FileName = 'Get-Thing.Tests.ps1'
-            Code = "Describe 'Get-Thing' {`n    It 'Goes on' {`n" +
-                "        Get-Thing -Name 'alpha' -ErrorAction SilentlyContinue | Should-Be 'alpha'`n    }`n}"
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        Get-Thing -Name 'alpha' -ErrorAction SilentlyContinue | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
         }
         @{
             RuleId = 'TST-19'
             Reason = 'a test file calls the command it is named after with -ErrorAction:Ignore'
             FileName = 'Get-Thing.Tests.ps1'
-            Code = "Describe 'Get-Thing' {`n    It 'Goes on' {`n" +
-                "        Get-Thing -Name 'alpha' -ErrorAction:Ignore | Should-Be 'alpha'`n    }`n}"
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        Get-Thing -Name 'alpha' -ErrorAction:Ignore | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
         }
         @{
             RuleId = 'TST-19'
             Reason = 'a test file splats a silent ErrorAction to the command it is named after'
             FileName = 'Get-Thing.Tests.ps1'
-            Code = "Describe 'Get-Thing' {`n    It 'Goes on' {`n" +
-                "        `$thingParameters = @{ Name = 'alpha'; ErrorAction = 'SilentlyContinue' }`n" +
-                "        Get-Thing @thingParameters | Should-Be 'alpha'`n    }`n}"
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                "        `$thingParameters = @{ Name = 'alpha'; ErrorAction = 'SilentlyContinue' }"
+                "        Get-Thing @thingParameters | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
         }
         @{
             RuleId = 'ERR-02'
@@ -305,9 +320,14 @@ function Get-Thing {
             RuleId = 'TST-19'
             Reason = 'a test file silences a command other than the one it is named after'
             FileName = 'Get-Thing.Tests.ps1'
-            Code = "Describe 'Get-Thing' {`n    It 'Goes on' {`n" +
-                "        `$null = Get-Item -LiteralPath `$PSHOME -ErrorAction SilentlyContinue`n" +
-                "        Get-Thing -Name 'alpha' -ErrorAction Continue | Should-Be 'alpha'`n    }`n}"
+            Code = @(
+                "Describe 'Get-Thing' {"
+                "    It 'Goes on' {"
+                '        $null = Get-Item -LiteralPath $PSHOME -ErrorAction SilentlyContinue'
+                "        Get-Thing -Name 'alpha' -ErrorAction Continue | Should-Be 'alpha'"
+                '    }'
+                '}'
+            ) -join "`n"
         }
         @{
             RuleId = 'TST-19'
