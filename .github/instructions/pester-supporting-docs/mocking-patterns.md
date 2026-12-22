@@ -101,9 +101,12 @@ It 'Returns nothing when the status service cannot be reached' {
     InModuleScope -ModuleName ModuleName -ScriptBlock {
         Mock -CommandName Get-ServiceStatus -MockWith { throw 'service unreachable' }
 
-        $result = 'Billing', 'Identity' | Get-Data -ErrorAction SilentlyContinue
+        $output = 'Billing', 'Identity' | Get-Data -ErrorAction Continue 2>&1
+        $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+        $data = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
 
-        $result | Should-BeFalsy
+        $errors | Should-BeCollection -Count 2
+        $data.Count | Should-Be 0
         Should-Invoke -CommandName Get-ServiceStatus -Times 2 -Exactly
     }
 }

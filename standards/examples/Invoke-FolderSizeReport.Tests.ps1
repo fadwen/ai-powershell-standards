@@ -58,6 +58,8 @@ Describe 'Get-FolderSize with the PSFramework module' -Tag 'Integration' -Skip:(
     }
 
     It 'Gives the caller nothing for a failure under -ErrorAction SilentlyContinue' {
+        # Exception to TST-19: this test asserts what a caller who asked for silence receives,
+        # which is nothing on any stream. The next test sees the error.
         $output = @(Get-FolderSize -LiteralPath $missingFolder -ErrorAction SilentlyContinue *>&1)
 
         $output.Count | Should-Be 0

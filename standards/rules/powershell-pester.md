@@ -48,6 +48,10 @@ specific topics are listed at the end.
   out, or put the old code back, and confirm that the test fails for the reason its name gives. A
   test that guards a fix or a rule MUST be checked this way, and a contract test once for each part
   of its rule. Any other new test SHOULD be.
+- **TST-19** A test of a path on which the command reports an error and goes on passes
+  `-ErrorAction Continue` to the command under test, or `-ErrorAction Stop` where it asserts the
+  throw. `-ErrorAction SilentlyContinue` and `Ignore` MUST NOT be passed to the command under test.
+  The one exception is a test of what a caller sees who asked for silence, recorded as DOC-22 says.
 
 ### Mocks
 
@@ -78,7 +82,10 @@ specific topics are listed at the end.
 - **TST-40** Tests cover at least 80% of shipped code, as Pester's `CoveragePercent` reports it, and
   CI fails below that.
 - **TST-41** Cover the contract, not only the lines: each parameter set, each documented output, each
-  validation failure, each error path, and both outcomes of a `Test-` function.
+  validation failure, each error path, and both outcomes of a `Test-` function. Where a function
+  does work for several items and goes on past a failed one, test that path under `Continue` and
+  under `Stop`, and assert under both what was done for the items and what state the function
+  keeps.
 - **TST-42** CI fails when the Pester result is not `Passed` or when no tests ran. Checking
   `FailedCount` alone misses a failed `BeforeAll` or `AfterAll` and a file that failed discovery.
 - **TST-43** Unit tests are mandatory. Integration tests are required for code that has external
@@ -294,6 +301,77 @@ number of failed tests, but `-Command` ends with the success of its last stateme
 
 For a contract test, which holds a rule with several parts, make one change for each part. A part
 that can be deleted without a failure has no case.
+
+### A failure path under both preferences (TST-19, TST-41)
+
+Under a session preference of `Stop`, which GitHub Actions sets, a non-terminating error from the
+command under test fails the test. `-ErrorAction SilentlyContinue` on the call is the shortest way
+to make that stop, and it hides what the test is there to see. A function that reports a failed
+item also behaves in two ways: it goes on for a caller that lets it, and it ends at the report for
+a caller that asked to stop (ERR-17). One test shows one of them.
+
+`New-Account` calls `Add-AccountRecord` for each name. When that fails, it calls
+`Remove-PartialAccount` for the name and reports the error.
+
+```powershell
+Context 'Error Handling' {
+    BeforeEach {
+        Mock -CommandName Add-AccountRecord
+        Mock -CommandName Add-AccountRecord -ParameterFilter { $Name -eq 'beta' } -MockWith {
+            throw 'The directory refused the account.'
+        }
+        Mock -CommandName Remove-PartialAccount
+    }
+
+    It 'Goes on past the failed account for a caller that lets it' {
+        $output = New-Account -Name 'alpha', 'beta', 'gamma' -ErrorAction Continue 2>&1
+        $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+        $names = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+
+        $errors | Should-BeCollection -Count 1
+        $names | Should-BeCollection @('alpha', 'gamma')
+        Should-Invoke -CommandName Remove-PartialAccount -Times 1 -Exactly -ParameterFilter { $Name -eq 'beta' }
+    }
+
+    It 'Removes what the failed account left behind for a caller that asked to stop' {
+        { New-Account -Name 'alpha', 'beta', 'gamma' -ErrorAction Stop } |
+            Should-Throw -ExceptionMessage '*refused the account*'
+
+        Should-Invoke -CommandName Remove-PartialAccount -Times 1 -Exactly -ParameterFilter { $Name -eq 'beta' }
+        Should-Invoke -CommandName Add-AccountRecord -Times 0 -Exactly -ParameterFilter { $Name -eq 'gamma' }
+    }
+}
+```
+
+Under `Stop` the call throws, so there is no return value to assert. The assertions are on the
+mocks and on the state that the function keeps, and they include that the next item was not
+started.
+
+Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1. Both
+tests passed for the function as described. For a copy that reports the error before it calls
+`Remove-PartialAccount`, the first test still passed, and so did a third test that made the call
+with `-ErrorAction SilentlyContinue` and asserted the removal. Only the test under `Stop` failed.
+
+The one test that passes `SilentlyContinue` on purpose asserts what a caller who asked for silence
+receives. It records that above the statement that makes the call, in the form of DOC-22, and a
+test under `Continue` stands beside it:
+
+```powershell
+It 'Gives a caller who asked for silence nothing on any stream' {
+    # Exception to TST-19: this test asserts what a silent caller receives. The test above
+    # sees the error.
+    $output = @(New-Account -Name 'beta' -ErrorAction SilentlyContinue *>&1)
+
+    $output.Count | Should-Be 0
+}
+```
+
+`Tools/Test-StandardsCompliance.ps1` reports a silent call of the command or script that a test
+file is named after, and lists a recorded one with its reason. It reads the call as it is written:
+`-ErrorAction`, a prefix of it from `-ErrorA` on, `-ea`, a hashtable that the test splats, and a
+value in quotes, as a member of the enumeration, or as a number. A call through a wrapper function,
+a test file with another name, a preference taken from a variable or from `-ForEach` data, and
+`$ErrorActionPreference` set in the test are left to a reader.
 
 ### Pipeline input and documented examples (TST-44, TST-45)
 
