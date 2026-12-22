@@ -471,7 +471,10 @@ is 5, `PassedCount` is 1, and two tests have `ShouldRun` set.
 ## Directives in a Test File
 
 A directive is a comment that Pester reads from the file before it runs it. Pester matches it only
-in a comment, never in a string.
+in a comment that starts with `#` and then the directive, never in a string and never in a block
+comment: `<# #pester:no-parallel #>` is not a directive. Pester 6.3.0 tests the text of each
+comment against a pattern that begins `^#\s*pester:`, and the text of a block comment begins with
+`<#`.
 
 | Directive | Where | Effect |
 | --- | --- | --- |

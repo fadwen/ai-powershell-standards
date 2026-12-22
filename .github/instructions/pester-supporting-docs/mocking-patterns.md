@@ -503,8 +503,27 @@ It 'Fails when git reports that the repository does not exist' {
 
 The mock writes the output that the program would print to the file named by
 `-RedirectStandardOutput`, when the caller passed that parameter. It asks `$PesterBoundParameters`
-first: a mock body runs under the strict mode of the module that calls it, where reading the
-variable of a parameter that was not passed is an error.
+first, because under strict mode reading the variable of a parameter that was not passed is an
+error.
+
+A mock body runs under the strict mode of the place where the mock is declared, which is not
+always that of the module that calls the mocked command. Measured on Pester 6.3.0 with PowerShell
+7.6.11 and Windows PowerShell 5.1, with `Set-StrictMode -Version Latest` at the top of the module's
+`.psm1` and a mock body that reads an unassigned variable:
+
+| The mock | `Set-StrictMode -Version Latest` in the test file | The read |
+| --- | --- | --- |
+| `Mock -ModuleName` | None | No error |
+| `Mock -ModuleName` | In the top-level `BeforeAll` | Fails |
+| `Mock -ModuleName` | At the top of the file, outside any block | No error |
+| `Mock` declared inside `InModuleScope` | None | Fails |
+
+A mock declared with `-ModuleName` follows the strict mode that the blocks of the test file set,
+and the module's own does not reach it. In the first two rows the variable of an omitted parameter
+and a missing property were read with the same results. A mock declared inside `InModuleScope`
+follows the strict mode of the module. `Set-StrictMode` at the top of the test file, outside any
+block, changes nothing for a mock body. The same body can therefore pass in one place and fail in
+another, within one test file as well, and `$PesterBoundParameters.ContainsKey()` is right in each.
 
 ### A Command With Typed Parameters
 

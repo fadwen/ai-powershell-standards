@@ -58,7 +58,9 @@ Items 1 to 3 fail at once on Pester 6. The rest change behaviour and can go unno
 9. Look for `*.Tests.ps1` files in hidden folders. They are now found and run.
 10. Replace the Pester 4 parameters of `Invoke-Pester`, such as `-Script` and `-EnableExit`, with a
     configuration object.
-11. Change the CI gate so that it tests `Result` and `TotalCount`, not `FailedCount` (TST-42).
+11. Change the CI gate so that it tests for a missing result, for a run in which no test ended as
+    passed or failed, and for `Result`, not `FailedCount` or `TotalCount` (TST-42). The check is in
+    [Test Execution Guide](./test-execution.md#what-a-failure-looks-like).
 12. Write new test files with the Pester 6 assertions (TST-10).
 
 ## Discovery and Run Happen Per File
@@ -200,9 +202,11 @@ These exist in Pester 5.9.1 as well and are unchanged: the `NUnit3` test result 
 `CodeCoverage.ExcludeTests`, `Run.SkipRemainingOnFailure`, and the default of 75 for
 `CodeCoverage.CoveragePercentTarget`.
 
-Setting any option of `TestResult` or `CodeCoverage` to a value other than its default now turns
-that section on. There is no `CodeCoverage.Threshold` option; the target is
-`CodeCoverage.CoveragePercentTarget`, and it does not fail a run. Every option is listed in
+Assigning any option of `TestResult` or `CodeCoverage` now turns that section on, also when the
+value is the default. Only `Enabled = $false` keeps it off
+([Reports Turn On by Themselves](./pester-configuration.md#reports-turn-on-by-themselves)). There
+is no `CodeCoverage.Threshold` option; the target is `CodeCoverage.CoveragePercentTarget`, and it
+does not fail a run. Every option is listed in
 [Pester Configuration Guide](./pester-configuration.md#option-reference).
 
 ## Other Changes in Short

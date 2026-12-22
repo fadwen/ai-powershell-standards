@@ -152,6 +152,16 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   characters, over the 115 that STY-03 and the analyzer settings it installs allow. The samples of
   the README, `CONTRIBUTING.md`, and the READMEs of the templates and examples are now parsed,
   checked for layout, and checked for non-ASCII characters with those of the instruction files.
+- The CI gate of the Pester rules and the runners of the guides fail when a filter selects no test,
+  and when every selected test is skipped. They tested `TotalCount`, which also counts the tests
+  that were not run, so a run with a tag that no test has ended as passed. They now fail when no
+  test ended as passed or failed. A project that copied one of them changes the same line.
+- Four statements in the Pester guides are corrected to what was measured on Pester 6.3.0: only an
+  assignment to `Enabled` keeps a report section off, and assigning an option its default value
+  turns the section on; `Output.Verbosity = 'Normal'` prints no line for a file with a failed
+  test; a mock body runs under the strict mode of the place where the mock is declared, the
+  blocks of the test file for `Mock -ModuleName` and the module for a mock inside `InModuleScope`;
+  and a directive in a block comment is not read.
 - The README no longer names the PowerShell and Pester releases that the rules were tested on, or
   the date. It named PowerShell 7.6.9 while the rules named later releases. Each statement in the
   rules names the release that it was run on, and the README points there. The line of
