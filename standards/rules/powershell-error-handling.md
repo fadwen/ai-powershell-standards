@@ -242,7 +242,7 @@ Each statement below was verified on PowerShell 7.6 and Windows PowerShell 5.1.
 ### What a calling script sees (ERR-01, ERR-10, ERR-11, ERR-24)
 
 A module function fails in its `begin` block, in one of three ways, and the script that calls it is
-started with `-File`. Measured on PowerShell 7.7.0, PowerShell 7.6.10, and Windows PowerShell 5.1:
+started with `-File`. Measured on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1:
 
 | The calling script | `$PSCmdlet.ThrowTerminatingError()` | `throw $_` | `Write-Error -ErrorRecord $_ -ErrorAction Stop` |
 | --- | --- | --- | --- |

@@ -81,7 +81,7 @@ try {
     Write-PSFMessage -Level Verbose -Message "Measuring $($LiteralPath.Count) folder(s)." -Tag 'start'
     Get-FolderSize -LiteralPath $LiteralPath
 } finally {
-    # The last message can be missing from the file when the process ends without this call.
+    # A message can be missing from the file when the process ends without this call.
     Wait-PSFMessage
     Set-PSFLoggingProvider -Name logfile -InstanceName 'FolderSizeReport' -Enabled $false -Wait
     if ($ownLogWasEnabled) {
