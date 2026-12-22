@@ -15,7 +15,7 @@ Read these first, unless they are already loaded:
 - `.github/instructions/powershell-cicd.instructions.md`
 - `.github/instructions/powershell-security.instructions.md`
 
-Every statement about a scanner below was measured with betterleaks 1.10.1, gitleaks 8.30.1, and
+Every statement about a scanner below was measured with betterleaks 2.0.3, gitleaks 8.30.1, and
 trufflehog 3.100.1 on Linux, macOS, and Windows.
 
 ## Steps
@@ -34,7 +34,7 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
    | A quoted random value after such a name | Reported | Reported for some values and not for others | Not reported |
    | `$password = [System.Security.SecureString]::new()` | Reported without the installed configuration | Not reported | Not reported |
    | A key in the form of a known service | Reported | Reported | Reported |
-   | Leaving out one finding | Fingerprint in `.betterleaksignore` | Fingerprint in `.gitleaksignore` | Fingerprint in `.trufflehogignore`, which the scan script reads |
+   | Leaving out one finding | The SHA-256 of the value in `.betterleaksignore`, which leaves the value out in every place | Fingerprint of the place in `.gitleaksignore` | Fingerprint of the place in `.trufflehogignore`, which the scan script reads |
 
 3. Install the scan with the installer of the standards repository, from a clone at the reference
    that the project's sync workflow names (`STANDARDS_REPO` and `STANDARDS_REF`), or `main`. Give
@@ -84,7 +84,10 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
 
 The scan reports a place, never a value: the rule, the file, the line, the commit for a finding in
 the history, and a fingerprint. Look at the place itself, with `git show <commit>:<file>` for the
-history.
+history. The fingerprint is the line that the ignore file takes. For gitleaks and trufflehog it
+names the place. For betterleaks it is the SHA-256 of the value, on a line with nothing else, and
+it leaves that value out in every file, in every commit, and under every rule. It therefore goes
+into `.betterleaksignore` only for a value that is a credential nowhere.
 
 - **A real credential.** Tell the user at once, and that it has to be revoked at the service that
   issued it before anything else. Removing it from the file does not remove it from the history,
@@ -96,10 +99,13 @@ history.
   the form of a credential.
 - **A placeholder in the history.** A commit does not change, so the value cannot be changed
   there. Its fingerprint goes into the ignore file, under a comment that says what it is.
-- **A form that is never a credential**, reported in many places. For betterleaks and gitleaks,
-  add an `[[allowlists]]` entry to the configuration that names the rule and the form. gitleaks
-  refuses a configuration that names a rule which it does not have. For trufflehog, leave a path
-  out in `.trufflehog-exclude.txt` only when nothing in that path can be a credential.
+- **A form that is never a credential**, reported in many places. For gitleaks, add an
+  `[[allowlists]]` entry to the configuration that names the rule and the form. gitleaks refuses
+  a configuration that names a rule which it does not have. For betterleaks, add the form to the
+  `filter` expression of the configuration, under the test for its rule, as the installed
+  configuration does for `generic-password`, and check the file with
+  `betterleaks config check --config .betterleaks.toml`. For trufflehog, leave a path out in
+  `.trufflehog-exclude.txt` only when nothing in that path can be a credential.
 
 An entry in an ignore file or an exception in a configuration MUST NOT be added to make the scan
 pass. Each one is a finding that was read. A rule MUST NOT be switched off with `disabledRules`,
@@ -111,7 +117,31 @@ To change the scanner later, change the three `env` values of the workflow to th
 version, and the SHA-256 of the archive for the runner, as the checksum file of that release gives
 it, and add the configuration of the new scanner. To change the version, change the version and
 the hash together and read what the new version reports: its built-in rules belong to it. The
-script supports betterleaks 1.x, gitleaks 8.x, and trufflehog 3.x.
+script supports betterleaks 2.x, gitleaks 8.x, and trufflehog 3.x.
+
+## Moving a project from betterleaks 1 to betterleaks 2
+
+The scan script runs one major version of betterleaks. Once an update of the standards has
+replaced it, the scan of a project whose workflow still names betterleaks 1 fails with
+`has another major version`. betterleaks 2 takes neither the configuration nor the ignore file
+of betterleaks 1, so the three change together, in one pull request:
+
+1. In `.github/workflows/credential-scan.yml`, set `SCANNER_VERSION` and `SCANNER_SHA256` to the
+   version that the scan script holds for betterleaks and to the hash that it holds for the
+   runner, `linux_x64` for `ubuntu-latest`.
+2. Replace `.betterleaks.toml`. A file that is still the one the standards installed is replaced
+   by `Templates/CredentialScan/betterleaks.toml` of the standards repository. An exception that
+   the project added as `[[allowlists]]` becomes a condition of the `filter` expression, or of
+   `prefilter` when it leaves out a whole path. betterleaks 2 ends with an error for
+   `[[allowlists]]`.
+3. Write `.betterleaksignore` again. A line of betterleaks 1 named a place, and the scan fails
+   for such a line. Remove the lines, keep the comments, and run the scan. Read each finding
+   that it reports, as the section above says, and add its fingerprint under the comment that
+   says what the value is. One line now covers a value in every place, so the file gets
+   shorter.
+4. Read the "Left out of this scan" warning of the last run, and compare the count with the one
+   before the change. betterleaks 2 also reads what a merge commit added, so the history scan
+   can report a value that the earlier version did not.
 
 ## Report
 
