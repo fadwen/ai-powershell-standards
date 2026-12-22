@@ -1108,6 +1108,37 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.Problem.Exception.Message | Should-BeLikeString $expected
         }
 
+        It 'Names the three files that change together for betterleaks 1, before it reads the ignore file' {
+            # Every project that moves from betterleaks 1 has lines of that version in its ignore
+            # file. The error for such a line would send it into two more failures.
+            $repository = & $newRepository
+            $ignorePath = Join-Path -Path $repository -ChildPath '.betterleaksignore'
+            $oldLine = ('a' * 40) + ':old.txt:generic-password:3'
+            Set-Content -LiteralPath $ignorePath -Value $oldLine -Encoding ascii
+            $parameters = @{ Scanner = 'betterleaks'; RepositoryPath = $repository; Version = '1.10.1' }
+            $parameters['Sha256'] = 'a' * 64
+
+            $result = & $invokeScan -Parameters $parameters
+
+            $message = $result.Problem.Exception.Message
+            $message | Should-BeLikeString '*has another major version*'
+            $message | Should-BeLikeString '*.betterleaks.toml nor the .betterleaksignore*credential-scan skill*'
+            $message | Should-NotBeLikeString '*does not read line*'
+        }
+
+        It 'Leaves the files of betterleaks out of the error for <Version> of <Scanner>' -ForEach @(
+            @{ Scanner = 'betterleaks'; Version = '3.0.0' }
+            @{ Scanner = 'gitleaks'; Version = '9.0.0' }
+        ) {
+            $repository = & $newRepository
+            $parameters = @{ Scanner = $Scanner; RepositoryPath = $repository; Version = $Version }
+            $parameters['Sha256'] = 'a' * 64
+
+            $result = & $invokeScan -Parameters $parameters
+
+            $result.Problem.Exception.Message | Should-NotBeLikeString '*betterleaksignore*'
+        }
+
         It 'Holds a SHA-256 for six archives of <Scanner>' -ForEach $scannerCases {
             $text = Get-Content -LiteralPath $scanScript -Raw
             $block = [regex]::Match($text, "(?s)\n    $Scanner = @\{.*?\n    \}").Value
@@ -1582,6 +1613,31 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
 
             $result.ExitCode | Should-Be 3
             $result.Text | Should-BeLikeString '*entry ignored*'
+        }
+
+        It 'Reads a digest in its ignore file <Form>' -ForEach @(
+            @{ Form = 'in lower case'; Before = ''; After = ''; Upper = $false }
+            @{ Form = 'in capital letters'; Before = ''; After = ''; Upper = $true }
+            @{ Form = 'with spaces around it'; Before = '   '; After = '  '; Upper = $false }
+            @{ Form = 'with tabs around it'; Before = "`t"; After = "`t"; Upper = $false }
+        ) {
+            # The script accepts these forms in .betterleaksignore, so betterleaks has to read them.
+            $repository = & $newLeakyRepository
+            $first = & $invokeRealScan -Scanner 'betterleaks' -Repository $repository
+            $digests = @($first.Findings | ForEach-Object { $_.Fingerprint } | Sort-Object -Unique)
+            $entries = foreach ($digest in $digests) {
+                $text = if ($Upper) { $digest.ToUpperInvariant() } else { $digest }
+                $Before + $text + $After
+            }
+            $ignorePath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+            Set-Content -LiteralPath $ignorePath -Value $entries -Encoding ascii
+
+            $arguments = 'fs', './merged.txt', '--ignore-file', $ignorePath
+            $result = & $invokeBetterleaks -WorkingDirectory $repository -Arguments $arguments
+
+            $digests.Count | Should-BeGreaterThan 0
+            $result.ExitCode | Should-Be 0
+            $result.Paths.Count | Should-Be 0
         }
 
         It 'Reads no configuration and no ignore file from the folder that it scans' {
