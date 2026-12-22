@@ -25,6 +25,12 @@ Read `.github/instructions/powershell-security.instructions.md` first, unless it
    - Input checks: SEC-11 and SEC-16 to SEC-19.
    - Code signing, where the code signs files: SEC-30 to SEC-35.
    - Transport and privilege: SEC-14 and SEC-15.
+   - Safety checks: STY-52, in `.github/instructions/powershell-style.instructions.md`; read the
+     rule and its note first. Look for a lookup whose error is discarded, with
+     `-ErrorAction SilentlyContinue` or `Ignore`, `2>$null`, an `$ErrorActionPreference` of
+     `SilentlyContinue` or `Ignore` in scope, or a `catch` that returns an empty answer, and whose
+     result decides what is removed, changed, kept, or reused, or becomes a count or a state in a
+     report. A lookup that failed reads there as "nothing found".
 3. Check what the code writes. Verbose, debug, warning, and error messages, log files, and exported
    files must not contain secrets or personal data. A credential store that meets SEC-54 or SEC-55
    is the one exception. Report one that does not meet them. Read each condition from the code:
