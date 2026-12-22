@@ -297,7 +297,7 @@ try {
     Pop-Location
 }
 
-if ($null -eq $result -or $result.TotalCount -eq 0) {
+if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
     throw 'Pester ran no tests.'
 }
 
@@ -859,11 +859,15 @@ A failed run does not always have a failed test. Measured on Pester 6.3.0:
 When no test file is found at all, `Invoke-Pester` writes an error, returns no result object, and
 sets `$LASTEXITCODE` to `-1`.
 
-This is why the gate tests for a missing result, for `TotalCount`, and for `Result`, and never for
-`FailedCount` alone (TST-42):
+This is why the gate tests for a missing result, for a run in which no test ran, and for `Result`,
+and never for `FailedCount` alone (TST-42). `TotalCount` alone does not show that a test ran.
+Measured on Pester 6.3.0 with PowerShell 7.6.11 and Windows PowerShell 5.1: with `Filter.Tag` set
+to a tag that no test has, three tests gave a `Result` of `Passed`, a `TotalCount` of 3, a
+`NotRunCount` of 3, and a `PassedCount` of 0. The gate therefore compares the two counts, which
+are both 0 when nothing was discovered:
 
 ```powershell
-if ($null -eq $result -or $result.TotalCount -eq 0) {
+if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
     throw 'Pester ran no tests.'
 }
 

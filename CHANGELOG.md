@@ -90,6 +90,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   characters, over the 115 that STY-03 and the analyzer settings it installs allow. The samples of
   the README, `CONTRIBUTING.md`, and the READMEs of the templates and examples are now parsed,
   checked for layout, and checked for non-ASCII characters with those of the instruction files.
+- The CI gate of the Pester rules and the runners of the guides fail when a filter selects no test.
+  They tested `TotalCount`, which also counts the tests that were not run, so a run with a tag that
+  no test has ended as passed. They now compare `TotalCount` with `NotRunCount`. A project that
+  copied one of them changes the same line.
+- Four statements in the Pester guides are corrected to what was measured on Pester 6.3.0: only an
+  assignment to `Enabled` keeps a report section off, and assigning an option its default value
+  turns the section on; `Output.Verbosity = 'Normal'` prints no line for a file with a failed
+  test; a mock body runs under the strict mode of the test file, not of the module; and a
+  directive in a block comment is not read.
 
 ## [2.0.0] - 2026-11-24
 

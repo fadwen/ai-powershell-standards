@@ -168,7 +168,7 @@ $configuration.TestResult.OutputPath = Join-Path -Path $OutputPath -ChildPath 't
 
 $result = Invoke-Pester -Configuration $configuration
 
-if ($null -eq $result -or $result.TotalCount -eq 0) {
+if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
     throw 'Pester ran no tests.'
 }
 
@@ -1054,7 +1054,7 @@ A pipeline script fails by throwing, with `$ErrorActionPreference = 'Stop'` set 
 
 ```powershell
 # Compliant
-if ($null -eq $result -or $result.TotalCount -eq 0) {
+if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
     throw 'Pester ran no tests.'
 }
 

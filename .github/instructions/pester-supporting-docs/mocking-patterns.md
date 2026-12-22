@@ -500,8 +500,16 @@ It 'Fails when git reports that the repository does not exist' {
 
 The mock writes the output that the program would print to the file named by
 `-RedirectStandardOutput`, when the caller passed that parameter. It asks `$PesterBoundParameters`
-first: a mock body runs under the strict mode of the module that calls it, where reading the
-variable of a parameter that was not passed is an error.
+first, because under strict mode reading the variable of a parameter that was not passed is an
+error.
+
+A mock body runs under the strict mode of the test file, not of the module that calls the mocked
+command. Measured on Pester 6.3.0 with PowerShell 7.6.11 and Windows PowerShell 5.1, with
+`Set-StrictMode -Version Latest` at the top of the module's `.psm1`: a mock body declared with
+`-ModuleName` read the variable of an omitted parameter, an unassigned variable, and a missing
+property without an error. With `Set-StrictMode -Version Latest` in the `BeforeAll` of the test
+file as well, each of the three reads failed. A mock body that passes in one test file can
+therefore fail in another, and `$PesterBoundParameters.ContainsKey()` is right in both.
 
 ### A Command With Typed Parameters
 

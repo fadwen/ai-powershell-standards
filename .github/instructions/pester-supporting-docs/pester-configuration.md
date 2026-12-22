@@ -630,12 +630,18 @@ measured: the number of analyzed files and commands did not change.
 
 ## Reports Turn On by Themselves
 
-Setting any option of `CodeCoverage` or `TestResult` to a value other than its default turns that
-section on for the run, even when `Enabled` still reads `$false` on the object. Measured on 6.3.0:
-setting only `CodeCoverage.Path` wrote `coverage.xml`, and setting only `TestResult.OutputFormat`
-wrote `testResults.xml`.
+Assigning any option of `CodeCoverage` or `TestResult` turns that section on for the run, even when
+`Enabled` still reads `$false` on the object. Measured on 6.3.0: setting only `CodeCoverage.Path`
+wrote `coverage.xml`, and setting only `TestResult.OutputFormat` wrote `testResults.xml`. The value
+does not have to differ from the default: `CodeCoverage.OutputFormat = 'JaCoCo'`, which is the
+default, wrote `coverage.xml` as well.
 
-Set `Enabled` explicitly anyway. It states the intent, and it is what a reader looks for.
+Only an assignment to `Enabled` itself keeps the section off. With `CodeCoverage.Enabled = $false`
+and `CodeCoverage.Path` both set, no coverage was measured and no file was written, whichever was
+assigned first, and the same held for a configuration made from a hashtable and for `TestResult`.
+Set `Enabled` explicitly in every configuration that sets another option of the section: `$true`
+states the intent, and `$false` is the only way to say that the section stays off. Measured on
+Pester 6.3.0 with PowerShell 7.6.11 and Windows PowerShell 5.1.
 
 ## Run.RepoRoot
 
@@ -739,8 +745,13 @@ the report expects paths relative to another folder.
 ## Output
 
 `Output.Verbosity` has four values. `None` prints nothing, `Normal` prints one line for each test
-file and the failures, `Detailed` prints every block and test, and `Diagnostic` adds Pester's debug
-messages. Use `Normal` in CI and `Detailed` in a local run.
+file in which every test passed and one line for each failed test, `Detailed` prints every block
+and test, and `Diagnostic` adds Pester's debug messages. Use `Normal` in CI and `Detailed` in a
+local run.
+
+A file with a failed test gets no line of its own under `Normal`. Measured on Pester 6.3.0 with
+PowerShell 7.6.11 and Windows PowerShell 5.1: of two files, the one that passed was printed with
+its path, and the other appeared only as the line of its failed test, without its test that passed.
 
 ### Render Mode
 
