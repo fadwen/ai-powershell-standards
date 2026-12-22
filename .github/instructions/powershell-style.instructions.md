@@ -106,10 +106,15 @@ change. Do not reformat code that the task does not otherwise touch.
 
 - **STY-50** Create a .NET object with the type's constructor, `[TypeName]::new()`, not with
   `New-Object`: `[PSCredential]::new($userName, $securePassword)`.
-- **STY-51** To learn only whether something exists, call the command with
-  `-ErrorAction SilentlyContinue` and test the result for `$null`. Do not force an exception for
-  that. Use `try` and `catch` with `-ErrorAction Stop` when the error detail is needed or the
-  failure must stop the work.
+- **STY-51** To learn only whether something exists, for a message or an optional feature, call the
+  command with `-ErrorAction SilentlyContinue` and test the result for `$null`. Do not force an
+  exception for that. Use `try` and `catch` with `-ErrorAction Stop` when the error detail is needed
+  or the failure must stop the work.
+- **STY-52** A lookup whose answer decides what the code removes, keeps, reuses, or reports as the
+  state of a system MUST NOT be made with `-ErrorAction SilentlyContinue`. Call it with
+  `-ErrorAction Stop` inside `try`, and tell "not found" from every other failure in `catch`. Not
+  found is an answer. Any other failure is reported, and the code takes the branch that changes
+  nothing.
 
 ## Notes and examples
 
@@ -341,3 +346,37 @@ if ($null -eq $service) {
 
 `-ErrorAction SilentlyContinue` silences a non-terminating error only. A command that raises a
 terminating error, as `ConvertFrom-Json` does for invalid text, still needs `try` (ERR-20).
+
+**STY-52.** The null test gives one answer for "it is not there" and for "the lookup failed".
+Measured on Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: with
+`-ErrorAction SilentlyContinue`, `Get-ChildItem` returned nothing for a folder that does not exist,
+and nothing for a folder that holds a file and that the user may not read. No error was shown for
+either. Code that removes a folder when the listing is empty removes the second one. With
+`-ErrorAction Stop` the first raised an `ItemNotFoundException` and the second an
+`UnauthorizedAccessException`, so the three outcomes can be told apart:
+
+```powershell
+$canRemove = $false
+try {
+    $foreignItems = @(Get-ChildItem -LiteralPath $folderPath -Force -ErrorAction Stop |
+            Where-Object -Property Name -NotIn -Value $createdNames)
+    $canRemove = $foreignItems.Count -eq 0
+} catch [System.Management.Automation.ItemNotFoundException] {
+    # The folder is already gone, which is the state this code wants.
+    Write-Verbose "Nothing to remove: '$folderPath' does not exist."
+} catch {
+    # The listing failed, so the folder is not known to hold only what this code made.
+    $PSCmdlet.WriteError($_)
+}
+
+if ($canRemove -and $PSCmdlet.ShouldProcess($folderPath, 'Remove folder')) {
+    Remove-Item -LiteralPath $folderPath -Recurse -ErrorAction Stop
+}
+```
+
+The typed `catch` is the one that ERR-20 describes: one expected failure, with its reason. Where a
+command has no exception type for "not found", tell it apart by the error ID or by the status code
+of the reply. The safe branch is the one that changes nothing: a folder that could not be listed is
+kept, and a count that could not be read is reported as unknown, not as zero. Run on the same three
+versions, the sample removed a folder that held only its own file, kept one that held another file,
+kept the unreadable one and wrote one error for it, and wrote no error for the missing one.

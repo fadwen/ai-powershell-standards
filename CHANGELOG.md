@@ -13,6 +13,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Move the <pin> pin to <version>`, so that each release is tested and moved on its own. The issue
   moves to a still newer release, and closes once the pin is current. Dependabot opens a monthly
   pull request for the GitHub Actions in `.github/workflows`.
+- STY-52: a lookup whose answer decides what the code removes, keeps, reuses, or reports as the
+  state of a system is not made with `-ErrorAction SilentlyContinue`. A lookup that failed gives the
+  same empty answer there as one that found nothing, so code that removes a folder when its listing
+  is empty removes a folder that it could not read. Such a lookup runs with `-ErrorAction Stop` in
+  `try`, and its `catch` tells "not found" from every other failure. STY-51 keeps the null test for
+  a probe that only feeds a message or an optional feature. The two review skills report a
+  `SilentlyContinue` lookup that guards a removal, a change, or a count in a report.
 
 ### Changed
 
