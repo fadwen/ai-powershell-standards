@@ -137,6 +137,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `Tools/Build-AgentInstructions.ps1` and `Tools/Install-CopilotStandards.ps1` end with an error
+  when a folder that they manage cannot be listed. Both listed it with a wildcard path and
+  `-ErrorAction SilentlyContinue`, so `-Check` passed with stale files in place and the installer
+  left obsolete rule files in a project, each without a word. A folder that does not exist still
+  means that there is nothing to remove. The installer also fails when the folder of attribution
+  profiles cannot be listed, where it used the empty template.
 - The credential scan reports a value on a line that holds an inline marker: `gitleaks:allow`,
   `betterleaks:allow`, or `trufflehog:ignore`. Each scanner passes over such a line by itself, in
   the files and in the history, and the line was in neither count of the "Left out of this scan"

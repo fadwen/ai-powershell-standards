@@ -5,6 +5,29 @@ BeforeAll {
     $installScript = Join-Path -Path $repositoryRoot -ChildPath 'Tools/Install-CopilotStandards.ps1'
     $workflowTemplate = Join-Path -Path $repositoryRoot -ChildPath 'Templates/Workflows/sync-copilot-standards.yml'
 
+    # Takes away, or gives back, the right to list a folder. Its files can still be opened by
+    # name, so only a listing fails. Returns $false where no such folder can be made: for root on
+    # Linux and macOS, which no file mode stops.
+    $setListAccess = {
+        param([string]$Folder, [switch]$Deny)
+
+        if ($IsWindows) {
+            $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            $change = if ($Deny) { @('/deny', "${user}:(RD)") } else { @('/remove:d', $user) }
+            $null = & icacls $Folder @change
+        } else {
+            if ((& id -u) -eq '0') {
+                return $false
+            }
+            $mode = if ($Deny) { '300' } else { '755' }
+            $null = & chmod $mode $Folder
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "The access to '$Folder' could not be changed. Exit code $LASTEXITCODE."
+        }
+        $true
+    }
+
     # Full path of a file inside the project folder that the current test uses.
     $getProjectFile = {
         param([string]$RelativePath)
@@ -262,6 +285,24 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             & $testHoldsCore -RelativePath 'AGENTS.md' | Should-BeFalse
             & $selectResult -Files $files -Path 'AGENTS.md' -Status 'Updated' | Should-BeCollection -Count 1
             @($warnings).Count | Should-Be 0
+        }
+
+        It 'Fails when a folder that the standards own cannot be listed' {
+            $null = & $installScript -ProjectPath $projectPath
+            $instructionFolder = & $getProjectFile -RelativePath '.github/instructions'
+            $obsoletePath = Join-Path -Path $instructionFolder -ChildPath 'powershell-retired.instructions.md'
+            Set-Content -LiteralPath $obsoletePath -Value 'old'
+            if (-not (& $setListAccess -Folder $instructionFolder -Deny)) {
+                Set-ItResult -Skipped -Because 'this user can list every folder'
+                return
+            }
+
+            try {
+                { & $installScript -ProjectPath $projectPath } |
+                    Should-Throw -ExceptionType ([System.UnauthorizedAccessException])
+            } finally {
+                $null = & $setListAccess -Folder $instructionFolder
+            }
         }
 
         It 'Removes the files of agents that are no longer selected' {

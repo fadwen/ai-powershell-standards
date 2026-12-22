@@ -357,10 +357,42 @@ $managedPatterns = @(
     '.claude/rules/powershell-*.md'
 ) + ($skillFolders | ForEach-Object { "$_/powershell-*/SKILL.md" })
 
+# Lists the files that a pattern such as 'folder/powershell-*/SKILL.md' names, one folder at a time.
+# A folder that does not exist gives no files. A folder that cannot be listed ends the script,
+# where Get-ChildItem with the pattern as its -Path, or with -Filter, gives no files and no error
+# (STY-52). A name with a wildcard leaves out hidden items, as a wildcard path does.
+$findPatternFile = {
+    param(
+        [string]$Root,
+
+        [string]$Pattern
+    )
+
+    $found = @($Root)
+    $segments = $Pattern.Split('/')
+    for ($index = 0; $index -lt $segments.Count; $index++) {
+        $segment = $segments[$index]
+        $listing = @{
+            File = $index -eq $segments.Count - 1
+            Directory = $index -lt $segments.Count - 1
+            Force = -not [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($segment)
+            ErrorAction = 'Stop'
+        }
+        $found = @(
+            foreach ($folder in $found) {
+                Get-ChildItem -LiteralPath $folder @listing |
+                    Where-Object { $_.Name -like $segment } |
+                    ForEach-Object { $_.FullName }
+            }
+        )
+    }
+
+    $found
+}
+
 $staleFiles = foreach ($pattern in $managedPatterns) {
-    $patternPath = Join-Path -Path $RepositoryRoot -ChildPath $pattern
-    foreach ($file in Get-ChildItem -Path $patternPath -File -ErrorAction SilentlyContinue) {
-        $relativePath = [System.IO.Path]::GetRelativePath($RepositoryRoot, $file.FullName).Replace('\', '/')
+    foreach ($filePath in & $findPatternFile -Root $RepositoryRoot -Pattern $pattern) {
+        $relativePath = [System.IO.Path]::GetRelativePath($RepositoryRoot, $filePath).Replace('\', '/')
         if (-not $generated.Contains($relativePath)) {
             $relativePath
         }

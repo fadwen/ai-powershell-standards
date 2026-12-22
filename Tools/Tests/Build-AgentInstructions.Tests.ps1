@@ -54,6 +54,29 @@ BeforeAll {
     $manifestPath = Join-Path -Path $repositoryRoot -ChildPath 'standards/manifest.psd1'
     $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath
 
+    # Takes away, or gives back, the right to list a folder. Its files can still be opened by
+    # name, so only a listing fails. Returns $false where no such folder can be made: for root on
+    # Linux and macOS, which no file mode stops.
+    $setListAccess = {
+        param([string]$Folder, [switch]$Deny)
+
+        if ($IsWindows) {
+            $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            $change = if ($Deny) { @('/deny', "${user}:(RD)") } else { @('/remove:d', $user) }
+            $null = & icacls $Folder @change
+        } else {
+            if ((& id -u) -eq '0') {
+                return $false
+            }
+            $mode = if ($Deny) { '300' } else { '755' }
+            $null = & chmod $mode $Folder
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "The access to '$Folder' could not be changed. Exit code $LASTEXITCODE."
+        }
+        $true
+    }
+
     # Reads a file, given its path relative to a root folder.
     $readFile = {
         param([string]$Root, [string]$RelativePath)
@@ -473,6 +496,23 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
         { & $buildScript -RepositoryRoot $fixtureRoot -Check } |
             Should-Throw -ExceptionMessage '*do not match their sources*'
         Test-Path -LiteralPath $stalePath | Should-BeTrue
+    }
+
+    It 'Fails the check when a managed folder cannot be listed' {
+        $null = & $buildScript -RepositoryRoot $fixtureRoot
+        $rulesFolder = Join-Path -Path $fixtureRoot -ChildPath '.claude/rules'
+        Set-Content -LiteralPath (Join-Path -Path $rulesFolder -ChildPath 'powershell-retired.md') -Value 'old'
+        if (-not (& $setListAccess -Folder $rulesFolder -Deny)) {
+            Set-ItResult -Skipped -Because 'this user can list every folder'
+            return
+        }
+
+        try {
+            { & $buildScript -RepositoryRoot $fixtureRoot -Check } |
+                Should-Throw -ExceptionType ([System.UnauthorizedAccessException])
+        } finally {
+            $null = & $setListAccess -Folder $rulesFolder
+        }
     }
 
     It 'Expands an include directive into a code fence' {

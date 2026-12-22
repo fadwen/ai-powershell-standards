@@ -313,8 +313,13 @@ $attributionSource = 'standards/attribution/template.md'
 if ($projectOwner -match $ownerPattern) {
     $profileFolder = Join-Path -Path $standardsRoot -ChildPath 'standards/attribution/profiles'
     $ownerProfile = @(
-        Get-ChildItem -LiteralPath $profileFolder -Filter '*.md' -File -ErrorAction SilentlyContinue |
-            Where-Object { $_.BaseName -eq $projectOwner }
+        # A standards copy without profiles gives the template. A profile folder that cannot be
+        # listed ends the script, so that a project does not get the template in place of its
+        # owner's details without a word. -Filter would hide that failure on PowerShell 7.
+        if (Test-Path -LiteralPath $profileFolder -PathType Container) {
+            Get-ChildItem -LiteralPath $profileFolder -File -ErrorAction Stop |
+                Where-Object { $_.Extension -eq '.md' -and $_.BaseName -eq $projectOwner }
+        }
     )
     if ($ownerProfile.Count -gt 0) {
         $attributionSource = "standards/attribution/profiles/$($ownerProfile[0].Name)"
@@ -432,11 +437,43 @@ $legacyPaths = @(
     }
 )
 
+# Lists the files that a pattern such as 'folder/powershell-*/SKILL.md' names, one folder at a time.
+# A folder that does not exist gives no files. A folder that cannot be listed ends the script,
+# where Get-ChildItem with the pattern as its -Path, or with -Filter, gives no files and no error
+# (STY-52). A name with a wildcard leaves out hidden items, as a wildcard path does.
+$findPatternFile = {
+    param(
+        [string]$Root,
+
+        [string]$Pattern
+    )
+
+    $found = @($Root)
+    $segments = $Pattern.Split('/')
+    for ($index = 0; $index -lt $segments.Count; $index++) {
+        $segment = $segments[$index]
+        $listing = @{
+            File = $index -eq $segments.Count - 1
+            Directory = $index -lt $segments.Count - 1
+            Force = -not [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($segment)
+            ErrorAction = 'Stop'
+        }
+        $found = @(
+            foreach ($folder in $found) {
+                Get-ChildItem -LiteralPath $folder @listing |
+                    Where-Object { $_.Name -like $segment } |
+                    ForEach-Object { $_.FullName }
+            }
+        )
+    }
+
+    $found
+}
+
 $obsoletePaths = [System.Collections.Generic.List[string]]::new()
 foreach ($pattern in $ownedPatterns) {
-    $patternPath = Join-Path -Path $projectRoot -ChildPath $pattern
-    foreach ($file in Get-ChildItem -Path $patternPath -File -ErrorAction SilentlyContinue) {
-        $relativePath = $file.FullName.Substring($projectRoot.Length).TrimStart('\', '/').Replace('\', '/')
+    foreach ($filePath in & $findPatternFile -Root $projectRoot -Pattern $pattern) {
+        $relativePath = $filePath.Substring($projectRoot.Length).TrimStart('\', '/').Replace('\', '/')
         if ($plannedDestinations -notcontains $relativePath) {
             $obsoletePaths.Add($relativePath)
         }
