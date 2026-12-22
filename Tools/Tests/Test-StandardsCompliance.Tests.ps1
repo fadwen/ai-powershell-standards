@@ -104,6 +104,40 @@ function Get-Thing {
             ) -join "`n"
         }
         @{
+            RuleId = 'ERR-17'
+            Reason = 'a statement follows $PSCmdlet.WriteError() in a catch block'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'function Get-Thing {'
+                $helpBlock
+                '    [CmdletBinding()]'
+                '    param()'
+                ''
+                '    try {'
+                '        $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '    } catch {'
+                '        $PSCmdlet.WriteError($_)'
+                "        Write-Verbose 'Cleaning up.'"
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'a statement follows a block that holds Write-Error in a catch block'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'try {'
+                '    $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '} catch {'
+                '    if ($PSHOME) {'
+                '        Write-Error -ErrorRecord $_'
+                '    }'
+                "    Write-Verbose 'Cleaning up.'"
+                '}'
+            ) -join "`n"
+        }
+        @{
             RuleId = 'ERR-02'
             Reason = 'a root module sets $ErrorActionPreference'
             FileName = 'Fixture.psm1'
@@ -245,6 +279,44 @@ function Get-Thing {
 
     # Code that looks close to a violation and is allowed.
     $allowedCases = @(
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'the report is the last statement before continue'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'function Get-Thing {'
+                $helpBlock
+                '    [CmdletBinding()]'
+                '    param()'
+                ''
+                '    foreach ($item in 1..3) {'
+                '        try {'
+                '            $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '        } catch {'
+                "            Write-Verbose 'Cleaning up.'"
+                '            $PSCmdlet.WriteError($_)'
+                '            continue'
+                '        }'
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'Write-Error is the last statement of the catch block and of its own block'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'try {'
+                '    $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '} catch {'
+                "    Write-Verbose 'Cleaning up.'"
+                '    if ($PSHOME) {'
+                '        Write-Error -ErrorRecord $_'
+                '    }'
+                '}'
+                "Write-Verbose 'After the catch.'"
+            ) -join "`n"
+        }
         @{
             RuleId = 'ERR-11'
             Reason = 'throw is at the top level of a script'

@@ -12,7 +12,8 @@ rule it breaks, such as ERR-11, so that it can be looked up in the rule files.
 
 The additional checks cover: functions without [CmdletBinding()] or without help (FUN-01, DOC-01),
 version stamps in help (DOC-07), [OutputType([PSCustomObject])] (FUN-10), throw and
-Write-Error -ErrorAction Stop in advanced functions (ERR-11), $Error[0] in catch (ERR-21),
+Write-Error -ErrorAction Stop in advanced functions (ERR-11), a statement after the report in a
+catch (ERR-17), $Error[0] in catch (ERR-21),
 $ErrorActionPreference set in a root module (ERR-02), arrays grown with += in a loop (STY-40),
 ArrayList (STY-41), non-ASCII characters outside strings (STY-06), #requires for a version past its
 end of support (VER-05), commands that exist only in Windows PowerShell (VER-06), retired platyPS
@@ -143,7 +144,7 @@ $stringTokenKinds = @('StringLiteral', 'StringExpandable', 'HereStringLiteral', 
 # exception comment for one of them is itself a finding when it excuses nothing. A comment for
 # any other rule cannot be checked here and is left to a reader.
 $rulesThisScriptChecks = @(
-    'DOC-01', 'DOC-07', 'ERR-02', 'ERR-11', 'ERR-21', 'FUN-01', 'FUN-10', 'MOD-03', 'PLT-01'
+    'DOC-01', 'DOC-07', 'ERR-02', 'ERR-11', 'ERR-17', 'ERR-21', 'FUN-01', 'FUN-10', 'MOD-03', 'PLT-01'
     'SEC-01', 'SEC-09', 'STY-06', 'STY-07', 'STY-23', 'STY-40', 'STY-41', 'VER-05', 'VER-06'
 )
 $exceptionPattern = '(?i)^#\s*exception\s+to\s+(?<id>[a-z]{3}-\d{2})\s*:(?<reason>.*)$'
@@ -380,6 +381,7 @@ foreach ($file in $files) {
         }
     }
 
+    $reportedLines = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($catchClause in $ast.FindAll({ param($node) $node -is [CatchClauseAst] }, $true)) {
         $errorIndexes = $catchClause.FindAll(
             {
@@ -392,6 +394,44 @@ foreach ($file in $files) {
         foreach ($errorIndex in $errorIndexes) {
             $message = '$Error is indexed inside a catch block. Read the error from $_.'
             $issues.Add(@('ERR-21', 'Error', $errorIndex.Extent.StartLineNumber, $message, 'Standards'))
+        }
+
+        # A report ends the function when the caller asked to stop, so a statement that follows it
+        # in the catch does not run for that caller. Each block around the report is checked, up to
+        # the catch itself. A catch inside this one is found again by its own turn of the loop.
+        $reports = $catchClause.Body.FindAll(
+            {
+                param($node)
+                ($node -is [CommandAst] -and $node.GetCommandName() -eq 'Write-Error') -or
+                ($node -is [InvokeMemberExpressionAst] -and
+                $node.Member.Extent.Text -eq 'WriteError' -and
+                $node.Expression.Extent.Text -eq '$PSCmdlet')
+            },
+            $false)
+        foreach ($report in $reports) {
+            $line = $report.Extent.StartLineNumber
+            $hasStatementAfter = $false
+            $current = $report
+            while ($null -ne $current -and $current -ne $catchClause) {
+                $block = $current.Parent
+                if ($block -is [StatementBlockAst]) {
+                    $position = $block.Statements.IndexOf($current)
+                    for ($index = $position + 1; $index -lt $block.Statements.Count; $index++) {
+                        $next = $block.Statements[$index]
+                        $leavesTheBlock = ($next -is [ContinueStatementAst] -or
+                            $next -is [BreakStatementAst] -or $next -is [ReturnStatementAst])
+                        if (-not $leavesTheBlock) {
+                            $hasStatementAfter = $true
+                        }
+                    }
+                }
+                $current = $block
+            }
+            if ($hasStatementAfter -and $reportedLines.Add($line)) {
+                $advice = 'It does not run when the caller asked to stop. Report last.'
+                $message = "A statement follows the report of an error in a catch block. $advice"
+                $issues.Add(@('ERR-17', 'Error', $line, $message, 'Standards'))
+            }
         }
     }
 
