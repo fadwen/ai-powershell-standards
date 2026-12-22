@@ -15,7 +15,7 @@ comment-based help instead; see `.github/instructions/powershell-help.instructio
 
 ## Rules
 
-- **PLT-01** Use Microsoft.PowerShell.PlatyPS 1.0.3 or later. The retired `platyPS` module and its
+- **PLT-01** Use Microsoft.PowerShell.PlatyPS 1.0.4 or later. The retired `platyPS` module and its
   commands (`New-MarkdownHelp`, `Update-MarkdownHelp`, `New-ExternalHelp`, `Get-HelpPreview`) MUST NOT
   be used.
 - **PLT-02** The Markdown under `docs/<ModuleName>/` is the source of help for exported commands. The
@@ -195,7 +195,7 @@ Gets the thing named alpha.
 ````
 
 This is the form that Microsoft documents for the Markdown, and it is what renders as code where the
-Markdown is published. Microsoft.PowerShell.PlatyPS 1.0.3 does not convert the block when it compiles
+Markdown is published. Microsoft.PowerShell.PlatyPS 1.0.4 does not convert the block when it compiles
 the help: `Get-Help` shows the example with its fence lines as plain text. Keep the fences anyway.
 Without them the command is compiled as a paragraph, followed by a stray control character.
 
@@ -311,7 +311,7 @@ instead of falling back to anything correct. CI therefore fails when the committ
 longer matches the module.
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Microsoft.PowerShell.PlatyPS'; ModuleVersion = '1.0.3' }
+#Requires -Modules @{ ModuleName = 'Microsoft.PowerShell.PlatyPS'; ModuleVersion = '1.0.4' }
 
 Import-Module -Name ./ModuleName.psd1 -Force
 
