@@ -408,9 +408,11 @@ foreach ($file in $files) {
         # A report ends the function when the caller asked to stop, so a statement that follows it
         # in the catch does not run for that caller. The walk goes from the report outward, block by
         # block, up to the catch itself, and looks at the statement that control reaches next. A
-        # report in a script block that is the argument of a command, as in ForEach-Object, is
-        # followed too. One in any other script block is left out, because that block can be run
-        # somewhere else. Write-Error with its own -ErrorAction that does not stop is no such
+        # report in a script block that runs where it stands is followed too: the block of
+        # ForEach-Object without -Parallel, the block of Where-Object, and a block that is called
+        # with & or with a dot. One in any other script block is left out, because that block can
+        # run somewhere else: assigned to a variable, or given to Start-Job, Invoke-Command, or an
+        # event. Write-Error with its own -ErrorAction that does not stop is no such
         # report: the caller's preference does not reach it. A report in a catch inside this one is
         # found again by the turn of that catch, and each line is reported once.
         $reports = $catchClause.Body.FindAll(
@@ -429,9 +431,21 @@ foreach ($file in $files) {
             $current = $report
             while ($null -ne $current -and $current -ne $catchClause) {
                 $block = $current.Parent
-                if ($current -is [ScriptBlockAst] -and
-                    ($block -isnot [ScriptBlockExpressionAst] -or $block.Parent -isnot [CommandAst])) {
-                    break
+                if ($current -is [ScriptBlockAst]) {
+                    $runsHere = $false
+                    $owner = if ($block -is [ScriptBlockExpressionAst]) { $block.Parent } else { $null }
+                    if ($owner -is [CommandAst]) {
+                        $ownerName = $owner.GetCommandName()
+                        $isParallel = @($owner.CommandElements | Where-Object {
+                                $_ -is [CommandParameterAst] -and $_.ParameterName -match '^Pa'
+                            }).Count -gt 0
+                        $runsHere = ($owner.CommandElements[0] -eq $block -or
+                            $ownerName -in 'Where-Object', '?', 'where' -or
+                            ($ownerName -in 'ForEach-Object', '%', 'foreach' -and -not $isParallel))
+                    }
+                    if (-not $runsHere) {
+                        break
+                    }
                 }
 
                 $next = $null
@@ -448,11 +462,11 @@ foreach ($file in $files) {
 
                 # A statement that leaves is not one that follows the report. What follows is what
                 # stands after the construct that it leaves, when that construct is inside the catch.
+                # In a switch, continue goes to the next value, and after the last one control
+                # falls out below the switch, as it does for break.
                 $leftKinds = if ($next -is [ReturnStatementAst]) {
                     , [ScriptBlockAst]
-                } elseif ($next -is [ContinueStatementAst]) {
-                    , [LoopStatementAst]
-                } elseif ($next -is [BreakStatementAst]) {
+                } elseif ($next -is [ContinueStatementAst] -or $next -is [BreakStatementAst]) {
                     [LoopStatementAst], [SwitchStatementAst]
                 } else {
                     $null

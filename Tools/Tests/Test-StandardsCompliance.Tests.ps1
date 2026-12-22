@@ -293,6 +293,34 @@ function Get-Thing {
         }
         @{
             RuleId = 'ERR-17'
+            Reason = 'a statement follows a switch that the statement after the report continues'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'function Get-Thing {'
+                $helpBlock
+                '    [CmdletBinding()]'
+                '    param()'
+                ''
+                '    foreach ($item in 1..3) {'
+                '        try {'
+                '            $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '        } catch {'
+                '            $failure = $_'
+                '            switch ($item) {'
+                '                1 {'
+                '                    $PSCmdlet.WriteError($failure)'
+                '                    continue'
+                '                }'
+                "                default { Write-Verbose 'Other.' }"
+                '            }'
+                "            Write-Verbose 'Cleaning up.'"
+                '        }'
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
             Reason = 'a statement follows a ForEach-Object block that holds the report'
             FileName = 'Fixture.ps1'
             Code = @(
@@ -409,6 +437,52 @@ function Get-Thing {
                 '} catch {'
                 '    Write-Error -ErrorRecord $_ -ErrorAction Continue'
                 "    Write-Verbose 'Cleaning up.'"
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'Write-Error is in the script block of a job, which runs in another process'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'function Get-Thing {'
+                $helpBlock
+                '    [CmdletBinding()]'
+                '    param()'
+                ''
+                '    foreach ($item in 1..3) {'
+                '        try {'
+                '            $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '        } catch {'
+                "            `$job = Start-Job -ScriptBlock { Write-Error 'in the job' }"
+                '            Write-Verbose "Started job $($job.Id)."'
+                '            $PSCmdlet.WriteError($_)'
+                '            continue'
+                '        }'
+                '    }'
+                '}'
+            ) -join "`n"
+        }
+        @{
+            RuleId = 'ERR-17'
+            Reason = 'the report is in a ForEach-Object -Parallel block, which runs in another runspace'
+            FileName = 'Fixture.ps1'
+            Code = @(
+                'function Get-Thing {'
+                $helpBlock
+                '    [CmdletBinding()]'
+                '    param()'
+                ''
+                '    foreach ($item in 1..3) {'
+                '        try {'
+                '            $null = Get-Item -LiteralPath $PSHOME -ErrorAction Stop'
+                '        } catch {'
+                "            1..2 | ForEach-Object -Parallel { Write-Error 'in the runspace' }"
+                "            Write-Verbose 'Cleaning up.'"
+                '            $PSCmdlet.WriteError($_)'
+                '            continue'
+                '        }'
+                '    }'
                 '}'
             ) -join "`n"
         }
