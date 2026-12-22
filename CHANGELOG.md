@@ -20,7 +20,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   change for a project that installed the scan with `-IncludeCredentialScan betterleaks`: an update
   of the standards replaces its scan script, and the scan then fails with
   `has another major version` until the project changes three files of its own, in one pull
-  request. The error names them, and it comes before the script reads the ignore file. Its workflow names the new version and the SHA-256 of the archive for its runner. Its
+  request. The error names them, and it comes before the script reads the ignore file. Its
+  workflow names the new version and the SHA-256 of the archive for its runner. Its
   `.betterleaks.toml` is replaced, because betterleaks 2 ends with an error for `[[allowlists]]`:
   an exception is now a condition of a `filter` expression, as in the new
   `Templates/CredentialScan/betterleaks.toml`. And its `.betterleaksignore` is written again: a
