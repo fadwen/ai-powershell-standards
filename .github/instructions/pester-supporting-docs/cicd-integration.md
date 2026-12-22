@@ -30,8 +30,11 @@ Three facts about Pester 6.3.0 shape the gate:
    and sets `FailedBlocksCount`. A file that fails discovery sets only `FailedContainersCount`. The
    property that covers every case is `Result`. The table is in
    [Test Execution Guide](./test-execution.md#what-a-failure-looks-like).
-2. A run whose files contain no tests has the result `Passed`, and a run that finds no test file
-   returns nothing. The gate therefore tests for `$null` and for `TotalCount`.
+2. A run whose files contain no tests has the result `Passed`, and so has a run whose filter
+   selects no test or whose selected tests are all skipped. A run that finds no test file returns
+   nothing. The gate therefore tests for `$null` and for a run in which no test ended as passed or
+   failed. `TotalCount` does not show that: it also counts the tests that were not run. The
+   measurements are in [Test Execution Guide](./test-execution.md#what-a-failure-looks-like).
 3. `CodeCoverage.CoveragePercentTarget` does not fail a run. The script compares the percentage.
 
 ## Job Design
@@ -168,7 +171,7 @@ $configuration.TestResult.OutputPath = Join-Path -Path $OutputPath -ChildPath 't
 
 $result = Invoke-Pester -Configuration $configuration
 
-if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
+if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {
     throw 'Pester ran no tests.'
 }
 
@@ -1054,7 +1057,7 @@ A pipeline script fails by throwing, with `$ErrorActionPreference = 'Stop'` set 
 
 ```powershell
 # Compliant
-if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
+if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {
     throw 'Pester ran no tests.'
 }
 

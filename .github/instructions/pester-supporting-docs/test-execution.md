@@ -46,7 +46,9 @@ script that CI calls: the [runner script](#the-test-runner-script) below, or the
 
 ### Console Output
 
-A run prints one banner, one line for each test file, and one summary:
+A run in which every test passes prints one banner, one line for each test file, and one summary.
+A file with a failed test has no line of its own: each failed test is printed with its message
+([Output](./pester-configuration.md#output)).
 
 ```text
 Running tests from 4 files.
@@ -297,7 +299,7 @@ try {
     Pop-Location
 }
 
-if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
+if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {
     throw 'Pester ran no tests.'
 }
 
@@ -860,14 +862,24 @@ When no test file is found at all, `Invoke-Pester` writes an error, returns no r
 sets `$LASTEXITCODE` to `-1`.
 
 This is why the gate tests for a missing result, for a run in which no test ran, and for `Result`,
-and never for `FailedCount` alone (TST-42). `TotalCount` alone does not show that a test ran.
-Measured on Pester 6.3.0 with PowerShell 7.6.11 and Windows PowerShell 5.1: with `Filter.Tag` set
-to a tag that no test has, three tests gave a `Result` of `Passed`, a `TotalCount` of 3, a
-`NotRunCount` of 3, and a `PassedCount` of 0. The gate therefore compares the two counts, which
-are both 0 when nothing was discovered:
+and never for `FailedCount` alone (TST-42). `TotalCount` does not show that a test ran: it also
+counts the tests that a filter left out and the tests that were skipped. Measured on Pester 6.3.0
+with PowerShell 7.6.11 and Windows PowerShell 5.1:
+
+| Run | `Result` | `TotalCount` | `NotRunCount` | `SkippedCount` | `PassedCount` |
+| --- | --- | --- | --- | --- | --- |
+| Three tests, `Filter.Tag` set to a tag that none has | `Passed` | 3 | 3 | 0 | 0 |
+| Two tests, `Filter.Tag` set to the tag of one, which has `-Skip` | `Passed` | 2 | 1 | 1 | 0 |
+| One test, which calls `Set-ItResult -Skipped` | `Passed` | 1 | 0 | 1 | 0 |
+
+A job in which every selected test skips itself, as integration tests do when their service cannot
+be reached, is therefore a run in which no test ran. A project that means such a job to pass
+compares `TotalCount` with `NotRunCount`, which fails only when no test was selected. The gate
+counts the tests that ended as passed or failed, and fails when there is none, which is also the
+case when nothing was discovered:
 
 ```powershell
-if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
+if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {
     throw 'Pester ran no tests.'
 }
 

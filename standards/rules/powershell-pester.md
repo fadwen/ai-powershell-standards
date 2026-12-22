@@ -282,8 +282,8 @@ $configuration.CodeCoverage.CoveragePercentTarget = 80
 
 $result = Invoke-Pester -Configuration $configuration
 
-# TotalCount also counts the tests that a filter left out, which NotRunCount counts as well.
-if ($null -eq $result -or $result.TotalCount -eq $result.NotRunCount) {
+# TotalCount also counts the tests that a filter left out and the tests that were skipped.
+if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {
     throw 'Pester ran no tests.'
 }
 
