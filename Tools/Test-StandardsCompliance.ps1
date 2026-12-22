@@ -12,7 +12,8 @@ rule it breaks, such as ERR-11, so that it can be looked up in the rule files.
 
 The additional checks cover: functions without [CmdletBinding()] or without help (FUN-01, DOC-01),
 version stamps in help (DOC-07), [OutputType([PSCustomObject])] (FUN-10), throw and
-Write-Error -ErrorAction Stop in advanced functions (ERR-11), $Error[0] in catch (ERR-21),
+Write-Error -ErrorAction Stop in advanced functions (ERR-11), a statement after the report in a
+catch (ERR-17), $Error[0] in catch (ERR-21),
 $ErrorActionPreference set in a root module (ERR-02), arrays grown with += in a loop (STY-40),
 ArrayList (STY-41), non-ASCII characters outside strings (STY-06), #requires for a version past its
 end of support (VER-05), commands that exist only in Windows PowerShell (VER-06), retired platyPS
@@ -143,7 +144,7 @@ $stringTokenKinds = @('StringLiteral', 'StringExpandable', 'HereStringLiteral', 
 # exception comment for one of them is itself a finding when it excuses nothing. A comment for
 # any other rule cannot be checked here and is left to a reader.
 $rulesThisScriptChecks = @(
-    'DOC-01', 'DOC-07', 'ERR-02', 'ERR-11', 'ERR-21', 'FUN-01', 'FUN-10', 'MOD-03', 'PLT-01'
+    'DOC-01', 'DOC-07', 'ERR-02', 'ERR-11', 'ERR-17', 'ERR-21', 'FUN-01', 'FUN-10', 'MOD-03', 'PLT-01'
     'SEC-01', 'SEC-09', 'STY-06', 'STY-07', 'STY-23', 'STY-40', 'STY-41', 'VER-05', 'VER-06'
 )
 $exceptionPattern = '(?i)^#\s*exception\s+to\s+(?<id>[a-z]{3}-\d{2})\s*:(?<reason>.*)$'
@@ -272,6 +273,26 @@ foreach ($file in $files) {
         $null -ne $current -and $advancedFunctionBodies.Contains($current)
     }
 
+    # The value that a command is given for its own -ErrorAction or -EA, or $null without one.
+    $getOwnErrorAction = {
+        param($Command)
+        $elements = $Command.CommandElements
+        for ($index = 0; $index -lt $elements.Count; $index++) {
+            $element = $elements[$index]
+            if ($element -isnot [CommandParameterAst] -or $element.ParameterName -notmatch '^(ErrorAction|EA)$') {
+                continue
+            }
+            $valueAst = $element.Argument
+            if ($null -eq $valueAst -and $index + 1 -lt $elements.Count) {
+                $valueAst = $elements[$index + 1]
+            }
+            if ($null -ne $valueAst) {
+                return $valueAst.Extent.Text.Trim('''"')
+            }
+        }
+        return $null
+    }
+
     foreach ($throwStatement in $ast.FindAll({ param($node) $node -is [ThrowStatementAst] }, $true)) {
         if (& $isInAdvancedFunction -Node $throwStatement) {
             $message = "throw is used in an advanced function. $terminatingAdvice"
@@ -354,20 +375,9 @@ foreach ($file in $files) {
             continue
         }
 
-        $elements = $command.CommandElements
-        for ($index = 0; $index -lt $elements.Count; $index++) {
-            $element = $elements[$index]
-            if ($element -isnot [CommandParameterAst] -or $element.ParameterName -notmatch '^(ErrorAction|EA)$') {
-                continue
-            }
-            $valueAst = $element.Argument
-            if ($null -eq $valueAst -and $index + 1 -lt $elements.Count) {
-                $valueAst = $elements[$index + 1]
-            }
-            if ($null -ne $valueAst -and $valueAst.Extent.Text.Trim('''"') -eq 'Stop') {
-                $message = "Write-Error -ErrorAction Stop is used in an advanced function. $terminatingAdvice"
-                $issues.Add(@('ERR-11', 'Error', $line, $message, 'Standards'))
-            }
+        if ((& $getOwnErrorAction -Command $command) -eq 'Stop') {
+            $message = "Write-Error -ErrorAction Stop is used in an advanced function. $terminatingAdvice"
+            $issues.Add(@('ERR-11', 'Error', $line, $message, 'Standards'))
         }
     }
 
@@ -380,6 +390,7 @@ foreach ($file in $files) {
         }
     }
 
+    $reportedLines = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($catchClause in $ast.FindAll({ param($node) $node -is [CatchClauseAst] }, $true)) {
         $errorIndexes = $catchClause.FindAll(
             {
@@ -392,6 +403,90 @@ foreach ($file in $files) {
         foreach ($errorIndex in $errorIndexes) {
             $message = '$Error is indexed inside a catch block. Read the error from $_.'
             $issues.Add(@('ERR-21', 'Error', $errorIndex.Extent.StartLineNumber, $message, 'Standards'))
+        }
+
+        # A report ends the function when the caller asked to stop, so a statement that follows it
+        # in the catch does not run for that caller. The walk goes from the report outward, block by
+        # block, up to the catch itself, and looks at the statement that control reaches next. A
+        # report in a script block that runs where it stands is followed too: the block of
+        # ForEach-Object without -Parallel, the block of Where-Object, and a block that is called
+        # with & or with a dot. One in any other script block is left out, because that block can
+        # run somewhere else: assigned to a variable, or given to Start-Job, Invoke-Command, or an
+        # event. Write-Error with its own -ErrorAction that does not stop is no such
+        # report: the caller's preference does not reach it. A report in a catch inside this one is
+        # found again by the turn of that catch, and each line is reported once.
+        $reports = $catchClause.Body.FindAll(
+            {
+                param($node)
+                ($node -is [CommandAst] -and $node.GetCommandName() -eq 'Write-Error' -and
+                (& $getOwnErrorAction -Command $node) -notin 'Continue', 'SilentlyContinue', 'Ignore') -or
+                ($node -is [InvokeMemberExpressionAst] -and
+                $node.Member.Extent.Text -eq 'WriteError' -and
+                $node.Expression.Extent.Text -eq '$PSCmdlet')
+            },
+            $true)
+        foreach ($report in $reports) {
+            $line = $report.Extent.StartLineNumber
+            $hasStatementAfter = $false
+            $current = $report
+            while ($null -ne $current -and $current -ne $catchClause) {
+                $block = $current.Parent
+                if ($current -is [ScriptBlockAst]) {
+                    $runsHere = $false
+                    $owner = if ($block -is [ScriptBlockExpressionAst]) { $block.Parent } else { $null }
+                    if ($owner -is [CommandAst]) {
+                        $ownerName = $owner.GetCommandName()
+                        $isParallel = @($owner.CommandElements | Where-Object {
+                                $_ -is [CommandParameterAst] -and $_.ParameterName -match '^Pa'
+                            }).Count -gt 0
+                        $runsHere = ($owner.CommandElements[0] -eq $block -or
+                            $ownerName -in 'Where-Object', '?', 'where' -or
+                            ($ownerName -in 'ForEach-Object', '%', 'foreach' -and -not $isParallel))
+                    }
+                    if (-not $runsHere) {
+                        break
+                    }
+                }
+
+                $next = $null
+                if ($block -is [StatementBlockAst] -or $block -is [NamedBlockAst]) {
+                    $position = $block.Statements.IndexOf($current)
+                    if ($position + 1 -lt $block.Statements.Count) {
+                        $next = $block.Statements[$position + 1]
+                    }
+                }
+                if ($null -eq $next) {
+                    $current = $block
+                    continue
+                }
+
+                # A statement that leaves is not one that follows the report. What follows is what
+                # stands after the construct that it leaves, when that construct is inside the catch.
+                # In a switch, continue goes to the next value, and after the last one control
+                # falls out below the switch, as it does for break.
+                $leftKinds = if ($next -is [ReturnStatementAst]) {
+                    , [ScriptBlockAst]
+                } elseif ($next -is [ContinueStatementAst] -or $next -is [BreakStatementAst]) {
+                    [LoopStatementAst], [SwitchStatementAst]
+                } else {
+                    $null
+                }
+                if ($null -eq $leftKinds) {
+                    $hasStatementAfter = $true
+                    break
+                }
+
+                $landing = $block
+                while ($landing -ne $catchClause -and -not ($leftKinds | Where-Object { $landing -is $_ })) {
+                    $landing = $landing.Parent
+                }
+                $current = $landing
+            }
+            if ($hasStatementAfter -and $reportedLines.Add($line)) {
+                $advice = 'It does not run when the caller asked to stop. Report last.'
+                $message = "A statement follows the report of an error in a catch block. $advice"
+                $issues.Add(@('ERR-17', 'Error', $line, $message, 'Standards'))
+            }
         }
     }
 
