@@ -169,41 +169,29 @@ function would report it as its own failure and carry on, and the caller would n
 
 A report is non-terminating only for a caller who did not ask to stop. Measured on PowerShell
 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1, with a module function that fails for the
-second of three items and is called by a script started with `-File`. `$PSCmdlet.WriteError()` and
+second of three items, called from a script started with `-File`. `$PSCmdlet.WriteError()` and
 `Write-Error` gave the same results:
 
 | The calling script | What the report does |
 | --- | --- |
-| Sets no preference, or passes `-ErrorAction Continue` | The function goes on: the rest of the `catch`, the third item, and the output after the loop all run |
-| Sets `$ErrorActionPreference = 'Stop'`, or passes `-ErrorAction Stop` | The function ends at the report. Nothing after it runs, and the caller's `catch` receives the error |
+| Sets no preference, or passes `-ErrorAction Continue` | The function goes on |
+| Sets `$ErrorActionPreference = 'Stop'`, or passes `-ErrorAction Stop` | The function ends there, and the caller's `catch` receives the error |
 
-`Stop` is the usual caller: GitHub Actions sets it for a `pwsh` step, and so does a script that
-follows ERR-01. Whatever a `catch` does after the report is therefore lost for that caller: the
-entry in an error list, a counter, and the removal of what the item half-created.
+GitHub Actions sets `Stop` for a `pwsh` step, and so does a script that follows ERR-01. For such
+a caller, what a `catch` does after the report is lost:
 
 ```powershell
-process {
-    foreach ($item in $Name) {
-        try {
-            $account = New-Account -Name $item -ErrorAction Stop
-        } catch {
-            $failedNames.Add($item)
-            Remove-PartialAccount -Name $item
-            $PSCmdlet.WriteError($_)
-            continue
-        }
-
-        $account
-    }
+} catch {
+    $failedNames.Add($item)
+    Remove-PartialAccount -Name $item
+    $PSCmdlet.WriteError($_)
+    continue
 }
 ```
 
-The same holds for a function that keeps its errors and reports them at its end. In the same
-runs, a function that wrote the errors and then its result gave the stopping caller no result. One
-that wrote the result first gave it to a pipeline, as in `Invoke-Step | ForEach-Object { ... }`,
-before the report ended the function. A variable assigned from the call was still empty, because
-the assignment is not made when the call ends with an error. A result that the caller must have
-in that case is written as each part is ready (FUN-11), not kept to the end.
+A function that wrote its collected errors and then its result gave the stopping caller no
+result. One that wrote the result first gave it to a pipeline, but not to a variable assigned
+from the call. A result that the caller must have is written as each part is ready (FUN-11).
 
 ### Custom exception classes (ERR-16)
 

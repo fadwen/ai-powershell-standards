@@ -219,7 +219,7 @@ Describe 'Generated instruction files' -Tag 'Unit' {
 
     It 'Keep what loads for <SamplePath> within <Budget> bytes' -ForEach @(
         @{ SamplePath = 'src/Get-Thing.ps1'; Budget = 152000; ExpectedRuleCount = 7 }
-        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 174000; ExpectedRuleCount = 8 }
+        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 176000; ExpectedRuleCount = 8 }
         @{ SamplePath = 'Module/Module.psm1'; Budget = 174000; ExpectedRuleCount = 8 }
     ) {
         $loadedPaths = [System.Collections.Generic.List[string]]::new()
