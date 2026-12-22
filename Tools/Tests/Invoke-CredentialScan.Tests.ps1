@@ -447,8 +447,8 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
         It 'Runs <Scanner> when IgnorePath names <Case>' -ForEach @(
             @{ Scanner = 'gitleaks'; Case = 'the file in the root itself'; RootFile = $true; InRoot = $true }
-            @{ Scanner = 'gitleaks'; Case = 'another file, with none in the root'; RootFile = $false; InRoot = $false }
-            @{ Scanner = 'betterleaks'; Case = 'another file, with one in the root'; RootFile = $true; InRoot = $false }
+            @{ Scanner = 'gitleaks'; Case = 'a file, with none in the root'; RootFile = $false; InRoot = $false }
+            @{ Scanner = 'betterleaks'; Case = 'a file, with one in the root'; RootFile = $true; InRoot = $false }
         ) {
             # betterleaks never loads an ignore file by itself, so its root file is not applied.
             $repository = & $newRepository
