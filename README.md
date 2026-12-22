@@ -15,9 +15,9 @@ files that GitHub Copilot, Claude Code, and Codex each read, so that all three w
 PowerShell the same way.
 
 The rules target PowerShell 7.6 (LTS), with Windows PowerShell 5.1 as a compatibility target that a
-project opts into, Pester 6.2, and Microsoft.PowerShell.PlatyPS 1.x. Statements in the rules about
+project opts into, Pester 6.3, and Microsoft.PowerShell.PlatyPS 1.x. Statements in the rules about
 how PowerShell and Pester behave were tested on PowerShell 7.6.9, Windows PowerShell 5.1, and
-Pester 6.2.0 on 2026-11-15. The
+Pester 6.2.0 on 2026-11-15, and those about Pester again on Pester 6.3.0 on 2026-12-20. The
 [version rules](.github/instructions/powershell-version.instructions.md) hold the support lifecycle,
 the features that differ between versions, and the changes in behaviour.
 
@@ -46,7 +46,7 @@ from STY-01 to STY-08 for layout and from STY-10 to STY-16 for naming, so there 
 ## Requirements
 
 - To install into a project: PowerShell 7.6, or Windows PowerShell 5.1.
-- To work on this repository: PowerShell 7.6, PSScriptAnalyzer 1.25.0, and Pester 6.2.0.
+- To work on this repository: PowerShell 7.6, PSScriptAnalyzer 1.25.0, and Pester 6.3.0.
 
 ## Quick start
 
@@ -386,7 +386,7 @@ The rules, as the agents read them:
 | Comment-based help and comments | [powershell-help](.github/instructions/powershell-help.instructions.md) |
 | Versions, lifecycle, differences on 5.1 | [powershell-version](.github/instructions/powershell-version.instructions.md) |
 | Modules and releases to the PowerShell Gallery | [powershell-modules](.github/instructions/powershell-modules.instructions.md) |
-| Pester 6.2 tests | [powershell-pester](.github/instructions/powershell-pester.instructions.md), with [thirteen guides](.github/instructions/pester-supporting-docs/) |
+| Pester 6 tests | [powershell-pester](.github/instructions/powershell-pester.instructions.md), with [thirteen guides](.github/instructions/pester-supporting-docs/) |
 | Help built with PlatyPS | [powershell-platyps](.github/instructions/powershell-platyps.instructions.md) |
 | CI workflows and build scripts | [powershell-cicd](.github/instructions/powershell-cicd.instructions.md) |
 | README files | [powershell-readme](.github/instructions/powershell-readme.instructions.md) |

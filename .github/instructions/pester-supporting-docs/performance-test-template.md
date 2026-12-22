@@ -4,7 +4,7 @@ Use this template for performance benchmarking and regression detection. TST-43 
 performance tests for a function that processes more than 100 items; they validate timing and
 memory use. The limits come from a baseline file and from the requirement; the figures below are
 placeholders. The rules are in the [Pester rules](../powershell-pester.instructions.md). The file
-below passes on Pester 6.2.0 under PowerShell 7.6 and Windows PowerShell 5.1.
+below passes on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -34,7 +34,7 @@ A `.psd1` file holds literals only, so a duration is written as a number of mill
 ## The Test File
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 #pester:no-parallel
 #pester:no-shuffle

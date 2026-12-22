@@ -2,7 +2,7 @@
 
 A unit test file for functions of a module, with the module's dependencies mocked. The rules it
 follows are in the [Pester rules](../powershell-pester.instructions.md), which also contain a
-complete test file for a standalone function. The file below passes on Pester 6.2.0 under
+complete test file for a standalone function. The file below passes on Pester 6.3.0 under
 PowerShell 7.6 and Windows PowerShell 5.1.
 
 ## The Code Under Test
@@ -21,7 +21,7 @@ under the module root.
 ## The Test File
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeAll {
     $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
@@ -206,8 +206,9 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
 - **Validation failures.** Each case carries the message pattern that it expects. The error ID
   pattern `ParameterArgumentValidationError*` identifies a rejected argument without depending on
   message text, and `Should-NotInvoke` shows that the service was not reached.
-- **Order.** The pipeline test asserts the count and then each index, because `Should-BeCollection`
-  does not compare order (TST-14).
+- **Order.** The pipeline test asserts the count and then each index, which gives the order of
+  objects by one property. `Should-BeCollection` with the expected items compares order as well,
+  from Pester 6.3.0 (TST-14).
 - **Both pipeline paths.** Test a parameter that accepts pipeline input with a piped call and with a
   call by parameter (TST-44). A function that reduces its input to one result runs different code
   on each path, and only the piped test proves that it collects first (FUN-25).
@@ -269,9 +270,9 @@ It 'Converts <Text>' -ForEach @(@{ Text = 'alpha' }) {
 }
 ```
 
-A `-ForEach` value that is empty or `$null` stops discovery of the file with
-`Value can not be null or empty array`. That is usually a real defect: the code that builds the
-cases returned nothing. Where an empty list is legitimate, say so on the block:
+A `-ForEach` value that is empty or `$null` stops discovery of the file with `was given an empty
+array for -ForEach` or `was given $null for -ForEach`. That is usually a real defect: the code that
+builds the cases returned nothing. Where an empty list is legitimate, say so on the block:
 
 ```powershell
 It 'Reaches <Endpoint>' -ForEach $configuredEndpoints -AllowNullOrEmptyForEach {
@@ -289,4 +290,4 @@ and quotes.
 | `'Returns <Expected> for <Text>'` | The values of the keys `Expected` and `Text` |
 | `'Totals <($First + $Second)>'` | The value of the expression |
 | ``'Handles a literal `<placeholder>'`` | `Handles a literal <placeholder>` |
-| `'Uses <Missing>'`, with no such key | `Uses $null` |
+| `'Uses <Missing>'`, with no such key | `Uses <Missing>` |

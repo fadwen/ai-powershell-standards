@@ -3,7 +3,7 @@
 This guide lists the options of the Pester configuration object and explains the ones that are
 easy to get wrong. It supports the testing rules in
 [powershell-pester.instructions.md](../powershell-pester.instructions.md). The option names,
-defaults, and behaviour were read from the configuration object of Pester 6.2.0 and checked by
+defaults, and behaviour were read from the configuration object of Pester 6.3.0 and checked by
 running it. `Get-Help about_PesterConfiguration` shows the same list on the installed version.
 
 Do not use emoji in generated code, in documentation, or in test output. Use plain text and ASCII
@@ -161,7 +161,7 @@ scripts are the same in either.
 `Run.Throw` and `Run.Exit` are left out as well; the reason is under the [Run](#run) options.
 
 The paths in the file are relative to the current location when the run starts, which a build
-script does not control. Measured on 6.2.0 with `Run.Path = './Tests/Unit'`: a run started in the
+script does not control. Measured on 6.3.0 with `Run.Path = './Tests/Unit'`: a run started in the
 repository root found the tests, and a run started in another folder failed with
 `No test files were found`. The script that loads the file therefore finds the repository root from
 `$PSScriptRoot` and runs Pester from there:
@@ -402,7 +402,7 @@ differ for one kind of run.
 
 ### Checking What Was Loaded
 
-Pester 6.2.0 checks a hashtable in three ways, at three different times.
+Pester 6.3.0 checks a hashtable in three ways, at two different times.
 
 A value of the wrong type throws when the configuration is created. This happens most often with a
 Boolean written as a string in a `.psd1` or JSON file:
@@ -414,23 +414,20 @@ New-PesterConfiguration -Hashtable @{ Run = @{ Parallel = 'yes' } }
 
 An `int` is accepted for a decimal option, and a key whose value is `$null` is treated as not set.
 
-A key that matches no option does not throw. `Invoke-Pester` writes one warning for all of them:
+A key that matches no option throws at the same time, in `New-PesterConfiguration -Hashtable`, in a
+cast to `[PesterConfiguration]`, and in `Invoke-Pester -Configuration` with a hashtable. One error
+lists every problem of the hashtable, a value of the wrong type among them:
 
 ```text
-WARNING: Ignoring configuration keys 'Nonsense', 'Run.Paralel', there are no such options. Check
-the spelling, 'Get-Help about_PesterConfiguration' lists all the options.
+The configuration has 2 problems:
+  - Nonsense: no such section.
+  - Run.Paralel: no such option, did you mean 'Run.Parallel'?
+'Get-Help about_PesterConfiguration' lists all the options.
 ```
 
-A warning does not fail a build. Read the same list from the object and throw:
-
-```powershell
-$configuration = New-PesterConfiguration -Hashtable $settings
-
-$unknownKeys = @($configuration.GetUnknownKeys())
-if ($unknownKeys.Count -gt 0) {
-    throw "Configuration keys that match no option: $($unknownKeys -join ', ')"
-}
-```
+A settings file with a misspelled key therefore stops the script that loads it, and no separate
+check for unknown keys is needed. The configuration object has no `GetUnknownKeys()` method any
+more; a call to it is an error.
 
 A value that has the right type but is not one of the allowed words is reported when the run
 starts. `Invoke-Pester` writes an error such as
@@ -438,13 +435,15 @@ starts. `Invoke-Pester` writes an error such as
 and returns no result. Test the result for `$null`, as the CI gate does.
 
 Before 6.2 a misspelled key and a value of the wrong type were both ignored without a message.
+Pester 6.2.0 created the configuration with a misspelled key, and `Invoke-Pester` wrote a warning
+that named it.
 
 ### Validating a Configuration Before the Run
 
 Check a loaded configuration before the run starts: that the Pester version is the pinned one, that
-the test paths exist, that the folder for the reports exists, that the coverage target is a
-percentage, and that no key was misspelled. The function reports what it finds and changes
-nothing; the script that calls it throws.
+the test paths exist, that the folder for the reports exists, and that the coverage target is a
+percentage. A misspelled key has already stopped the creation of the configuration. The function
+reports what it finds and changes nothing; the script that calls it throws.
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -459,11 +458,10 @@ function Test-PesterConfiguration {
     $pesterVersion = (Get-Module -Name Pester).Version
     $outputFolder = Split-Path -Path $Configuration.TestResult.OutputPath.Value -Parent
     $target = $Configuration.CodeCoverage.CoveragePercentTarget.Value
-    $unknownKeys = @($Configuration.GetUnknownKeys())
 
     $issues = @(
-        if ($pesterVersion -ne [version]'6.2.0') {
-            "Pester 6.2.0 is required, and $pesterVersion is loaded."
+        if ($pesterVersion -ne [version]'6.3.0') {
+            "Pester 6.3.0 is required, and $pesterVersion is loaded."
         }
 
         foreach ($testPath in $Configuration.Run.Path.Value) {
@@ -478,11 +476,6 @@ function Test-PesterConfiguration {
 
         if ($target -gt 100 -or $target -lt 0) {
             "Invalid coverage target: $target"
-        }
-
-        # Invoke-Pester only warns about a key that matches no option.
-        if ($unknownKeys.Count -gt 0) {
-            "Configuration keys that match no option: $($unknownKeys -join ', ')"
         }
     )
 
@@ -531,7 +524,7 @@ script has changed to the repository root.
 `Run.Throw` and `Run.Exit` stop the script inside `Invoke-Pester` when the run fails, so the
 statements after it, such as a coverage check, do not run. The CI gate in the testing rules leaves
 both off, sets `Run.PassThru`, and inspects the result itself. Neither option reports a run that
-found no tests: measured on 6.2.0, a file without tests gives the result `Passed` with `Run.Throw`
+found no tests: measured on 6.3.0, a file without tests gives the result `Passed` with `Run.Throw`
 set.
 
 `Invoke-Pester` always sets `$LASTEXITCODE`: to the number of failed tests, blocks, and files, or to
@@ -615,8 +608,8 @@ on, such an assertion fails with `Pester Should -Be syntax is disabled`.
 
 ## Options and Values That Do Not Exist
 
-These names appear in older guidance. On Pester 6.2.0 a key from the first table is reported as an
-unknown key, and a value from the second table is rejected when the run starts.
+These names appear in older guidance. On Pester 6.3.0 a key from the first table is an error
+when the configuration is created, and a value from the second table is rejected when the run starts.
 
 | Not an option | Use instead |
 | --- | --- |
@@ -631,14 +624,14 @@ unknown key, and a value from the second table is rejected when the run starts.
 | `CodeCoverage.OutputFormat = 'CoverageGutters'` | `JaCoCo` |
 | `Output.Verbosity = 'Minimal'` | `Normal`. Pester accepts `Minimal` and changes it to `Normal`. |
 
-`Run.ExcludePath` is not a substitute for `CodeCoverage.ExcludePath`. Measured on 6.2.0, a source
+`Run.ExcludePath` is not a substitute for `CodeCoverage.ExcludePath`. Measured on 6.3.0, a source
 file or folder named in `Run.ExcludePath` by its full path, or matched by a wildcard, was still
 measured: the number of analyzed files and commands did not change.
 
 ## Reports Turn On by Themselves
 
 Setting any option of `CodeCoverage` or `TestResult` to a value other than its default turns that
-section on for the run, even when `Enabled` still reads `$false` on the object. Measured on 6.2.0:
+section on for the run, even when `Enabled` still reads `$false` on the object. Measured on 6.3.0:
 setting only `CodeCoverage.Path` wrote `coverage.xml`, and setting only `TestResult.OutputFormat`
 wrote `testResults.xml`.
 
@@ -652,15 +645,15 @@ themselves are described in
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 When the option is not set, `Invoke-Pester` finds the root when the run starts: it searches upwards
-from the current location (`$PWD`) for a folder that contains `.git`, and uses the current location
-when it finds none. It never derives the root from `Run.Path`. Measured on 6.2.0 with a setup file
-at the repository root:
+from the current location (`$PWD`) for a folder that contains `.git`, as a folder or as a file, and
+uses the current location when it finds none. It never derives the root from `Run.Path`. Measured on
+6.3.0 with a setup file at the repository root:
 
 | Current location when the run starts | Root that the run used | Setup file applied |
 | --- | --- | --- |
 | The repository root, or a folder inside it | The repository root | Yes |
 | An unrelated folder | That folder | No |
-| A folder inside a checkout that has no `.git` folder | That folder | No, unless the setup file is in that folder or below |
+| A folder inside a checkout that has no `.git` | That folder | No, unless the setup file is in that folder or below |
 
 Nothing is written when a setup file is not found. The tests then fail with
 `CommandNotFoundException` or read `$null`, which does not point at the cause.
@@ -693,7 +686,7 @@ that match `Run.TestExtension` are left out of the figures.
 ### The Target Is Not a Gate
 
 `CodeCoverage.CoveragePercentTarget` changes what Pester prints and writes to the report. Measured
-on 6.2.0, a run with 60 percent coverage and a target of 99 has the result `Passed`. The script
+on 6.3.0, a run with 60 percent coverage and a target of 99 has the result `Passed`. The script
 enforces the gate itself: it compares the figure with the configured target, which the result
 object repeats, and lists the uncovered commands for each file when the gate fails.
 
@@ -739,7 +732,7 @@ to the repository root, and every coverage report is now written that way, so th
 format works with the Coverage Gutters extension.
 
 Paths in the report are relative to `CodeCoverage.ReportRoot`, which defaults to `Run.RepoRoot`.
-Measured on 6.2.0 for the file `C/src/Code.ps1` in a repository: the JaCoCo package is `C/src` by
+Measured on 6.3.0 for the file `C/src/Code.ps1` in a repository: the JaCoCo package is `C/src` by
 default and `src` with `ReportRoot` set to the folder `C`. Set `ReportRoot` when the tool that reads
 the report expects paths relative to another folder.
 
@@ -759,7 +752,7 @@ messages. Use `Normal` in CI and `Detailed` in a local run.
 | `Plaintext` | No colour. The best choice when the log is captured. |
 
 `Auto` becomes `Plaintext` when the `NO_COLOR` environment variable is set, `Ansi` when the host
-supports virtual terminal sequences, and `ConsoleColor` otherwise. Measured on 6.2.0 with the output
+supports virtual terminal sequences, and `ConsoleColor` otherwise. Measured on 6.3.0 with the output
 of a `pwsh` process captured as text: `Auto` and `Ansi` wrote escape sequences into the text, and
 `ConsoleColor` and `Plaintext` wrote none. The CI file sets `Ansi`, for a build log that shows
 colour.
@@ -802,10 +795,12 @@ Export-JUnitReport -Result $result -Path (Join-Path -Path $outputPath -ChildPath
 
 A file that fails discovery is written to the report as a failure.
 
-A raw control character in a test name or in a failure message breaks the report. Measured on
-6.2.0, a message that contains the escape character (0x1B) makes the export fail with
-`hexadecimal value 0x1B, is an invalid character` in all three formats, and the report file is left
-incomplete. Remove ANSI colour sequences from text before a test throws it or uses it in a name.
+A raw control character in a test name or in a failure message breaks the report. Measured on 6.3.0,
+a test name that contains the escape character (0x1B) makes the export fail with `hexadecimal value
+0x1B, is an invalid character` in all three formats, and the report file is left incomplete. A
+failure message that contains it does the same to NUnitXml and JUnitXml; NUnit3 writes the character
+U+241B in its place. Remove ANSI colour sequences from text before a test throws it or uses it in a
+name.
 
 ## Experimental Options
 
@@ -828,7 +823,9 @@ Turn shuffling on in every run, on a developer's computer and in CI, with a new 
 and the seed named in the failure message. A developer then meets an order dependence while
 writing the test, not in the log of a CI job. The first shuffled run of one suite of 1,300 tests
 failed three tests under seed 1 that file order had always hidden: each wrote into a folder that an
-earlier test in the same file had created. Two other seeds passed. The same suite later moved to
+earlier test in the same file had created. Two other seeds passed. That was on Pester 6.2.0: from
+6.3.0 each file has its own generator, so a seed gives another order than it did before, and one
+file run alone with the seed repeats the order it had in the whole run. The same suite later moved to
 importing the module once for each run instead of in every file, which makes state visible across
 files; the shuffled run is what keeps that trade honest, because a test that passes only after a
 fresh import fails there with a seed to replay.
@@ -852,7 +849,7 @@ With the runner script the same replay is
 
 With `Mock.Global` on, a mock is still removed when the block that declared it ends, and it is tied
 to the run that created it, so it cannot leak into a nested run of Pester inside a test. Measured on
-6.2.0 with a global mock of `Get-Date`: a test in a nested `Invoke-Pester` call got the real
+6.3.0 with a global mock of `Get-Date`: a test in a nested `Invoke-Pester` call got the real
 command while the outer test still got the mock, and a `Describe` block after the one that declared
 the mock got the real command again.
 

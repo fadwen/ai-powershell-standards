@@ -3,7 +3,7 @@
 Use this template for integration tests that validate how components work together. TST-43 requires
 them for code that has external dependencies. In an integration test file the module runs against
 the real file system and a real service, with nothing mocked. The rules it follows are in the
-[Pester rules](../powershell-pester.instructions.md). The files below pass on Pester 6.2.0 under
+[Pester rules](../powershell-pester.instructions.md). The files below pass on Pester 6.3.0 under
 PowerShell 7.6 and Windows PowerShell 5.1: with the service running, with the service configured
 but not answering, and without it.
 
@@ -27,7 +27,7 @@ The address of a test instance of the service comes from the environment variabl
 ## The Test File
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 #pester:no-parallel
 
@@ -384,7 +384,7 @@ function Remove-Record {
 The test file for these functions:
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 #pester:no-parallel
 
@@ -590,8 +590,8 @@ order of a collection; add index assertions after a count when order is part of 
 
 `Export-Thing` writes with `[System.IO.File]::WriteAllText()` and passes a failure on with
 `$PSCmdlet.ThrowTerminatingError($_)`. `Should-Throw -ExceptionType` compares the outer exception,
-which is a `MethodInvocationException`. The test asserts that type and then reads the original
-exception from the error record that `Should-Throw` returns.
+which is a `MethodInvocationException` when a function raised the failure. The test asserts that
+type and then reads the original exception from the error record that `Should-Throw` returns.
 
 ### Workflows, Partial Failures, And Consistency
 

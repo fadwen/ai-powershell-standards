@@ -3,7 +3,7 @@
 This guide covers how to run tests, how to read the result, and the two experimental run modes,
 parallel and shuffled. It supports rules TST-40 to TST-42 in
 [powershell-pester.instructions.md](../powershell-pester.instructions.md). The behaviour described
-here was checked on Pester 6.2.0 under PowerShell 7.6 and Windows PowerShell 5.1.
+here was checked on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
 
 Do not use emoji in generated code, in documentation, or in test output. Use plain text and ASCII
 characters only.
@@ -15,8 +15,8 @@ between installed versions, and Windows PowerShell 5.1 ships with Pester 3.4.0. 
 the standard targets and import exactly that version before a run:
 
 ```powershell
-Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository
-Import-Module -Name Pester -RequiredVersion 6.2.0
+Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
+Import-Module -Name Pester -RequiredVersion 6.3.0
 ```
 
 ## Running Tests
@@ -192,7 +192,7 @@ $environmentCheck = Test-TestEnvironment -TestDataPath (Join-Path -Path $testRoo
 if (-not $environmentCheck.Valid) {
     throw "The test environment is not ready. $($environmentCheck.Issues -join ' ')"
 }
-Import-Module -Name Pester -RequiredVersion 6.2.0
+Import-Module -Name Pester -RequiredVersion 6.3.0
 
 $configuration = Get-PesterConfiguration -Environment $Environment -ConfigPath $PSScriptRoot
 $configuration.Run.RepoRoot = $repositoryRoot
@@ -570,8 +570,8 @@ function Test-TestEnvironment {
 
         if ($pesterVersions.Count -eq 0) {
             'Required module missing: Pester.'
-        } elseif ($pesterVersions -notcontains [version]'6.2.0') {
-            "Pester 6.2.0 is required (found $($pesterVersions -join ', '))."
+        } elseif ($pesterVersions -notcontains [version]'6.3.0') {
+            "Pester 6.3.0 is required (found $($pesterVersions -join ', '))."
         }
 
         if ($TestDataPath -and -not (Test-Path -LiteralPath $TestDataPath)) {
@@ -840,12 +840,12 @@ user and framework times separately. The result object also has `UserDuration` a
 `FrameworkDuration`.
 
 A tag on a `Describe` or `Context` block is not copied to the `Tag` property of the tests inside
-it. Measured on 6.2.0, a test in a block tagged `Performance` has an empty `Tag`, and the tag is on
+it. Measured on 6.3.0, a test in a block tagged `Performance` has an empty `Tag`, and the tag is on
 `$test.Block.Tag`.
 
 ### What a Failure Looks Like
 
-A failed run does not always have a failed test. Measured on Pester 6.2.0:
+A failed run does not always have a failed test. Measured on Pester 6.3.0:
 
 | What happened | `Result` | `FailedCount` | `FailedBlocksCount` | `FailedContainersCount` |
 | --- | --- | --- | --- | --- |
@@ -878,7 +878,7 @@ if ($result.Result -ne 'Passed') {
 
 | Message | Cause |
 | --- | --- |
-| `Value can not be null or empty array` | A `-ForEach` list is empty or `$null`, usually because it was built in `BeforeAll`. Build it in `BeforeDiscovery`. |
+| `was given an empty array for -ForEach`, or `was given $null for -ForEach` | A `-ForEach` list is empty or `$null`, usually because it was built in `BeforeAll`. Build it in `BeforeDiscovery`. |
 | `No mock for command '...' matched the call` | Every mock of the command has a `-ParameterFilter` and none matched. Add a mock without a filter. |
 | `A parameter cannot be found that matches parameter name 'Focus'` | `-Focus` does not exist in Pester 6. |
 | `Pester Should -Be syntax is disabled` | `Should.DisableV5` is set and the file uses the `Should -Be` style. |
@@ -919,10 +919,11 @@ another.
 
 Each worker runs silently, and the calling session then replays the output of every file in
 discovery order. Console output, the `TestResult` report, and IDE integration therefore behave as
-they do in a sequential run; only the concurrency differs. Measured on 6.2.0 with three files:
+they do in a sequential run; only the concurrency differs. Measured on 6.3.0 with three files:
 apart from the durations, the console output of the two runs differed only in the banner, which
-reads `Running tests from 3 files in parallel.`, and the NUnit reports differed only in their times
-and in the attribute order of the `environment` element. IDE integration was not tested.
+reads `Running tests from 3 files in parallel.`, and the NUnit reports differed only in their
+times. A warning that a test writes is the exception: it appears once, when the worker writes it,
+and not at the place of its test in the replayed output. IDE integration was not tested.
 
 In the result object the files are in the same order as in a sequential run. The `Duration` of the
 run is the elapsed time, not the sum of the files, and `UserDuration`, `FrameworkDuration`, and
@@ -945,7 +946,7 @@ directive:
 
 ```powershell
 #pester:no-parallel
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 Describe 'Service restart' -Tag 'Integration' {
 }
@@ -953,7 +954,7 @@ Describe 'Service restart' -Tag 'Integration' {
 
 Pester runs such files one after another in the calling session, after the parallel batch has
 finished. There they share the session state of the caller and write their output as they run.
-Measured on 6.2.0: an opted-out file read a global variable and a function of the calling session,
+Measured on 6.3.0: an opted-out file read a global variable and a function of the calling session,
 and a value that an earlier opted-out file had left; a file in a worker saw none of them. Opt out:
 
 - tests that use a fixed port, a shared database, or another resource that exists once
@@ -963,7 +964,7 @@ and a value that an earlier opted-out file had left; a file in a worker saw none
 ### Coverage in a Parallel Run
 
 Coverage is collected in a parallel run: each worker measures its file and Pester merges the
-results into one report. Measured on 6.2.0, the percentage equals that of a sequential run.
+results into one report. Measured on 6.3.0, the percentage equals that of a sequential run.
 
 A parallel run always measures with breakpoints, even when `CodeCoverage.UseBreakpoints` is
 `$false`, because the profiler-based tracer cannot run in several runspaces at once. Breakpoints
@@ -978,7 +979,7 @@ that can be measured, not a hard requirement. The jobs are shown in
 
 ### A Lost File Is an Error
 
-A worker that ends without returning a result fails the run. Measured on 6.2.0 with four files, one
+A worker that ends without returning a result fails the run. Measured on 6.3.0 with four files, one
 of which stops its worker because its top-level code throws a `PipelineStoppedException`: Pester
 writes the error of the worker, collects the other workers, and then fails with this message.
 
@@ -1043,9 +1044,11 @@ $configuration.Run.ShuffleSeed = 314796220
 
 The option changes only the order. It does not change which tests run or how filters apply.
 
-The option combines with `Run.Parallel`. Replay a seed in the mode that produced it: measured on
-Pester 6.2.0, seed 1 gave one order within a file in a sequential run and another in a parallel
-run, and each repeated exactly in its own mode.
+The option combines with `Run.Parallel`. Measured on Pester 6.3.0, seed 1 gave each file the same
+order of blocks and tests in a sequential run, in a parallel run, and when the file ran alone, and
+each run repeated exactly. Only the order of the files differs between the two modes. A seed that
+Pester 6.2.0 printed gives another order on 6.3.0, so it does not replay a failure from before the
+update.
 
 Do not shuffle performance tests. A performance baseline assumes a fixed order, so the runner
 script leaves the option off for a run of performance tests. A run of every test type is
@@ -1069,13 +1072,13 @@ the module is imported once for each run (TST-05).
    state in `AfterEach`.
 
 A file whose blocks must run in the declared order starts with the `#pester:no-shuffle` directive.
-Its blocks and tests then keep their order. Measured on Pester 6.2.0 under six seeds, with the
+Its blocks and tests then keep their order. Measured on Pester 6.3.0 under eleven seeds, with the
 directive before or after the `#Requires` line: the blocks and tests of the file ran as written
 every time, and the position of the file among the other files still changed.
 
 ```powershell
 #pester:no-shuffle
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 Describe 'Database migration steps' -Tag 'Integration' {
 }

@@ -3,7 +3,7 @@
 This guide covers the data that tests use: cases for `-ForEach`, data files, files that a test
 creates, and helper functions that build objects. It supports rules TST-02, TST-03, TST-12, TST-30,
 and TST-31 in [powershell-pester.instructions.md](../powershell-pester.instructions.md). The
-behaviour described here was checked on Pester 6.2.0.
+behaviour described here was checked on Pester 6.3.0.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -49,12 +49,12 @@ Describe 'Get-UserDepartment' -Tag 'Unit' {
 ### Data Built in the Wrong Block
 
 A variable that is assigned in `BeforeAll` is `$null` during discovery. What follows depends on how
-the `-ForEach` argument is written. Measured on Pester 6.2.0:
+the `-ForEach` argument is written. Measured on Pester 6.3.0:
 
 | `-ForEach` argument, with `$users` assigned in `BeforeAll` | Result |
 | --- | --- |
-| `-ForEach $users` | Discovery of the file fails: `Value can not be null or empty array`. |
-| `-ForEach $users.ForEach({ @{ Name = $_.Name } })` | Discovery of the file fails with the same message. |
+| `-ForEach $users` | Discovery of the file fails: `was given $null for -ForEach`. |
+| `-ForEach $users.ForEach({ @{ Name = $_.Name } })` | Discovery of the file fails: `was given an empty array for -ForEach`. |
 | `-ForEach ($users \| ForEach-Object { @{ Name = $_.Name } })` | One test is created with the name `$null` in place of the value, and it runs with empty data. |
 
 The third form is the dangerous one. Piping `$null` to `ForEach-Object` runs the script block once,
@@ -100,7 +100,7 @@ Other kinds of case behave differently:
 | Case | Inside the `It` block | In the test name |
 | --- | --- | --- |
 | Hashtable `@{ Text = 'alpha' }` | `$Text` and `$_.Text` | `<Text>` |
-| Object `[PSCustomObject]@{ Text = 'alpha' }` | `$_.Text` only. `$Text` is not set. | `<_.Text>`. `<Text>` renders as `$null`. |
+| Object `[PSCustomObject]@{ Text = 'alpha' }` | `$_.Text` only. `$Text` is not set. | `<_.Text>`. `<Text>` stays in the name as written. |
 | Scalar `'alpha'` | `$_` | `<_>` |
 
 Pester evaluates the text between `<` and `>` as a PowerShell expression, so a name can contain
@@ -109,7 +109,7 @@ Pester evaluates the text between `<` and `>` as a PowerShell expression, so a n
 ### Keys That Must Not Be Used
 
 A key MUST NOT have the name of an automatic variable (TST-30, STY-13). PowerShell sets these
-variables itself, so the value from the case is lost or the test fails. Measured on Pester 6.2.0:
+variables itself, so the value from the case is lost or the test fails. Measured on Pester 6.3.0:
 
 | Key | What happens | Use instead |
 | --- | --- | --- |
@@ -319,7 +319,7 @@ Treat the files under `TestData` as read-only. A test that has to change a file 
 
 ## Files That a Test Creates
 
-Files that a test creates go in `$TestDrive` (TST-03). Measured on Pester 6.2.0:
+Files that a test creates go in `$TestDrive` (TST-03). Measured on Pester 6.3.0:
 
 - Each test file gets its own `$TestDrive` folder, so files do not leak from one test file to
   another.
@@ -669,7 +669,7 @@ It 'Loads three users that all have a name and a known department' {
 `Should-All` fails for an empty collection and names the items that did not pass the filter. A
 `foreach` loop with an assertion inside it passes when the collection is empty, because the
 assertion never runs. When the collection has items, the loop stops at the first failure and does
-not say which item it was. Measured on Pester 6.2.0 with the items 1, 2, 5, 4, 7 and the limit 5:
+not say which item it was. Measured on Pester 6.3.0 with the items 1, 2, 5, 4, 7 and the limit 5:
 the loop reported `Actual: [int] 5` and nothing about 7, and `Should-All` reported
 `2 of them @(5, 7) did not pass the filter`.
 

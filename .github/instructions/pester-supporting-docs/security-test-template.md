@@ -5,7 +5,7 @@ that handle untrusted input, paths, credentials, access rights, or protected dat
 security tests for credential handling and input validation. The security rules that these tests
 check are in the [security rules](../powershell-security.instructions.md), and the testing rules
 are in the [Pester rules](../powershell-pester.instructions.md). The files below pass on Pester
-6.2.0 under PowerShell 7.6 and Windows PowerShell 5.1, and each of their tests fails against a copy
+6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1, and each of their tests fails against a copy
 of the code that has the defect it looks for.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
@@ -26,7 +26,7 @@ The template tests the module `ModuleName` from the [unit test template](./unit-
 ## The Test File
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeDiscovery {
     $injectionCases = @(
@@ -446,7 +446,7 @@ function ConvertTo-PasswordHash {
 The test file for these functions:
 
 ```powershell
-#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.2.0' }
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeDiscovery {
     $invalidEmailPatterns = @(
@@ -738,7 +738,7 @@ the stream on.
 
 `Should-MatchString` and `Should-NotMatchString` take a regular expression. A password or a
 connection string can contain characters such as `.`, `$`, `(`, and `\`, so pass it through
-`[regex]::Escape()`. Measured on Pester 6.2.0 with `Should-NotMatchString`:
+`[regex]::Escape()`. Measured on Pester 6.3.0 with `Should-NotMatchString`:
 
 | Unescaped value | What happens |
 | --- | --- |

@@ -378,7 +378,7 @@ Report the .NET runtime when diagnosing behaviour that differs by platform. The 
 ## Installing modules (VER-08)
 
 ```powershell
-Install-PSResource -Name Pester -Version 6.2.0 -Scope CurrentUser -TrustRepository
+Install-PSResource -Name Pester -Version 6.3.0 -Scope CurrentUser -TrustRepository
 ```
 
 Microsoft.PowerShell.PSResourceGet is included with PowerShell 7.4 and later. PowerShellGet 2.2.5
@@ -406,11 +406,11 @@ measured on. The other three are included with PowerShell.
 | Tool | Version | Notes |
 | --- | --- | --- |
 | PSScriptAnalyzer | 1.25.0 | |
-| Pester | 6.2.0 | See `.github/instructions/powershell-pester.instructions.md` |
+| Pester | 6.3.0 | See `.github/instructions/powershell-pester.instructions.md` |
 | Microsoft.PowerShell.PlatyPS | 1.0.4 | See `.github/instructions/powershell-platyps.instructions.md` |
 | Microsoft.PowerShell.PSResourceGet | 1.2.0 | Included with PowerShell 7.6. PowerShell 7.6.11 includes 1.2.1, and 7.7.1 includes 1.3.1. |
 | Microsoft.PowerShell.ThreadJob | 2.2.0 | Included with PowerShell 7.6 |
 | PSReadLine | 2.4.5 | Included with PowerShell 7.6 |
 
-PSScriptAnalyzer 1.25.0 and Pester 6.2.0 run on PowerShell 7.7.1 as well: the quality gate of the
+PSScriptAnalyzer 1.25.0 and Pester 6.3.0 run on PowerShell 7.7.1 as well: the quality gate of the
 standards repository passes under it.
