@@ -32,6 +32,9 @@ instructions shows them together.
   its results in a list and return the list at the end.
 - **FUN-12** Only intended output may reach the success stream. Discard a value returned by a method
   or command that is called for its side effect, with `$null = ...` or `[void](...)`.
+- **FUN-13** An object that a function received as input belongs to the caller. The function MUST
+  NOT add a member to it or change one of its properties, unless changing that object is what the
+  command is for. To add a property, emit a new object.
 
 ### Parameters
 
@@ -58,6 +61,10 @@ instructions shows them together.
   validation attributes do not run. Before a critical operation, also test the value in the
   function body, end with `$PSCmdlet.ThrowTerminatingError()` when it is empty or whitespace, and
   pass on the trimmed value.
+- **FUN-28** A property name that comes from data, such as a column header, MUST NOT be passed to
+  the `-Property` parameter of `Select-Object`, `Sort-Object`, `Group-Object`, or `Measure-Object`,
+  which read it as a wildcard pattern. Read the value with `$object.PSObject.Properties[$name]`,
+  and give those commands a script block that does.
 
 ### State changes
 
@@ -169,6 +176,31 @@ sources are `StringBuilder.Append()`, `HashSet.Add()`, `Dictionary.Remove()`, an
 $null = $builder.AppendLine($line)
 $null = New-Item -Path $reportDirectory -ItemType Directory -Force
 ```
+
+**FUN-13.** `Add-Member` changes the object that it is given, and a function receives the caller's
+object, not a copy. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: a
+function that added a `Key` property to its input with `Add-Member` left that property on the
+caller's object, and a second call with the same object wrote the error `MemberAlreadyExists`. A
+function that builds a new object left the caller's object as it was, and the second call gave the
+same result as the first:
+
+```powershell
+process {
+    foreach ($item in $InputObject) {
+        $copy = [ordered]@{}
+        foreach ($property in $item.PSObject.Properties) {
+            $copy[$property.Name] = $property.Value
+        }
+        $copy['Key'] = Get-RecordKey -InputObject $item
+
+        [PSCustomObject]$copy
+    }
+}
+```
+
+`$item | Select-Object -Property *, @{ Name = 'Key'; Expression = { ... } }` gave the same result
+and is the shorter form. A command whose job is to change its input, such as one with the verb
+`Set` or `Update`, says so in its help and is covered by FUN-30.
 
 **FUN-23.** `[ValidateNotNullOrWhiteSpace()]` exists in PowerShell 7.6 but not in Windows
 PowerShell 5.1.
@@ -347,6 +379,34 @@ if (-not $server) {
 
 $connection = Connect-Database -Server $server -ErrorAction Stop
 ```
+
+**FUN-28.** A CSV header or a JSON key can hold `[`, `]`, `*`, or `?`. Measured on PowerShell
+7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for rows with the properties `Price[USD]`,
+`PriceU`, and `PriceS`, where `$name` holds `Price[USD]`:
+
+| Call | Result |
+| --- | --- |
+| `Select-Object -Property $name` | The columns `PriceU` and `PriceS`, no error |
+| `Measure-Object -Property $name -Sum` | The sums of `PriceU` and of `PriceS`, no error |
+| `Sort-Object -Property $name -Descending` | The wrong order on PowerShell 7, the right one on 5.1 |
+| `Group-Object -Property $name` | The error `ExpressionGlobbing2` |
+| `$row.$name` and `$row.PSObject.Properties[$name].Value` | The value of `Price[USD]` |
+
+`[WildcardPattern]::Escape()` does not repair the calls: with the escaped name, `Select-Object`
+returned a property whose name holds the backticks, `Measure-Object` ended with an error, and
+`Group-Object` returned one group without a name. A script block that reads the property gave the
+right result with each command, on all three versions:
+
+```powershell
+$getValue = { $_.PSObject.Properties[$name].Value }
+
+$sorted = $rows | Sort-Object -Property $getValue -Descending
+$groups = $rows | Group-Object -Property $getValue
+$total = ($rows | ForEach-Object -Process $getValue | Measure-Object -Sum).Sum
+$column = $rows | Select-Object -Property @{ Name = $name; Expression = $getValue }
+```
+
+A name that the code itself writes, such as `-Property Name`, is not data and is passed as it is.
 
 **FUN-30.** `ShouldProcess` gives the caller `-WhatIf` and `-Confirm`:
 

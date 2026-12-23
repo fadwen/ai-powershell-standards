@@ -359,6 +359,21 @@ the other: `@()` around a call that returns with `-NoEnumerate` gives an array o
 is the array. A mandatory collection parameter rejects both `$null` and an empty array unless it
 carries `[AllowEmptyCollection()]`.
 
+`ConvertFrom-Json` on Windows PowerShell 5.1 is such a command: it writes a JSON array as one
+object. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1:
+
+| JSON text | `@($json \| ConvertFrom-Json).Count` on PowerShell 7 | The same on 5.1 | `@(($json \| ConvertFrom-Json)).Count` on all three |
+| --- | --- | --- | --- |
+| `[1,2]` | 2 | 1 | 2 |
+| `[]` | 0 | 1 | 0 |
+| `[7]` | 1 | 1 | 1 |
+| `{"a":1}` | 1 | 1 | 1 |
+
+With `@()` alone, code that runs on 5.1 counts one item for every array and pipes the array on as
+one object. The inner parentheses take the array out of the pipeline first, and `@()` then holds
+its elements. Assigning the result to a variable and wrapping the variable gave the same counts.
+`-NoEnumerate` exists on PowerShell 7 only.
+
 **STY-44, STY-45.** Measured with 200,000 objects in memory, on PowerShell 7.6 and on Windows
 PowerShell 5.1: a `foreach` statement with `if` filtered them in 0.2 and 0.3 seconds, `Where-Object`
 in its comparison form in 1.1 and 2.0 seconds, and `Where-Object` with a script block in 1.7 and 3.0

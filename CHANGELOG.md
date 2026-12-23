@@ -4,6 +4,26 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- FUN-13: an object that a function received as input belongs to the caller. The function does
+  not add a member to it or change its properties, unless that is what the command is for, and
+  emits a new object to add a property. `Add-Member` on the input left the new property on the
+  caller's object, and a second call wrote `MemberAlreadyExists`.
+- FUN-28: a property name that comes from data is not passed to `-Property` of `Select-Object`,
+  `Sort-Object`, `Group-Object`, or `Measure-Object`, which read it as a wildcard pattern. For a
+  column named `Price[USD]`, `Select-Object` and `Measure-Object` returned two other columns
+  without an error. A script block that reads `PSObject.Properties[$name]` gives the right result.
+
+### Changed
+
+- The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
+  PowerShell 5.1, which writes the array as one object, and the STY-42 note gives the form that
+  counts the elements on every version: `@(($json | ConvertFrom-Json))`.
+- DOC-03: in a script without a `param()` block, two blank lines separate the help block from a
+  function that follows it. With one, the block is the help of the function and `Get-Help` shows
+  no synopsis for the script.
+
 ## [2.1.0] - 2026-12-22
 
 ### Added
