@@ -63,11 +63,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- STY-52 says which forms of a listing hide a folder that cannot be listed even under `-ErrorAction
-  Stop`: a wildcard in the path, and on PowerShell 7 `-Filter` without `-Recurse`. Where the answer
-  decides a removal or a reported state, list the folder by `-LiteralPath` without `-Filter` and
-  match the names in the code. STY-43 names that case as the exception to filtering at the source,
-  the samples under STY-42 and FUN-30 list that way, and the `powershell-review` and
+- STY-52 says which forms of a listing hide a folder that cannot be listed even under
+  `-ErrorAction Stop`: a wildcard in the path, and on PowerShell 7 `-Filter` without `-Recurse`.
+  Where the answer decides a removal or a reported state, list the folder by `-LiteralPath` without
+  `-Filter` and match the names in the code. STY-43 names that case as the exception to filtering at
+  the source, the samples under STY-42 and FUN-30 list that way, and the `powershell-review` and
   `powershell-security-review` skills look for such a listing.
 - The credential scan runs betterleaks 2.0.3, and no longer runs betterleaks 1. This is a breaking
   change for a project that installed the scan with `-IncludeCredentialScan betterleaks`: an update
