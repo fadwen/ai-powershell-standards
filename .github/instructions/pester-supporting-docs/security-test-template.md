@@ -792,7 +792,7 @@ reported as inconclusive, not as passed, so a missing cache cannot look like a s
 - Test all forms of malicious input.
 - Validate parameter length limits.
 - Test encoding and special characters.
-- Verify path traversal prevention.
+- Verify path traversal prevention, also for a path through a link or a junction (SEC-12).
 - Test command injection attempts.
 
 ### Credential Security Testing

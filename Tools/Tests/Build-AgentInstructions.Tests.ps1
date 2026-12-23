@@ -241,9 +241,9 @@ Describe 'Generated instruction files' -Tag 'Unit' {
     }
 
     It 'Keep what loads for <SamplePath> within <Budget> bytes' -ForEach @(
-        @{ SamplePath = 'src/Get-Thing.ps1'; Budget = 164000; ExpectedRuleCount = 7 }
-        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 192000; ExpectedRuleCount = 8 }
-        @{ SamplePath = 'Module/Module.psm1'; Budget = 182000; ExpectedRuleCount = 8 }
+        @{ SamplePath = 'src/Get-Thing.ps1'; Budget = 176000; ExpectedRuleCount = 7 }
+        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 208000; ExpectedRuleCount = 8 }
+        @{ SamplePath = 'Module/Module.psm1'; Budget = 196000; ExpectedRuleCount = 8 }
     ) {
         $loadedPaths = [System.Collections.Generic.List[string]]::new()
         $loadedPaths.Add('.github/copilot-instructions.md')
@@ -307,6 +307,37 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($failures) -join '; ' | Should-BeString ''
+    }
+
+    It 'Refuses a path through a junction with the function of the SEC-12 sample' {
+        # The function is taken from the rule as it is written. A comparison of the two paths as
+        # text answers that the path is inside the root, and the file is then written outside it.
+        if (-not ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows)) {
+            Set-ItResult -Skipped -Because 'a junction is made on Windows only'
+            return
+        }
+
+        $rulePath = Join-Path -Path $repositoryRoot -ChildPath 'standards/rules/powershell-security.md'
+        $ruleText = [System.IO.File]::ReadAllText($rulePath).Replace("`r`n", "`n")
+        $sample = [regex]::Match($ruleText, '(?ms)^function Test-PathInRoot \{.*?^\}$')
+        $sample.Success | Should-BeTrue -Because 'the sample should hold the function'
+        . ([scriptblock]::Create($sample.Value))
+
+        $root = Join-Path -Path $TestDrive -ChildPath 'root'
+        $outside = Join-Path -Path $TestDrive -ChildPath 'outside'
+        $junction = Join-Path -Path $root -ChildPath 'out'
+        $null = New-Item -Path (Join-Path -Path $root -ChildPath 'reports') -ItemType Directory
+        $null = New-Item -Path $outside -ItemType Directory
+        $null = New-Item -Path $junction -ItemType Junction -Value $outside
+        try {
+            Test-PathInRoot -Root $root -ChildPath 'out\a.txt' | Should-BeFalse
+            Test-PathInRoot -Root $root -ChildPath 'reports\a.txt' | Should-BeTrue
+            Test-PathInRoot -Root $root -ChildPath 'new\a.txt' | Should-BeTrue
+            Test-PathInRoot -Root $root -ChildPath '..\outside\a.txt' | Should-BeFalse
+        } finally {
+            # Removed as a junction, so that the folder it points to is not emptied.
+            [System.IO.Directory]::Delete($junction)
+        }
     }
 
     It 'Imports a module in a new process with the call of the MOD-11 sample' {

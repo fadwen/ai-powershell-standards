@@ -58,7 +58,8 @@ These rules apply to every `.ps1` and `.psm1` file.
   it into PowerShell that it builds itself (SEC-10). Passing the whole value as the command of
   `cmd.exe /c` or `powershell.exe -Command` is the case this covers.
 - **SEC-12** Before using a path that comes from input, resolve it to a full path and confirm that it
-  stays inside the folder it is allowed in.
+  stays inside the folder it is allowed in. A link or a junction below that folder can lead out of
+  it, so a path that passes through one is refused.
 - **SEC-13** Send values to SQL, LDAP, and similar query languages as parameters. Input MUST NOT be
   concatenated or interpolated into query text.
 - **SEC-14** TLS certificate validation MUST NOT be disabled, whether with `-SkipCertificateCheck` or
@@ -70,7 +71,9 @@ These rules apply to every `.ps1` and `.psm1` file.
   than 1000 characters MUST be rejected. A path is not held to this limit: the platform sets its
   own maximum, and a file-system command fails on a path longer than that.
 - **SEC-17** Check a file name that comes from input against
-  `[System.IO.Path]::GetInvalidFileNameChars()`, and reject it when it contains one of them.
+  `[System.IO.Path]::GetInvalidFileNameChars()`, and reject it when it contains one of them. Reject
+  as well a name that ends in a period or a space, and a name that Windows reserves for a device,
+  such as `NUL` or `COM1`.
 - **SEC-18** Check input for common injection tokens, and reject a value that contains one: `;`,
   `&`, `|`, `<`, `>`, a backtick, `$(`, `Invoke-`, `iex`, `Remove-`, or `Format-`. An allow-list
   (SEC-11) that admits none of them already makes this check. The check never replaces SEC-10.
@@ -383,10 +386,23 @@ param(
 
     [Parameter(Mandatory)]
     [ValidateLength(1, 1000)]
-    [ValidateScript({ $_.IndexOfAny([System.IO.Path]::GetInvalidFileNameChars()) -lt 0 })]
+    [ValidateScript({
+            $_.IndexOfAny([System.IO.Path]::GetInvalidFileNameChars()) -lt 0 -and
+            $_ -notmatch '[. ]$' -and $_ -notmatch '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)'
+        })]
     [string]$FileName
 )
 ```
+
+**SEC-17.** The character check does not see what Windows does with a name afterwards. Measured on
+Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: `dir.` and
+`file.txt `, with a space at its end, hold no invalid character, and
+`[System.IO.Path]::GetFullPath()` returned the paths of `dir` and `file.txt` for them, so two
+names address one item. `NUL` under a folder resolved to the device `\\.\NUL`, outside every
+folder. A name with a colon, which would address an alternate data stream, is refused by the
+character check. The pattern refuses the device names with an extension as well, as in `NUL.txt`,
+which older versions of Windows also read as the device. On Linux and macOS these are ordinary
+names. The sample refuses them there too, so that a name it accepts can be used on each platform.
 
 A path parameter carries no length limit (SEC-16). Measured on PowerShell 7.6.11 and Windows
 PowerShell 5.1: a path of 40,000 characters fails with an error when it is read or written.
@@ -414,13 +430,16 @@ function Protect-UserInput {
 
     $injectionTokens = @(';', '&', '|', '<', '>', '`', '$(', 'Invoke-', 'iex', 'Remove-', 'Format-')
     $invalidFileNameChars = [System.IO.Path]::GetInvalidFileNameChars()
+    $reservedName = '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)'
+    $isUnsafeFileName = ($InputString.IndexOfAny($invalidFileNameChars) -ge 0 -or
+        $InputString -match '[. ]$' -or $InputString -match $reservedName)
     $problem = $null
     if ($InputString.Length -gt 1000) {
         $problem = 'Input exceeds maximum length of 1000 characters.'
     } elseif ($InputType -eq 'ComputerName' -and $InputString -notmatch '^[a-zA-Z0-9\-\.]+$') {
         $problem = 'Invalid computer name format.'
-    } elseif ($InputType -eq 'FileName' -and $InputString.IndexOfAny($invalidFileNameChars) -ge 0) {
-        $problem = 'Invalid file name character.'
+    } elseif ($InputType -eq 'FileName' -and $isUnsafeFileName) {
+        $problem = 'Invalid file name.'
     } elseif ($InputType -eq 'EmailAddress' -and
         $InputString -notmatch '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$') {
         $problem = 'Invalid email address format.'
@@ -448,7 +467,8 @@ function Protect-UserInput {
 The error does not carry the rejected value (SEC-06). A path is checked as SEC-12 says.
 
 **SEC-12.** Checking for `..` after a path has been resolved proves nothing, because a resolved path
-never contains it. Compare the resolved path with the resolved root instead:
+never contains it. Compare the resolved path with the resolved root instead, and then look at
+each part of the path that exists:
 
 ```powershell
 function Test-PathInRoot {
@@ -471,12 +491,49 @@ function Test-PathInRoot {
         [System.StringComparison]::Ordinal
     }
 
-    $candidate.StartsWith($rootFull, $comparison)
+    if (-not $candidate.StartsWith($rootFull, $comparison)) {
+        return $false
+    }
+
+    # A link or a junction below the root can lead out of it, and the text of the path does not
+    # show that. Each part of the path that exists is therefore refused when it is one.
+    $current = $rootFull.TrimEnd($separator)
+    $segments = $candidate.Substring($rootFull.Length).Split(
+        $separator, [System.StringSplitOptions]::RemoveEmptyEntries)
+    foreach ($segment in $segments) {
+        $current = [System.IO.Path]::Combine($current, $segment)
+        try {
+            $attributes = [System.IO.File]::GetAttributes($current)
+        } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
+            # Nothing is at this part of the path yet, so nothing below it can be a link.
+            break
+        }
+
+        if ($attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            return $false
+        }
+    }
+
+    $true
 }
 ```
 
 `Root` must already be an absolute path. The function returns `$false` for `..\secret.txt`, for an
 absolute path outside the root, and for a sibling folder whose name starts with the root's name.
+
+The comparison of the two texts is not enough. Measured on Windows with PowerShell 7.6.11,
+PowerShell 7.7.1, and Windows PowerShell 5.1: for a junction inside the root that points to a
+folder outside it, the comparison alone answered that `<junction>\a.txt` is inside the root, and a
+file written to that path was created in the other folder. With the loop the function returned
+`$false` for that path, for a junction one folder further down, and for a junction whose target
+no longer exists. It returned `$true` for a path in a folder that exists and for one where
+nothing exists yet. The parts of the root itself are not looked at, so a root that is reached
+through a junction is still a root. A symbolic link to a file could not be made on the test
+computer and was not measured, and nothing was measured on Linux or macOS.
+
+The answer is true for the moment of the check: a link that is made between the check and the
+use is not seen. A folder of cloud files can carry the same attribute on every item, and the
+function then refuses the paths below it.
 
 **SEC-13.** A parameterized query keeps the value out of the query text:
 
