@@ -99,7 +99,8 @@ change. Do not reformat code that the task does not otherwise touch.
 - **STY-42** Wrap a command call in `@()` before the code reads `.Count` or an index from its result,
   or passes the result to a parameter that needs a collection.
 - **STY-43** Filter at the source: prefer a command's own filtering parameters (`-Filter`, `-Include`,
-  a query) to piping everything into `Where-Object`.
+  a query) to piping everything into `Where-Object`. A listing whose answer decides a removal or
+  a reported state follows STY-52 first.
 - **STY-44** Prefer the `foreach` statement for a collection that is already in memory. Use the
   pipeline to stream a large dataset from its source, or input whose size is unknown.
 - **STY-45** Where speed matters, prefer a language feature to a cmdlet that does the same job, as
@@ -433,3 +434,10 @@ one with an unreadable subfolder and wrote one error for each, and wrote no erro
 one. A folder path that ended in `\` or in `/` gave the same result as one without it. A listing of
 one level would not see the file in the subfolder, and the removal with `-Recurse` would take it:
 the check has to cover what the removal covers.
+
+`-ErrorAction Stop` does not make every form of the listing report the failure. Measured on
+Windows with the same three versions, for the folder that the user may not read:
+`Get-ChildItem -Path <folder>/*.md -ErrorAction Stop` returned nothing and raised no error on all
+three, and `-LiteralPath <folder> -Filter '*.md'` did the same on PowerShell 7 and raised an
+`UnauthorizedAccessException` on Windows PowerShell 5.1. List the folder by `-LiteralPath`
+without `-Filter`, as the sample does, and match the names in the code.
