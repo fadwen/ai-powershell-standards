@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-22
+
 ### Added
 
 - TST-18: a new test is run once against the fault before it is committed. The guarded line is taken
@@ -429,5 +431,6 @@ an earlier version runs the installer with `-RemoveLegacyFiles`.
 - The installer parameters `-StandardsType` and `-LinkType`, and the compliance checker parameters
   `-Detailed`, `-OutputFormat`, and `-OutputPath`.
 
-[Unreleased]: https://github.com/fadwen/ai-powershell-standards/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/fadwen/ai-powershell-standards/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/fadwen/ai-powershell-standards/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/fadwen/ai-powershell-standards/releases/tag/v2.0.0
