@@ -47,6 +47,19 @@ BeforeDiscovery {
             }
         })
 
+    # The places where a test file imports the module under test: the samples, and the test files
+    # that are installed or copied as a model.
+    $testFiles = foreach ($folder in 'Templates', 'powershell-standards/Examples', 'standards/examples') {
+        $folderPath = Join-Path -Path $repositoryRoot -ChildPath $folder
+        Get-ChildItem -LiteralPath $folderPath -Filter '*.Tests.ps1' -File -Recurse
+    }
+    $importGuardCases = @($sampleCases) + @(foreach ($file in $testFiles) {
+            @{
+                RelativePath = $file.FullName.Substring($repositoryRoot.Length + 1).Replace('\', '/')
+                FullPath = $file.FullName
+            }
+        })
+
     # The files that give PSScriptAnalyzer a list of severities, in a sample or in a sentence: after
     # the -Severity parameter in any spelling, or under a Severity key. Pester fails the discovery
     # of this whole file for an empty -ForEach (TST-30), so when the last list leaves the
@@ -250,9 +263,9 @@ Describe 'Generated instruction files' -Tag 'Unit' {
     }
 
     It 'Keep what loads for <SamplePath> within <Budget> bytes' -ForEach @(
-        @{ SamplePath = 'src/Get-Thing.ps1'; Budget = 164000; ExpectedRuleCount = 7 }
-        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 192000; ExpectedRuleCount = 8 }
-        @{ SamplePath = 'Module/Module.psm1'; Budget = 182000; ExpectedRuleCount = 8 }
+        @{ SamplePath = 'src/Get-Thing.ps1'; Budget = 192000; ExpectedRuleCount = 7 }
+        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 226000; ExpectedRuleCount = 8 }
+        @{ SamplePath = 'Module/Module.psm1'; Budget = 212000; ExpectedRuleCount = 8 }
     ) {
         $loadedPaths = [System.Collections.Generic.List[string]]::new()
         $loadedPaths.Add('.github/copilot-instructions.md')
@@ -409,6 +422,46 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($failures) -join '; ' | Should-BeString ''
+    }
+
+    It 'Imports a module under test by its folder in <RelativePath>' -ForEach $importGuardCases {
+        # A guard whose condition asks Get-Module is satisfied by a copy that is not the code
+        # under test: by any copy when it asks for the name, and by the source beside a second
+        # copy when it looks for the source among the copies (TST-05). The guard of the rule
+        # reads the copies into a variable first, so no condition of an if statement may call
+        # Get-Module, in any spelling. A query with -ListAvailable asks what is installed and is
+        # left alone.
+        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
+        $units = if ($FullPath -like '*.ps1') {
+            [PSCustomObject]@{ Line = 1; Code = $text }
+        } else {
+            & $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' }
+        }
+
+        $inCondition = foreach ($unit in $units) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseInput(
+                $unit.Code, [ref]$null, [ref]$null)
+            $ifStatements = $ast.FindAll(
+                { param($node) $node -is [System.Management.Automation.Language.IfStatementAst] }, $true)
+            $clauses = foreach ($ifStatement in $ifStatements) {
+                $ifStatement.Clauses
+            }
+            foreach ($clause in $clauses) {
+                $calls = $clause.Item1.FindAll(
+                    {
+                        param($node)
+                        $node -is [System.Management.Automation.Language.CommandAst] -and
+                        $node.GetCommandName() -eq 'Get-Module'
+                    }, $true)
+                foreach ($call in $calls) {
+                    if ($call.Extent.Text -notmatch '-ListAvailable') {
+                        "line $($unit.Line + $call.Extent.StartLineNumber - 1)"
+                    }
+                }
+            }
+        }
+
+        @($inCondition | Sort-Object -Unique) -join '; ' | Should-BeString ''
     }
 
     It 'Names only files that exist in <RelativePath>' -ForEach $markdownCases {

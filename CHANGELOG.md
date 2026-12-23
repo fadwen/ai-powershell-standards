@@ -4,6 +4,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- TST-05: a test file imports the module under test unless the copy from its own folder is the
+  only copy loaded, and removes every other copy first. The guard tested the name alone, so with
+  an installed release of the module loaded in the session the tests ran the installed code. The
+  rule's sample, the test templates, the guides, and the tests of the module template now count
+  the loaded copies and compare `ModuleBase`. A test file that was written from the earlier sample
+  still has the guard by name. A pipeline that imports a staged copy and then runs the tests now
+  tests the source beside them: the note says how a project points the tests at the staged copy.
+- TST-22: where no other call may be made, a call count uses `-ExclusiveFilter`. A count with
+  `-ParameterFilter` passes when the mock was also called with other arguments. The sample under
+  TST-19 and a test of the module template now count with `-ExclusiveFilter`.
+- TST-43: a test of an injection attempt also asserts that the input did not run. The security
+  test template has a function that accepts free text, and a test whose payload would create a
+  file and that asserts the file is not there.
+
 ### Fixed
 
 - The PSScriptAnalyzer step of the CI samples reports a file that does not parse. The samples
