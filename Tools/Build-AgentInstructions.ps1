@@ -253,8 +253,15 @@ $newClaudeImport = {
     $lines -join "`n"
 }
 
-# Relative path of each generated file, mapped to its content.
-$generated = [ordered]@{}
+# Relative path of each generated file, mapped to its content. A path from a listing of the
+# repository is looked up here to decide whether the file is stale, so the keys are compared by
+# their characters and not by the rules of a language (STY-24). Case counts where the file system
+# tells names apart by it. On Windows and macOS a name that differs by case is the same file.
+$pathComparer = [System.StringComparer]::OrdinalIgnoreCase
+if ($IsLinux) {
+    $pathComparer = [System.StringComparer]::Ordinal
+}
+$generated = [System.Collections.Specialized.OrderedDictionary]::new($pathComparer)
 $ruleTextById = @{}
 
 foreach ($rule in $manifest.Rules) {

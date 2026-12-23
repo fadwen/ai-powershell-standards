@@ -438,6 +438,48 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             & $selectResult -Files $files -Path $retiredName -Status 'Removed' | Should-BeCollection -Count 1
         }
 
+        It 'Removes a file in an owned location whose name only looks like the name of an installed file' {
+            # The soft hyphen is a character that -contains passes over, so the file counted as
+            # one that this installation writes and was left in place.
+            $installedName = '.github/instructions/powershell-style.instructions.md'
+            $alikeName = $installedName.Replace('powershell-', "powershell-$([char]0xAD)")
+            $alikePath = & $newProjectFile -RelativePath $alikeName -Content 'Old rule.'
+
+            $files = @(& $installScript -ProjectPath $projectPath)
+
+            Test-Path -LiteralPath $alikePath | Should-BeFalse
+            & $selectResult -Files $files -Path $alikeName -Status 'Removed' | Should-BeCollection -Count 1
+            $installedPath = & $getProjectFile -RelativePath $installedName
+            Get-Content -LiteralPath $installedPath -Raw | Should-MatchString 'STY-01'
+        }
+
+        It 'Treats a name that differs by case from an installed one as the file system does' {
+            $installedName = '.github/instructions/powershell-style.instructions.md'
+            $otherCaseName = $installedName.Replace('powershell-style', 'Powershell-Style')
+            $installedPath = & $getProjectFile -RelativePath $installedName
+            $otherCasePath = Join-Path -Path $projectPath -ChildPath $otherCaseName
+            $namesDifferByCase = $PSVersionTable.PSVersion.Major -ge 6 -and $IsLinux
+            if ($namesDifferByCase) {
+                # A second file beside the installed one.
+                Set-Content -LiteralPath $otherCasePath -Value 'Old rule.' -Encoding ascii
+            } else {
+                # The installed file under another spelling of its name.
+                Rename-Item -LiteralPath $installedPath -NewName (Split-Path -Path $otherCaseName -Leaf)
+            }
+
+            $files = @(& $installScript -ProjectPath $projectPath)
+            $removed = @(& $selectResult -Files $files -Path $otherCaseName -Status 'Removed')
+
+            if ($namesDifferByCase) {
+                $removed | Should-BeCollection -Count 1
+                Test-Path -LiteralPath $otherCasePath | Should-BeFalse
+            } else {
+                # Removing it would remove the installed file itself.
+                $removed | Should-BeCollection -Count 0
+            }
+            Get-Content -LiteralPath $installedPath -Raw | Should-MatchString 'STY-01'
+        }
+
         It 'Removes another agent''s files when that agent is no longer selected' {
             $files = @(& $installScript -ProjectPath $projectPath -Agent Copilot)
 

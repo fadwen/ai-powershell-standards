@@ -808,6 +808,51 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
         Test-Path -LiteralPath $stalePath | Should-BeFalse
     }
 
+    It 'Removes a file in a managed folder whose name only looks like the name of a generated file' {
+        # The soft hyphen is a character that a hashtable of Windows PowerShell 5.1, and the
+        # operators of every version, pass over.
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+        $rulePattern = '.github/instructions/powershell-*.instructions.md'
+        $generatedName = @($files.Path | Where-Object { $_ -like $rulePattern })[0]
+        $alikeName = $generatedName.Replace('powershell-', "powershell-$([char]0xAD)")
+        $alikePath = Join-Path -Path $fixtureRoot -ChildPath $alikeName
+        Set-Content -LiteralPath $alikePath -Value 'old' -Encoding ascii
+
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+
+        @($files | Where-Object { $_.Status -eq 'Removed' }).Path | Should-BeCollection @($alikeName)
+        Test-Path -LiteralPath $alikePath | Should-BeFalse
+        Test-Path -LiteralPath (Join-Path -Path $fixtureRoot -ChildPath $generatedName) | Should-BeTrue
+    }
+
+    It 'Treats a name that differs by case from a generated one as the file system does' {
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+        $rulePattern = '.github/instructions/powershell-*.instructions.md'
+        $generatedName = @($files.Path | Where-Object { $_ -like $rulePattern })[0]
+        $generatedPath = Join-Path -Path $fixtureRoot -ChildPath $generatedName
+        $otherCaseLeaf = (Split-Path -Path $generatedName -Leaf).Replace('powershell-', 'Powershell-')
+        $otherCasePath = Join-Path -Path (Split-Path -Path $generatedPath -Parent) -ChildPath $otherCaseLeaf
+        if ($IsLinux) {
+            # A second file beside the generated one.
+            Set-Content -LiteralPath $otherCasePath -Value 'old' -Encoding ascii
+        } else {
+            # The generated file under another spelling of its name.
+            Rename-Item -LiteralPath $generatedPath -NewName $otherCaseLeaf
+        }
+
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+        $removed = @($files | Where-Object { $_.Status -eq 'Removed' })
+
+        if ($IsLinux) {
+            $removed | Should-BeCollection -Count 1
+            Test-Path -LiteralPath $otherCasePath | Should-BeFalse
+        } else {
+            # Removing it would remove the generated file itself.
+            $removed | Should-BeCollection -Count 0
+        }
+        Test-Path -LiteralPath $generatedPath | Should-BeTrue
+    }
+
     It 'Fails the check when a stale generated file is present' {
         $null = & $buildScript -RepositoryRoot $fixtureRoot
         $stalePath = Join-Path -Path $fixtureRoot -ChildPath '.claude/rules/powershell-retired.md'

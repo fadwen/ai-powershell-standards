@@ -76,6 +76,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The installer removes a file in a location that it owns when the name of the file only looks
+  like the name of one that it installs. It compared the paths with `-contains`, which passes over
+  a soft hyphen and takes two forms of an accented letter for one, so such a file counted as
+  installed and stayed. The installer and the build script now look a path up in a collection
+  with a stated comparer (STY-24). On Linux a name that differs from an installed one by case is
+  another file and is removed. On Windows and macOS it is the installed file and is kept.
 - The PSScriptAnalyzer step of the CI samples reports a file that does not parse. The samples
   called the analyzer with `-Severity Error, Warning`, and the analyzer gives a parse error a
   severity of its own, `ParseError`, which that list leaves out: for a file with unclosed braces

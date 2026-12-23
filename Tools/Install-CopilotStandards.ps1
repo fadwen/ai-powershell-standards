@@ -328,7 +328,17 @@ if ($projectOwner -match $ownerPattern) {
 Write-Verbose "Attribution file source: $attributionSource"
 $plan.Add(@{ Source = $attributionSource; Destination = '.github/powershell-attribution.md'; Owner = 'Seed' })
 
-$plannedDestinations = @($plan | ForEach-Object { $_.Destination })
+# A relative path is a key that comes from a listing of the project, so it is compared by its
+# characters and not by the rules of a language (STY-24): a file whose name only looks like a
+# planned one is not planned. Case counts where the file system tells names apart by it. There a
+# file whose name differs from a planned one by case is another file, and it is stale. On Windows
+# and macOS the two names are one file, the one that this installation writes.
+$pathComparer = [System.StringComparer]::OrdinalIgnoreCase
+if ($PSVersionTable.PSVersion.Major -ge 6 -and $IsLinux) {
+    $pathComparer = [System.StringComparer]::Ordinal
+}
+$plannedDestinations = [System.Collections.Generic.HashSet[string]]::new(
+    [string[]]@($plan | ForEach-Object { $_.Destination }), $pathComparer)
 
 foreach ($entry in $plan) {
     $destinationPath = Join-Path -Path $projectRoot -ChildPath $entry.Destination
@@ -478,7 +488,7 @@ $obsoletePaths = [System.Collections.Generic.List[string]]::new()
 foreach ($pattern in $ownedPatterns) {
     foreach ($filePath in & $findPatternFile -Root $projectRoot -Pattern $pattern) {
         $relativePath = $filePath.Substring($projectRoot.Length).TrimStart('\', '/').Replace('\', '/')
-        if ($plannedDestinations -notcontains $relativePath) {
+        if (-not $plannedDestinations.Contains($relativePath)) {
             $obsoletePaths.Add($relativePath)
         }
     }
@@ -488,7 +498,7 @@ foreach ($pattern in $ownedPatterns) {
 # it in place would make an agent load the core twice, or load rules for an agent no longer used.
 foreach ($relativePath in $coreFile, 'AGENTS.md') {
     $fullPath = Join-Path -Path $projectRoot -ChildPath $relativePath
-    if ($plannedDestinations -contains $relativePath -or -not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
+    if ($plannedDestinations.Contains($relativePath) -or -not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
         continue
     }
     $existingText = [System.IO.File]::ReadAllText($fullPath).Replace("`r`n", "`n")
