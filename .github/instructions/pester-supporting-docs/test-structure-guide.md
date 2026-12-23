@@ -201,9 +201,10 @@ BeforeDiscovery {
 BeforeAll {
     $testsRoot = Split-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -Parent
     $repositoryRoot = Split-Path -Path $testsRoot -Parent
-    if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $repositoryRoot)) {
-        # A copy that was loaded from another folder is not the code under test.
-        Get-Module -Name ModuleName | Remove-Module -Force
+    $loadedCopies = @(Get-Module -Name ModuleName)
+    if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $repositoryRoot) {
+        # The copy in this folder is the code under test, and it has to be the only one loaded.
+        $loadedCopies | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $repositoryRoot -ChildPath 'ModuleName.psd1')
     }
 
@@ -265,9 +266,10 @@ What the tests need when they run goes in a `BeforeAll` in the setup file.
 # Pester.BeforeContainer.ps1 at the repository root
 
 # Discovery: keep only what a -ForEach or a BeforeDiscovery block needs.
-if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $PSScriptRoot)) {
-    # A copy that was loaded from another folder is not the code under test.
-    Get-Module -Name ModuleName | Remove-Module -Force
+$loadedCopies = @(Get-Module -Name ModuleName)
+if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $PSScriptRoot) {
+    # The copy in this folder is the code under test, and it has to be the only one loaded.
+    $loadedCopies | Remove-Module -Force
     Import-Module -Name (Join-Path -Path $PSScriptRoot -ChildPath 'ModuleName.psd1')
 }
 $supportedRegions = @(
@@ -278,9 +280,10 @@ $supportedRegions = @(
 # Run time: what the tests themselves use. This file runs before every test file, so a forced
 # import here costs the same as one in every test file.
 BeforeAll {
-    if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $PSScriptRoot)) {
-        # A copy that was loaded from another folder is not the code under test.
-        Get-Module -Name ModuleName | Remove-Module -Force
+    $loadedCopies = @(Get-Module -Name ModuleName)
+    if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $PSScriptRoot) {
+        # The copy in this folder is the code under test, and it has to be the only one loaded.
+        $loadedCopies | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $PSScriptRoot -ChildPath 'ModuleName.psd1')
     }
 

@@ -57,9 +57,10 @@ BeforeDiscovery {
 
 BeforeAll {
     $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
-    if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $moduleRoot)) {
-        # A copy that was loaded from another folder is not the code under test.
-        Get-Module -Name ModuleName | Remove-Module -Force
+    $loadedCopies = @(Get-Module -Name ModuleName)
+    if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $moduleRoot) {
+        # The copy in this folder is the code under test, and it has to be the only one loaded.
+        $loadedCopies | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $moduleRoot -ChildPath 'ModuleName.psd1')
     }
 }
@@ -74,18 +75,6 @@ Describe 'Get-Thing input validation' -Tag 'Security', 'InputValidation' {
             Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Get-Thing'
 
         Should-NotInvoke -CommandName Invoke-RestMethod -ModuleName ModuleName
-    }
-
-    It 'Should not run a command that the name carries' {
-        # The payload would create this file. The file is the evidence that does not depend on
-        # what the function returns or throws.
-        $markerPath = Join-Path -Path $TestDrive -ChildPath 'injection-marker.txt'
-        $payload = "alpha; Set-Content -LiteralPath '$markerPath' -Value ran"
-
-        { Get-Thing -Name $payload } |
-            Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Get-Thing'
-
-        Test-Path -LiteralPath $markerPath | Should-BeFalse
     }
 }
 
@@ -204,8 +193,8 @@ Describe 'Connect-ThingService credential handling' -Tag 'Security', 'Credential
 
 ## Tests Against Stand-In Functions
 
-The example module has no e-mail parameter, credential cache, role check, encryption, or password
-hashing. The tests for those controls therefore run against a small stand-in module that the
+The example module has no e-mail parameter, free-text parameter, credential cache, role check,
+encryption, or password hashing. The tests for those controls therefore run against a small stand-in module that the
 template defines itself. In a project, the functions under test are the project's own.
 Comment-based help is omitted here to keep the example short.
 
@@ -236,6 +225,22 @@ function ConvertTo-ThingOwner {
         EmailAddress = $EmailAddress
         DisplayName = $DisplayName
     }
+}
+
+
+function ConvertTo-ThingNote {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateLength(1, 1000)]
+        [string]$Text
+    )
+
+    # A note is free text, which no allow-list can constrain (SEC-11). It is only ever data here:
+    # it never becomes part of command text that the function builds (SEC-10).
+    $words = @($Text -split '\s+' | Where-Object { $_ })
+    $words -join ' '
 }
 
 
@@ -475,9 +480,10 @@ BeforeDiscovery {
 
 BeforeAll {
     $helperPath = Join-Path -Path $PSScriptRoot -ChildPath 'TestHelpers'
-    if (-not (Get-Module -Name SecuritySample | Where-Object -Property ModuleBase -EQ -Value $helperPath)) {
-        # A copy that was loaded from another folder is not the code under test.
-        Get-Module -Name SecuritySample | Remove-Module -Force
+    $loadedCopies = @(Get-Module -Name SecuritySample)
+    if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $helperPath) {
+        # The copy in this folder is the code under test, and it has to be the only one loaded.
+        $loadedCopies | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $helperPath -ChildPath 'SecuritySample.psm1')
     }
 
@@ -525,6 +531,21 @@ Describe 'ConvertTo-ThingOwner input validation' -Tag 'Security', 'InputValidati
     ) {
         { ConvertTo-ThingOwner -EmailAddress 'ann@example.com' -DisplayName $Value } |
             Should-Throw @rejectedName
+    }
+}
+
+Describe 'ConvertTo-ThingNote free text' -Tag 'Security', 'InputValidation' {
+    It 'Should not run a command that the text carries' {
+        # The function accepts this text, so no error shows what became of it. The payload would
+        # create the file, and the file is the evidence that does not depend on what the
+        # function returns.
+        $markerPath = Join-Path -Path $TestDrive -ChildPath 'injection-marker.txt'
+        $payload = "alpha; Set-Content -LiteralPath '$markerPath' -Value ran"
+
+        $note = ConvertTo-ThingNote -Text $payload
+
+        Test-Path -LiteralPath $markerPath | Should-BeFalse
+        $note | Should-Be $payload
     }
 }
 
@@ -730,11 +751,13 @@ A test proves a control only if it fails when the control is missing:
   would pass the second assertion without proving anything.
 - A valid address and name are accepted, so the rejections are not the work of a function that
   rejects everything.
-- The injection payload would create a file under `$TestDrive`, and the test asserts that the file
-  is not there (TST-43). A test that only compares the returned value passes when the payload ran:
-  for a function that builds its command with `Invoke-Expression`, the value was still `alpha` and
-  the file existed. Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1, and Windows
-  PowerShell 5.1.
+- `ConvertTo-ThingNote` accepts the injection payload, so no error shows what became of it. The
+  payload would create a file under `$TestDrive`, and the test asserts that the file is not there
+  (TST-43). Against a copy of the function that builds a command with `Invoke-Expression`, that
+  assertion failed. A test that compared only the start of the returned value passed against the
+  same copy, while the file existed. Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell
+  7.7.1, and Windows PowerShell 5.1. A payload that binding refuses needs no marker: the function
+  body never runs, as the `Get-Thing` cases show with `Should-NotInvoke`.
 - The encryption test also decodes the stored value. A function that only encoded the text as
   Base64 passed the test without that assertion.
 

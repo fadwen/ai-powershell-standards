@@ -46,6 +46,19 @@ BeforeDiscovery {
                 FullPath = $file.FullName
             }
         })
+
+    # The places where a test file imports the module under test: the samples, and the test files
+    # that are installed or copied as a model.
+    $testFiles = foreach ($folder in 'Templates', 'powershell-standards/Examples', 'standards/examples') {
+        $folderPath = Join-Path -Path $repositoryRoot -ChildPath $folder
+        Get-ChildItem -LiteralPath $folderPath -Filter '*.Tests.ps1' -File -Recurse
+    }
+    $importGuardCases = @($sampleCases) + @(foreach ($file in $testFiles) {
+            @{
+                RelativePath = $file.FullName.Substring($repositoryRoot.Length + 1).Replace('\', '/')
+                FullPath = $file.FullName
+            }
+        })
 }
 
 BeforeAll {
@@ -355,19 +368,44 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         @($failures) -join '; ' | Should-BeString ''
     }
 
-    It 'Imports a module under test by its folder in <RelativePath>' -ForEach $sampleCases {
-        # A guard that tests the name alone is satisfied by an installed copy of the module, and
-        # the tests then run that copy (TST-05).
+    It 'Imports a module under test by its folder in <RelativePath>' -ForEach $importGuardCases {
+        # A guard whose condition asks Get-Module is satisfied by a copy that is not the code
+        # under test: by any copy when it asks for the name, and by the source beside a second
+        # copy when it looks for the source among the copies (TST-05). The guard of the rule
+        # reads the copies into a variable first, so no condition of an if statement may call
+        # Get-Module, in any spelling. A query with -ListAvailable asks what is installed and is
+        # left alone.
         $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
-        $fences = @(& $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' })
+        $units = if ($FullPath -like '*.ps1') {
+            [PSCustomObject]@{ Line = 1; Code = $text }
+        } else {
+            & $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' }
+        }
 
-        $byName = foreach ($fence in $fences) {
-            if ($fence.Code -match 'if \(-not \(Get-Module -Name \w+\)\)') {
-                "line $($fence.Line)"
+        $inCondition = foreach ($unit in $units) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseInput(
+                $unit.Code, [ref]$null, [ref]$null)
+            $ifStatements = $ast.FindAll(
+                { param($node) $node -is [System.Management.Automation.Language.IfStatementAst] }, $true)
+            $clauses = foreach ($ifStatement in $ifStatements) {
+                $ifStatement.Clauses
+            }
+            foreach ($clause in $clauses) {
+                $calls = $clause.Item1.FindAll(
+                    {
+                        param($node)
+                        $node -is [System.Management.Automation.Language.CommandAst] -and
+                        $node.GetCommandName() -eq 'Get-Module'
+                    }, $true)
+                foreach ($call in $calls) {
+                    if ($call.Extent.Text -notmatch '-ListAvailable') {
+                        "line $($unit.Line + $call.Extent.StartLineNumber - 1)"
+                    }
+                }
             }
         }
 
-        @($byName) -join '; ' | Should-BeString ''
+        @($inCondition | Sort-Object -Unique) -join '; ' | Should-BeString ''
     }
 
     It 'Names only files that exist in <RelativePath>' -ForEach $markdownCases {

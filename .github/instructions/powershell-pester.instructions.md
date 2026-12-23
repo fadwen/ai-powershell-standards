@@ -24,10 +24,10 @@ specific topics are listed at the end.
 - **TST-04** Tag every `Describe` block. Use consistent tags: the test type, such as `Unit` or
   `Integration`, and a second tag for the category within it, as in `-Tag 'Unit', 'Public'`. `None`
   is reserved by Pester and MUST NOT be used as a tag.
-- **TST-05** Import a module under test only when the copy under test is not already loaded, and do
-  not remove it afterwards. Tell the copy by the folder it was loaded from, not by its name, and
-  remove a copy from another folder before the import. Only the module's contract test imports it
-  with `-Force`.
+- **TST-05** Import a module under test only when the copy under test is not the only copy loaded,
+  and do not remove it afterwards. Tell the copy by the folder it was loaded from, not by its name,
+  and remove every other copy before the import. Only the module's contract test imports it with
+  `-Force`.
 - **TST-06** The tests of a function SHOULD have the standard structure: one `Describe` named after
   the function, with the contexts `Parameter Validation`, `Core Functionality`, `Error Handling`,
   and `Performance Requirements`.
@@ -213,9 +213,10 @@ manifest and name the module in mocks:
 
 BeforeAll {
     $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
-    if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $moduleRoot)) {
-        # A copy that was loaded from another folder is not the code under test.
-        Get-Module -Name ModuleName | Remove-Module -Force
+    $loadedCopies = @(Get-Module -Name ModuleName)
+    if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $moduleRoot) {
+        # The copy in this folder is the code under test, and it has to be the only one loaded.
+        $loadedCopies | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $moduleRoot -ChildPath 'ModuleName.psd1')
     }
 }
@@ -252,13 +253,33 @@ visible to the next, which is what the shuffled run in TST-46 exists to catch. A
 session keeps the code it loaded, so after editing the module, import it once with `-Force` or run
 the tests in a new process, as CI does.
 
-The guard compares `ModuleBase`, the folder that the loaded copy came from. A test of the name
-alone, `if (-not (Get-Module -Name ModuleName))`, is satisfied by any copy: with an installed
-release of the module loaded in the session, it skipped the import, the tests ran the installed
-code, and `InModuleScope` reached that copy. With the guard above the same tests ran the source,
-with one copy loaded afterwards. Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1,
-and Windows PowerShell 5.1, in a folder whose name holds a space. The comparison cost less than
-0.1 ms for a copy that was already loaded.
+The guard asks two things: that one copy is loaded, and that its `ModuleBase`, the folder it
+came from, is the folder under test. A test of the name alone,
+`if (-not (Get-Module -Name ModuleName))`, is satisfied by any copy: with an installed release of
+the module loaded in the session, it skipped the import, the tests ran the installed code, and
+`InModuleScope` reached that copy. A guard that only looks for the source among the loaded copies
+is satisfied while a second copy is loaded beside it. Four tests of one module, run with each
+guard, on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, in a
+folder whose name holds a space:
+
+| Loaded before the run | By name | Source among the copies | The guard above |
+| --- | --- | --- | --- |
+| Nothing | 4 passed | 4 passed | 4 passed |
+| The installed copy | 2 passed | 4 passed | 4 passed |
+| The source | 4 passed | 4 passed | 4 passed |
+| The source, then the installed copy | 0 passed | 0 passed | 4 passed |
+| The installed copy, then the source | 1 passed | 1 passed | 4 passed |
+
+With two copies loaded, `Mock -ModuleName` and `InModuleScope` end with an error that says so, and
+the exported command is that of the copy that was imported last. The guard above left one copy
+loaded in every row. It cost less than 0.1 ms for a copy that was already the only one.
+
+The guard makes a test file run the copy beside it, whatever was imported before the run. A
+pipeline that imports a staged or built copy and then runs these tests therefore tests the source:
+the guard removes the staged copy, and it writes no message. The staged copy has its own check,
+the import in a new process of MOD-11. A project whose tests are meant to run the staged copy sets
+`$moduleRoot` to that folder in the test files, for example from an environment variable that the
+pipeline sets, so that the choice is written where the tests are.
 
 **TST-22.** `-ParameterFilter` counts the calls that match it and passes over the rest. Measured on
 the same three versions, for a function that calls `Remove-PartialAccount` for the failed name and

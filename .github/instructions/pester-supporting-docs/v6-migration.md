@@ -89,9 +89,10 @@ BeforeDiscovery {
 BeforeDiscovery {
     $testsRoot = Split-Path -Path $PSScriptRoot -Parent
     $repositoryRoot = Split-Path -Path $testsRoot -Parent
-    if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $repositoryRoot)) {
-        # A copy that was loaded from another folder is not the code under test.
-        Get-Module -Name ModuleName | Remove-Module -Force
+    $loadedCopies = @(Get-Module -Name ModuleName)
+    if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $repositoryRoot) {
+        # The copy in this folder is the code under test, and it has to be the only one loaded.
+        $loadedCopies | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $repositoryRoot -ChildPath 'ModuleName.psd1')
     }
     $cases = Get-ModuleTestCase
