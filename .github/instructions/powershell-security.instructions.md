@@ -395,8 +395,8 @@ param(
 ```
 
 **SEC-17.** The character check does not see what Windows does with a name afterwards. Measured on
-Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: `dir.` and
-`file.txt `, with a space at its end, hold no invalid character, and
+Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: `dir.`, and
+`file.txt` with a space after it, hold no invalid character, and
 `[System.IO.Path]::GetFullPath()` returned the paths of `dir` and `file.txt` for them, so two
 names address one item. `NUL` under a folder resolved to the device `\\.\NUL`, outside every
 folder. A name with a colon, which would address an alternate data stream, is refused by the
