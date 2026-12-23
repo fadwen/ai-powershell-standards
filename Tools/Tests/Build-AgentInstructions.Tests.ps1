@@ -46,6 +46,28 @@ BeforeDiscovery {
                 FullPath = $file.FullName
             }
         })
+
+    # The places where a test file imports the module under test: the samples, and the test files
+    # that are installed or copied as a model.
+    $testFiles = foreach ($folder in 'Templates', 'powershell-standards/Examples', 'standards/examples') {
+        $folderPath = Join-Path -Path $repositoryRoot -ChildPath $folder
+        Get-ChildItem -LiteralPath $folderPath -Filter '*.Tests.ps1' -File -Recurse
+    }
+    $importGuardCases = @($sampleCases) + @(foreach ($file in $testFiles) {
+            @{
+                RelativePath = $file.FullName.Substring($repositoryRoot.Length + 1).Replace('\', '/')
+                FullPath = $file.FullName
+            }
+        })
+
+    # The files that give PSScriptAnalyzer a list of severities, in a sample or in a sentence: after
+    # the -Severity parameter in any spelling, or under a Severity key. Pester fails the discovery
+    # of this whole file for an empty -ForEach (TST-30), so when the last list leaves the
+    # documents, the test that uses these cases goes with it.
+    $severityCases = @($sampleCases | Where-Object {
+            [System.IO.File]::ReadAllText($_.FullPath) -match
+            '(?<![\w$.])-Severity[ \t]+\S|(?<![-.\w$])Severity[ \t]*=[ \t]*\S'
+        })
 }
 
 BeforeAll {
@@ -309,6 +331,53 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         @($failures) -join '; ' | Should-BeString ''
     }
 
+    It 'Reports a file that does not parse with each severity filter in <RelativePath>' -ForEach $severityCases {
+        # A parse error has the severity ParseError, which a list of Error and Warning leaves
+        # out. Each list that a sample or a sentence gives is run the way it is given: after the
+        # -Severity parameter, or under the Severity key of the settings. The list is read bare,
+        # in quotes, and inside @(). A value that cannot be read, such as a variable, fails the
+        # test, so that a list this test does not check is a decision and not an accident.
+        $brokenFolder = Join-Path -Path $TestDrive -ChildPath 'broken'
+        $null = New-Item -Path $brokenFolder -ItemType Directory -Force
+        $brokenPath = Join-Path -Path $brokenFolder -ChildPath 'Get-Broken.ps1'
+        Set-Content -LiteralPath $brokenPath -Value "function Get-Broken {`n    if (`$true) {" -Encoding ascii
+        $text = [System.IO.File]::ReadAllText($FullPath)
+        $forms = @(
+            @{ Form = 'parameter'; Pattern = '(?<![\w$.])-Severity[ \t]+(?<value>\S[^\r\n]*)' }
+            @{ Form = 'key'; Pattern = '(?<![-.\w$])Severity[ \t]*=[ \t]*(?<value>\S[^\r\n]*)' }
+        )
+        $itemPattern = '[''"]?(?<name>[A-Za-z]+)[''"]?'
+        $listPattern = "^@?\(?\s*(?<items>$itemPattern(?:\s*,\s*$itemPattern)*)"
+
+        $checked = 0
+        $problems = foreach ($form in $forms) {
+            foreach ($match in [regex]::Matches($text, $form.Pattern)) {
+                $value = $match.Groups['value'].Value
+                $list = [regex]::Match($value, $listPattern)
+                if (-not $list.Success) {
+                    "the $($form.Form) value '$value' cannot be read"
+                    continue
+                }
+
+                $severity = @($list.Groups['name'].Captures | ForEach-Object { $_.Value })
+                $analyzerParameters = @{ Path = $brokenFolder; Recurse = $true }
+                if ($form.Form -eq 'key') {
+                    $analyzerParameters['Settings'] = @{ Severity = $severity }
+                } else {
+                    $analyzerParameters['Severity'] = $severity
+                }
+                $findings = @(Invoke-ScriptAnalyzer @analyzerParameters)
+                $checked++
+                if (@($findings | Where-Object { "$($_.Severity)" -eq 'ParseError' }).Count -eq 0) {
+                    "the $($form.Form) list '$($severity -join ', ')' reports no parse error"
+                }
+            }
+        }
+
+        $checked | Should-BeGreaterThan 0
+        @($problems | Sort-Object -Unique) -join '; ' | Should-BeString ''
+    }
+
     It 'Imports a module in a new process with the call of the MOD-11 sample' {
         # The call is taken from the rule as it is written, and run on the example module. A call
         # that the child process cannot parse ends with exit code 1 and returns no name.
@@ -545,6 +614,46 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($failures) -join '; ' | Should-BeString ''
+    }
+
+    It 'Imports a module under test by its folder in <RelativePath>' -ForEach $importGuardCases {
+        # A guard whose condition asks Get-Module is satisfied by a copy that is not the code
+        # under test: by any copy when it asks for the name, and by the source beside a second
+        # copy when it looks for the source among the copies (TST-05). The guard of the rule
+        # reads the copies into a variable first, so no condition of an if statement may call
+        # Get-Module, in any spelling. A query with -ListAvailable asks what is installed and is
+        # left alone.
+        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
+        $units = if ($FullPath -like '*.ps1') {
+            [PSCustomObject]@{ Line = 1; Code = $text }
+        } else {
+            & $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' }
+        }
+
+        $inCondition = foreach ($unit in $units) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseInput(
+                $unit.Code, [ref]$null, [ref]$null)
+            $ifStatements = $ast.FindAll(
+                { param($node) $node -is [System.Management.Automation.Language.IfStatementAst] }, $true)
+            $clauses = foreach ($ifStatement in $ifStatements) {
+                $ifStatement.Clauses
+            }
+            foreach ($clause in $clauses) {
+                $calls = $clause.Item1.FindAll(
+                    {
+                        param($node)
+                        $node -is [System.Management.Automation.Language.CommandAst] -and
+                        $node.GetCommandName() -eq 'Get-Module'
+                    }, $true)
+                foreach ($call in $calls) {
+                    if ($call.Extent.Text -notmatch '-ListAvailable') {
+                        "line $($unit.Line + $call.Extent.StartLineNumber - 1)"
+                    }
+                }
+            }
+        }
+
+        @($inCondition | Sort-Object -Unique) -join '; ' | Should-BeString ''
     }
 
     It 'Names only files that exist in <RelativePath>' -ForEach $markdownCases {
