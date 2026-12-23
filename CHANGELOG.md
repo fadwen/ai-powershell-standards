@@ -10,16 +10,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   not add a member to it or change its properties, unless that is what the command is for, and
   emits a new object to add a property. `Add-Member` on the input left the new property on the
   caller's object, and a second call wrote `MemberAlreadyExists`.
-- FUN-28: a property name that comes from data is not passed to `-Property` of `Select-Object`,
-  `Sort-Object`, `Group-Object`, or `Measure-Object`, which read it as a wildcard pattern. For a
-  column named `Price[USD]`, `Select-Object` and `Measure-Object` returned two other columns
-  without an error. A script block that reads `PSObject.Properties[$name]` gives the right result.
+- FUN-28: a property name that comes from data is not passed to a parameter that takes a
+  property name, which reads it as a wildcard pattern: `-Property` of `Select-Object`,
+  `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`, `Compare-Object`,
+  `ConvertTo-Html`, and the `Format-` commands, `-ExcludeProperty` and `-ExpandProperty` of
+  `Select-Object`, and `-MemberName` of `ForEach-Object`. For a column named `Price[USD]`,
+  `Select-Object` and `Measure-Object` returned two other columns, `Sort-Object` sorted by
+  another column, and `Where-Object` returned no rows. A script block that reads
+  `PSObject.Properties[$name]` gives the right result.
 
 ### Changed
 
 - The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
-  PowerShell 5.1, which writes the array as one object, and the STY-42 note gives the form that
-  counts the elements on every version: `@(($json | ConvertFrom-Json))`.
+  PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around
+  the call counts some arrays wrongly on one version or the other, with and without parentheses
+  inside it, and gives the form that keeps the array whole on both: `-NoEnumerate` where
+  `ConvertFrom-Json` has the parameter.
 - DOC-03: in a script without a `param()` block, two blank lines separate the help block from a
   function that follows it. With one, the block is the help of the function and `Get-Help` shows
   no synopsis for the script.

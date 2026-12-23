@@ -70,9 +70,11 @@ instructions shows them together.
   function body, end with `$PSCmdlet.ThrowTerminatingError()` when it is empty or whitespace, and
   pass on the trimmed value.
 - **FUN-28** A property name that comes from data, such as a column header, MUST NOT be passed to
-  the `-Property` parameter of `Select-Object`, `Sort-Object`, `Group-Object`, or `Measure-Object`,
-  which read it as a wildcard pattern. Read the value with `$object.PSObject.Properties[$name]`,
-  and give those commands a script block that does.
+  a parameter that takes a property name, because such a parameter reads it as a wildcard pattern:
+  `-Property` of `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`,
+  `Compare-Object`, `ConvertTo-Html`, and the `Format-` commands, `-ExcludeProperty` and
+  `-ExpandProperty` of `Select-Object`, and `-MemberName` of `ForEach-Object`. Read the value with
+  `$object.PSObject.Properties[$name]`, and give the command a script block that does.
 
 ### State changes
 
@@ -195,7 +197,7 @@ same result as the first:
 ```powershell
 process {
     foreach ($item in $InputObject) {
-        $copy = [ordered]@{}
+        $copy = [ordered]@{ PSTypeName = 'Contoso.KeyedRecord' }
         foreach ($property in $item.PSObject.Properties) {
             $copy[$property.Name] = $property.Value
         }
@@ -206,9 +208,31 @@ process {
 }
 ```
 
-`$item | Select-Object -Property *, @{ Name = 'Key'; Expression = { ... } }` gave the same result
-and is the shorter form. A command whose job is to change its input, such as one with the verb
-`Set` or `Update`, says so in its help and is covered by FUN-30.
+The new object gets a type name of its own (FUN-10). It does not carry the type name of the input:
+without the `PSTypeName` key, the copy of an object of the type `Contoso.Record` had only the type
+names of a `PSCustomObject`.
+
+The copy is of the top level only. For an input whose `Tags` property holds a `List[string]`, the
+`Tags` of the copy was the same list, so a function that adds to it changes the caller's object.
+Copy such a value as well before changing it: with
+`$copy['Tags'] = [System.Collections.Generic.List[string]]::new([string[]]$item.Tags)`, an added
+tag left the caller's list as it was.
+
+The loop is for an object. The `PSObject.Properties` of a dictionary are its own members, `Keys`,
+`Values`, `Count`, and the rest, and not its entries (FUN-26): for `@{ Name = 'n' }` the loop
+copied seven such members and no `Name`. Copy a dictionary into a new dictionary:
+
+```powershell
+$copy = [ordered]@{}
+foreach ($entry in $item.GetEnumerator()) {
+    $copy[$entry.Key] = $entry.Value
+}
+```
+
+For an object, `$item | Select-Object -Property *, @{ Name = 'Key'; Expression = { ... } }` gave
+the same properties and is the shorter form. Its result has the type name
+`Selected.System.Management.Automation.PSCustomObject`. A command whose job is to change its
+input, such as one with the verb `Set` or `Update`, says so in its help and is covered by FUN-30.
 
 **FUN-23.** `[ValidateNotNullOrWhiteSpace()]` exists in PowerShell 7.6 but not in Windows
 PowerShell 5.1.
@@ -395,15 +419,31 @@ $connection = Connect-Database -Server $server -ErrorAction Stop
 | Call | Result |
 | --- | --- |
 | `Select-Object -Property $name` | The columns `PriceU` and `PriceS`, no error |
+| `Select-Object -Property * -ExcludeProperty $name` | Keeps `Price[USD]` and drops `PriceU` and `PriceS`, no error |
+| `Format-Table`, `Format-List`, and `ConvertTo-Html` with `-Property $name` | The columns `PriceU` and `PriceS`, no error |
 | `Measure-Object -Property $name -Sum` | The sums of `PriceU` and of `PriceS`, no error |
-| `Sort-Object -Property $name -Descending` | The wrong order on PowerShell 7, the right one on 5.1 |
-| `Group-Object -Property $name` | The error `ExpressionGlobbing2` |
+| `Sort-Object -Property $name -Descending` | The order of `PriceS`, no error |
+| `Where-Object -Property $name -EQ -Value 3` | No rows, and the error `AmbiguousPropertyName` for each row |
+| `Group-Object -Property $name`, `Compare-Object -Property $name` | The error `ExpressionGlobbing2` |
+| `Select-Object -ExpandProperty $name` | The error `MutlipleExpandProperties` for each row |
+| `ForEach-Object -MemberName $name` | The error `AmbiguousPropertyOrMethodName` for each row |
 | `$row.$name` and `$row.PSObject.Properties[$name].Value` | The value of `Price[USD]` |
 
-`[WildcardPattern]::Escape()` does not repair the calls: with the escaped name, `Select-Object`
-returned a property whose name holds the backticks, `Measure-Object` ended with an error, and
-`Group-Object` returned one group without a name. A script block that reads the property gave the
-right result with each command, on all three versions:
+The rows were four, and each of the three columns puts them in another order, so the order that
+`Sort-Object` returned could be read: it was that of `PriceS` on all three versions, for three
+orders of the input.
+
+The wrong answer does not need a second column that the pattern matches. For an object that has
+`Price[USD]` with the value 3 and no such column, `Where-Object -Property $name -EQ -Value 3`
+returned no row, and outside strict mode it wrote no error. `Select-Object -Property $name`
+returned an object without properties on PowerShell 7, and the `Price[USD]` column on 5.1.
+
+`[WildcardPattern]::Escape()` does not repair the calls. With the escaped name, `Select-Object`
+returned a property whose name holds the backticks, `Measure-Object` ended with an error,
+`Group-Object` returned one group without a name, and `Where-Object` returned no rows.
+`Sort-Object` did not sort: PowerShell 7 returned the rows in the order in which they came, and
+5.1 in an order that matched no column and changed with the input. A script block that reads the
+property gave the right result with each command, on all three versions:
 
 ```powershell
 $getValue = { $_.PSObject.Properties[$name].Value }
@@ -412,9 +452,28 @@ $sorted = $rows | Sort-Object -Property $getValue -Descending
 $groups = $rows | Group-Object -Property $getValue
 $total = ($rows | ForEach-Object -Process $getValue | Measure-Object -Sum).Sum
 $column = $rows | Select-Object -Property @{ Name = $name; Expression = $getValue }
+$matching = $rows | Where-Object { $_.PSObject.Properties[$name].Value -eq 3 }
+$values = $rows | ForEach-Object -Process $getValue
+$differences = Compare-Object -ReferenceObject $rows -DifferenceObject $otherRows -Property $getValue
 ```
 
-A name that the code itself writes, such as `-Property Name`, is not data and is passed as it is.
+`ForEach-Object -Process $getValue` takes the place of `-ExpandProperty` and of `-MemberName`. The
+calculated property of the fourth line is also what `Format-Table`, `Format-List`, and
+`ConvertTo-Html` take: each then showed the column `Price[USD]` with its value. To drop the column,
+build the object without it, since the names that `-Property` and `-ExcludeProperty` would be given
+are patterns again:
+
+```powershell
+$kept = [ordered]@{}
+foreach ($property in $row.PSObject.Properties) {
+    if (-not [string]::Equals($property.Name, $name, [System.StringComparison]::OrdinalIgnoreCase)) {
+        $kept[$property.Name] = $property.Value
+    }
+}
+```
+
+`[PSCustomObject]$kept` then had the columns `Id`, `PriceU`, and `PriceS`. A name that the code
+itself writes, such as `-Property Name`, is not data and is passed as it is.
 
 **FUN-30.** `ShouldProcess` gives the caller `-WhatIf` and `-Confirm`:
 

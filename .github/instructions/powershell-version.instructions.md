@@ -252,10 +252,12 @@ None of these raises a parse error. Each was measured on PowerShell 7.6 and Wind
 | `[System.Net.HttpStatusCode]` | Defines 429 | Does not define 429 |
 | A 4xx or 5xx reply to `Invoke-WebRequest` | Returned when `-SkipHttpErrorCheck` is passed | Thrown as a `WebException` |
 
-Put the `ConvertFrom-Json` call in parentheses of its own before `@()` counts or pipes its result:
-`@(($json | ConvertFrom-Json))`. STY-42 has the measurement. Sort explicitly before relying on the
-order of groups. Build an archive entry by entry, with `/` in
-the names, when it must open on another platform. Read an HTTP status as an integer, not by name.
+Keep a JSON array whole before the code counts or loops over it: pass `-NoEnumerate` where
+`ConvertFrom-Json` has the parameter (VER-09). `@()` around the call counts some arrays wrongly on
+one version or the other, with and without parentheses inside it. STY-42 has the sample and the
+measurement. Sort explicitly before relying on the order of groups. Build an archive entry by
+entry, with `/` in the names, when it must open on another platform. Read an HTTP status as an
+integer, not by name.
 
 A statement used as an expression enumerates its output on both versions. A `WebHeaderCollection`
 assigned from an `if` expression therefore arrives as an array of its key names; assign it inside
