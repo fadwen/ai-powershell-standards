@@ -11,7 +11,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   severity of its own, `ParseError`, which that list leaves out: for a file with unclosed braces
   the call returned nothing and the step passed. The samples now pass
   `-Severity ParseError, Error, Warning`, and CIC-01 requires `ParseError` in every severity filter.
-  A workflow that was copied from the sample has the old list: add `ParseError` to it.
+  The `Severity` key of a settings file filters the same way, and CIC-01 names it too. A workflow
+  that was copied from the sample has the old list: add `ParseError` to it, and to a `Severity` key
+  in `PSScriptAnalyzerSettings.psd1` if the project has one.
 
 ## [2.1.0] - 2026-12-22
 

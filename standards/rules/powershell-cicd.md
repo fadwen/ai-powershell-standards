@@ -7,7 +7,8 @@ repository that contains PowerShell code.
 
 - **CIC-01** A pull request pipeline runs PSScriptAnalyzer and Pester, and fails when either reports
   a problem. A module that ships compiled help also runs the help checks. An analyzer call that
-  filters by severity MUST name `ParseError` in the list.
+  filters by severity, with the `-Severity` parameter or with the `Severity` key of its settings,
+  MUST name `ParseError` in the list.
 - **CIC-02** Install build tools at a fixed version, for example
   `Install-PSResource -Name Pester -Version 6.3.0`. An unpinned install can change what a passing
   build means.
@@ -118,12 +119,17 @@ not measure coverage. The alternative is the minimal gate shown under "The CI ga
 called without parameters.
 
 **CIC-01.** PSScriptAnalyzer reports a file that does not parse with a severity of its own,
-`ParseError`, and a severity list of `Error` and `Warning` leaves that out. Measured with
-PSScriptAnalyzer 1.25.0 on PowerShell 7.6.11 and PowerShell 7.7.1, for a file whose braces are not
-closed: with that list the call returned nothing and raised no error, with or without a settings
-file, and the step passed. With `ParseError` in the list it returned both findings. A call without `-Severity`
-returned them too, and so did the `PSGallery` and `ScriptSecurity` presets and the settings file
-below.
+`ParseError`, and a severity list of `Error` and `Warning` leaves that out. The list can stand in
+two places: after the `-Severity` parameter, and under the `Severity` key of a settings file or of
+a hashtable that is passed to `-Settings`. It filters the same way in both. Measured with
+PSScriptAnalyzer 1.25.0 on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for a
+file whose braces are not closed: with that list in either place the call returned nothing and
+raised no error, and the step passed. The parameter with that list did the same beside the
+settings file below. With `ParseError` in the list, in either place, the call returned both
+findings. A call that gives no severity list returned them too: with no filter at all, with the
+`PSGallery` and `ScriptSecurity` presets, with `-IncludeRule` or `-ExcludeRule`, and with the
+settings file below, which has no `Severity` key. Moving a list from the call into the settings
+file therefore changes nothing: the key needs `ParseError` as the parameter does.
 
 The runner and the Pester settings files are kept in the `Tests` folder. A `build` folder beside
 `Tests` is the alternative; both are one level below the repository root, so the scripts are the
