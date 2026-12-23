@@ -4,6 +4,23 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- STY-24: a key or an identifier is compared with an ordinal comparison that states its case
+  rule, and a dictionary or a set of such keys gets the matching `StringComparer`. `-eq` and
+  `-ceq` treat a composed and a decomposed accented letter as equal, a `@{}` key does so on
+  Windows PowerShell 5.1 and not on PowerShell 7, and `-Unique` keeps `a` and `A` apart on
+  `Select-Object` and not on `Sort-Object`.
+- STY-53: a script block that is made in a loop and run later is closed over the loop variable
+  with `.GetNewClosure()`. Without it every block reads the last value.
+
+### Changed
+
+- The STY-32 note says when the `-Path` of `New-Item` is a pattern: with `-Name`, an item for the
+  folder `a[1]` was created in the folder `a1`. The whole path of the new item goes in `-Path`.
+- The STY-52 note says not to tell failures apart by the text of the message, which differs
+  between Windows PowerShell 5.1 and PowerShell 7 and with the UI culture.
+
 ## [2.1.0] - 2026-12-22
 
 ### Added

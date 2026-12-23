@@ -64,6 +64,11 @@ change. Do not reformat code that the task does not otherwise touch.
 - **STY-23** Apply the `-f` operator inside the parentheses of a command argument:
   `Write-Verbose ('{0} items' -f $count)`. Written after the closing parenthesis, `-f` is passed to
   the command as an argument.
+- **STY-24** Compare a key or an identifier, such as a file name, an account name, or a hash, with
+  an ordinal comparison that states its case rule: `[string]::Equals()` with
+  `[System.StringComparison]::Ordinal` or `OrdinalIgnoreCase`. A dictionary or a set of such keys
+  is created with the matching `[System.StringComparer]`. `-eq`, `-ceq`, and `@{}` compare by the
+  rules of a language, and `-Unique` does not mean the same on every command.
 
 ### Paths and files
 
@@ -115,6 +120,9 @@ change. Do not reformat code that the task does not otherwise touch.
   failure into an empty answer. Call it with `-ErrorAction Stop` inside `try`, and tell "not found"
   from every other failure in `catch`. Not found is an answer. Any other failure is reported, and
   the code takes the branch that changes nothing.
+- **STY-53** A script block that is made in a loop and run later MUST be closed over the loop
+  variable with `.GetNewClosure()`. Without it the block reads the variable when it runs, and every
+  block sees the last value.
 
 ## Notes and examples
 
@@ -229,6 +237,33 @@ Write-Warning ('{0} of {1} items failed.' -f $failedCount, $totalCount)
 Write-Warning ('{0} of {1} items failed.') -f $failedCount, $totalCount
 ```
 
+**STY-24.** A composed and a decomposed `e` with an acute accent look the same and are different
+sequences of characters, U+00E9 against U+0065 U+0301. Measured on PowerShell 7.6.11, PowerShell
+7.7.1, and Windows PowerShell 5.1:
+
+| Comparison | The two forms of the letter | `ABC` and `abc` |
+| --- | --- | --- |
+| `-eq` | Equal | Equal |
+| `-ceq` | Equal | Different |
+| `[string]::Equals()` with `Ordinal` | Different | Different |
+| `[string]::Equals()` with `OrdinalIgnoreCase` | Different | Equal |
+| A key of `@{}` or `[ordered]@{}` | One key on 5.1, two on PowerShell 7 | One key |
+| A key of a `Dictionary` or `HashSet` with `OrdinalIgnoreCase` | Two keys | One key |
+
+For `a` and `A`, `Select-Object -Unique` and `Get-Unique` returned both, and `Sort-Object -Unique`
+and `Group-Object` returned one. An identifier is the same only when its characters are, so the
+language rules give a wrong answer for it, and a different one on each version for a hashtable:
+
+```powershell
+$sizeByName = [System.Collections.Generic.Dictionary[string, long]]::new(
+    [System.StringComparer]::OrdinalIgnoreCase)
+$seenHashes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+$isSameAccount = [string]::Equals($accountName, $ownerName, [System.StringComparison]::OrdinalIgnoreCase)
+```
+
+Text that a person reads and sorts is the other case: `-eq` and `Sort-Object` are right for it.
+
 **STY-30.** On Windows PowerShell 5.1 `Join-Path` accepts one child path. Nest the calls in code that
 must run there; `Join-Path -Path $root -ChildPath 'a' -AdditionalChildPath 'b'` needs PowerShell 6 or
 later.
@@ -246,7 +281,11 @@ $fullPath = Convert-Path -LiteralPath $Path -ErrorAction Stop
 
 **STY-32.** `-Path` treats `[`, `]`, `*`, and `?` as wildcard characters, so
 `Get-Content -Path 'report[1].txt'` finds nothing. `New-Item` and `Join-Path` have no `-LiteralPath`
-parameter; their `-Path` is correct.
+parameter; their `-Path` is correct. For `New-Item` that holds only when the whole path of the new
+item is in `-Path`. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1,
+with the folders `a[1]` and `a1` side by side: `New-Item -Path <base>\a[1] -Name 'named.txt'` created the file in `a1`, and
+`New-Item -Path (Join-Path -Path <base>\a[1] -ChildPath 'joined.txt')` created it in `a[1]`. A new
+folder `sub[2]` that was made the second way kept its name. With `-Name`, the path is a pattern.
 
 **STY-33.** `-Encoding utf8` writes a byte order mark on Windows PowerShell 5.1 and none on
 PowerShell 7. To write UTF-8 without a byte order mark on both:
@@ -420,7 +459,11 @@ if ($canRemove -and $PSCmdlet.ShouldProcess($folderPath, 'Remove folder')) {
 
 The typed `catch` is the one that ERR-20 describes: one expected failure, with its reason. Where a
 command has no exception type for "not found", tell it apart by the error ID or by the status code
-of the reply. The safe branch is the one that changes nothing: a folder that could not be listed is
+of the reply, never by the text of the message. Measured for `[int]'x'` and for
+`ConvertFrom-Json` on incomplete JSON: the exception type and the error ID were the same on
+PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, and the message of each differed
+between Windows PowerShell and PowerShell 7. With a German UI culture, PowerShell 7.6.11 wrote the
+message of the cast in German. The safe branch is the one that changes nothing: a folder that could not be listed is
 kept, and a count that could not be read is reported as unknown, not as zero. Run on the same three
 versions, the sample removed a folder that held only its own file and its own subfolder, kept one
 that held another file, kept one whose own subfolder held another file, kept the unreadable one and
@@ -437,3 +480,17 @@ no error on all three. `-LiteralPath <folder> -Filter '*.md'` did the same on Po
 the folder by `-LiteralPath` without `-Filter`, as the sample does, and match the names in the
 code. A listing of the items to remove is covered too: when it fails without a word, nothing is
 removed and nothing is reported.
+
+**STY-53.** A script block keeps the name of a variable, not its value. Measured on PowerShell
+7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for two calculated properties that a loop
+builds for the columns `A` and `B` of a row with the values 1 and 2:
+
+```powershell
+$properties = foreach ($name in 'A', 'B') {
+    @{ Name = $name; Expression = { $_.$name }.GetNewClosure() }
+}
+$row | Select-Object -Property $properties
+```
+
+Without `.GetNewClosure()` both properties read column `B` and the result was 2 and 2. With it the
+result was 1 and 2.
