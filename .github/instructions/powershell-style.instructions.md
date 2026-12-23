@@ -291,7 +291,8 @@ $fullPath = Convert-Path -LiteralPath $Path -ErrorAction Stop
 `Get-Content -Path 'report[1].txt'` finds nothing. `New-Item` and `Join-Path` have no `-LiteralPath`
 parameter; their `-Path` is correct. For `New-Item` that holds only when the whole path of the new
 item is in `-Path`. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1,
-with the folders `a[1]` and `a1` side by side: `New-Item -Path <base>\a[1] -Name 'named.txt'` created the file in `a1`, and
+with the folders `a[1]` and `a1` side by side: `New-Item -Path <base>\a[1] -Name 'named.txt'`
+created the file in `a1`, and
 `New-Item -Path (Join-Path -Path <base>\a[1] -ChildPath 'joined.txt')` created it in `a[1]`. A new
 folder `sub[2]` that was made the second way kept its name. With `-Name`, the path is a pattern.
 
