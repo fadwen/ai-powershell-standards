@@ -370,8 +370,8 @@ function Remove-StaleReport {
     )
 
     $cutoff = (Get-Date).AddDays(-$OlderThanDays)
-    $staleFiles = Get-ChildItem -LiteralPath $LiteralPath -Filter '*.html' -File -ErrorAction Stop |
-        Where-Object { $_.LastWriteTime -lt $cutoff }
+    $staleFiles = Get-ChildItem -LiteralPath $LiteralPath -File -ErrorAction Stop |
+        Where-Object { $_.Extension -eq '.html' -and $_.LastWriteTime -lt $cutoff }
 
     foreach ($file in $staleFiles) {
         if ($PSCmdlet.ShouldProcess($file.FullName, 'Remove report')) {
