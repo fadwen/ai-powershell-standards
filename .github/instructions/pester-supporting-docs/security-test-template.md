@@ -112,6 +112,28 @@ Describe 'Read-ThingFile path handling' -Tag 'Security', 'InputValidation' {
         { Read-ThingFile -Root $root -ChildPath $outsidePath } |
             Should-Throw -FullyQualifiedErrorId 'PathOutsideRoot,Read-ThingFile'
     }
+
+    It 'Should refuse a path through a link that leads out of the root' {
+        # A junction on Windows and a symbolic link elsewhere, because neither needs elevation.
+        # The text of the path is inside the root, and the file behind the link exists.
+        $isWindowsHost = $PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows
+        $linkPath = Join-Path -Path $root -ChildPath 'link'
+        $linkType = if ($isWindowsHost) { 'Junction' } else { 'SymbolicLink' }
+        $null = New-Item -Path $linkPath -ItemType $linkType -Value $sibling
+        try {
+            $childPath = Join-Path -Path 'link' -ChildPath 'outside.txt'
+
+            { Read-ThingFile -Root $root -ChildPath $childPath } |
+                Should-Throw -FullyQualifiedErrorId 'PathOutsideRoot,Read-ThingFile'
+        } finally {
+            # The link is removed as a link. A recursive removal can empty the folder behind it.
+            if ($isWindowsHost) {
+                [System.IO.Directory]::Delete($linkPath)
+            } else {
+                [System.IO.File]::Delete($linkPath)
+            }
+        }
+    }
 }
 
 Describe 'Connect-ThingService credential handling' -Tag 'Security', 'CredentialHandling' {
@@ -745,6 +767,10 @@ A test proves a control only if it fails when the control is missing:
 
 - The files outside the root exist. Without the check, `Read-ThingFile` would return their content
   and `Should-Throw` would fail.
+- The link leads to a folder that holds a file, and the text of the path through it is inside the
+  root. Against a `Read-ThingFile` that only compares the resolved path with the root, no error
+  was raised and the test failed. The test makes the link itself and removes it in `finally`, as
+  a link, before Pester cleans up `$TestDrive`.
 - The mock of `Invoke-RestMethod` lets `Should-NotInvoke` show that a rejected name never reached
   the service. An error ID alone would not show that.
 - The first assertion on the captured text shows that the verbose stream is in it. An empty capture
@@ -836,7 +862,7 @@ reported as inconclusive, not as passed, so a missing cache cannot look like a s
 - Test all forms of malicious input.
 - Validate parameter length limits.
 - Test encoding and special characters.
-- Verify path traversal prevention.
+- Verify path traversal prevention, also for a path through a symbolic link or a junction (SEC-12).
 - Test command injection attempts, and assert that the payload did not run.
 
 ### Credential Security Testing
