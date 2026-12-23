@@ -123,6 +123,8 @@ Describe 'Get-FolderSize' -Tag 'Unit', 'Public' {
         It 'Writes a warning message for a folder without files' {
             $null = Get-FolderSize -LiteralPath $emptyFolder
 
+            # The message that the measuring starts, and the warning.
+            Should-Invoke -CommandName Write-PSFMessage -Times 2 -Exactly
             Should-Invoke -CommandName Write-PSFMessage -Times 1 -Exactly -ParameterFilter {
                 $Level -eq 'Warning' -and $Message -like '*contains no files*'
             }
@@ -136,6 +138,8 @@ Describe 'Get-FolderSize' -Tag 'Unit', 'Public' {
                 Pop-Location
             }
 
+            # The message that the measuring starts, and the warning.
+            Should-Invoke -CommandName Write-PSFMessage -Times 2 -Exactly
             Should-Invoke -CommandName Write-PSFMessage -Times 1 -Exactly -ParameterFilter {
                 $Level -eq 'Warning' -and $Message -eq "'./empty' contains no files."
             }
@@ -162,6 +166,8 @@ Describe 'Get-FolderSize' -Tag 'Unit', 'Public' {
             $errors[0].Exception | Should-HaveType ([System.Management.Automation.ItemNotFoundException])
             $sizes | Should-BeCollection -Count 1
             $sizes[0].FileCount | Should-Be 2
+            # A message for each folder that the measuring starts, and the error.
+            Should-Invoke -CommandName Write-PSFMessage -Times 3 -Exactly
             Should-Invoke -CommandName Write-PSFMessage -Times 1 -Exactly -ParameterFilter {
                 $Level -eq 'Error' -and $Target -eq $missingFolder -and
                 $Message -eq "Could not measure '$missingFolder': ItemNotFoundException."
@@ -182,6 +188,8 @@ Describe 'Get-FolderSize' -Tag 'Unit', 'Public' {
 
                 $errors | Should-BeCollection -Count 1
                 $errors[0].Exception | Should-HaveType ([System.UnauthorizedAccessException])
+                # The message that the measuring starts, and the error.
+                Should-Invoke -CommandName Write-PSFMessage -Times 2 -Exactly
                 Should-Invoke -CommandName Write-PSFMessage -Times 1 -Exactly -ParameterFilter {
                     $Level -eq 'Error' -and $null -eq $ErrorRecord -and
                     $Message -eq "Could not measure '$reportFolder': UnauthorizedAccessException."

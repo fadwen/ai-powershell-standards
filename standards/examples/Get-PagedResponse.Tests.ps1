@@ -53,7 +53,7 @@ Describe 'Get-PagedResponse' -Tag 'Unit', 'Public' {
         It 'Sends the credential with every page and lets no redirect be followed' {
             $null = Get-PagedResponse -Request @{ Uri = $itemsUri; Headers = $headers }
 
-            Should-Invoke -CommandName Invoke-WebRequest -Times 2 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Invoke-WebRequest -Times 2 -Exactly -ExclusiveFilter {
                 $Headers['Authorization'] -eq 'placeholder' -and $MaximumRedirection -eq 0
             }
         }
@@ -61,7 +61,7 @@ Describe 'Get-PagedResponse' -Tag 'Unit', 'Public' {
         It 'Overrides a MaximumRedirection value that the caller passes' {
             $null = Get-PagedResponse -Request @{ Uri = $itemsUri; Headers = $headers; MaximumRedirection = 5 }
 
-            Should-Invoke -CommandName Invoke-WebRequest -Times 2 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Invoke-WebRequest -Times 2 -Exactly -ExclusiveFilter {
                 $MaximumRedirection -eq 0
             }
         }

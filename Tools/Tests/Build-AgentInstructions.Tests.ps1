@@ -60,6 +60,16 @@ BeforeDiscovery {
             }
         })
 
+    # The test files that are a model for a reader, and the tests of this repository's own tools.
+    $toolTestPath = Join-Path -Path $repositoryRoot -ChildPath 'Tools/Tests'
+    $toolTestFiles = Get-ChildItem -LiteralPath $toolTestPath -Filter '*.Tests.ps1' -File
+    $callCountCases = @(foreach ($file in @($testFiles) + @($toolTestFiles)) {
+            @{
+                RelativePath = $file.FullName.Substring($repositoryRoot.Length + 1).Replace('\', '/')
+                FullPath = $file.FullName
+            }
+        })
+
     # The files that give PSScriptAnalyzer a list of severities, in a sample or in a sentence: after
     # the -Severity parameter in any spelling, or under a Severity key. Pester fails the discovery
     # of this whole file for an empty -ForEach (TST-30), so when the last list leaves the
@@ -654,6 +664,54 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($inCondition | Sort-Object -Unique) -join '; ' | Should-BeString ''
+    }
+
+    It 'Counts every call beside a filtered call count in <RelativePath>' -ForEach $callCountCases {
+        # A count with -ParameterFilter says nothing about the calls that do not match, so a test
+        # that claims "the" call passes when a second one was made another way (TST-22). A
+        # filtered count of one or more therefore stands beside a count of the same command in
+        # the same test that leaves no call out: one without a filter, or one with
+        # -ExclusiveFilter. A count of zero claims nothing about other calls and is left alone.
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($FullPath, [ref]$null, [ref]$null)
+        $isCommand = {
+            param($node, $name)
+            $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq $name
+        }
+        $isTest = { param($node) & $isCommand $node 'It' }.GetNewClosure()
+        $isCount = { param($node) & $isCommand $node 'Should-Invoke' }.GetNewClosure()
+        $alone = foreach ($test in $ast.FindAll($isTest, $true)) {
+            $counts = foreach ($call in $test.FindAll($isCount, $true)) {
+                $count = @{ Line = $call.Extent.StartLineNumber; Command = ''; Times = ''; Filtered = $false }
+                $elements = $call.CommandElements
+                for ($index = 1; $index -lt $elements.Count; $index++) {
+                    $element = $elements[$index]
+                    if ($element -isnot [System.Management.Automation.Language.CommandParameterAst]) {
+                        continue
+                    }
+
+                    $value = if ($index + 1 -lt $elements.Count) { $elements[$index + 1].Extent.Text } else { '' }
+                    switch ($element.ParameterName) {
+                        'CommandName' { $count.Command = $value.Trim('''"') }
+                        'Times' { $count.Times = $value }
+                        'ParameterFilter' { $count.Filtered = $true }
+                    }
+                }
+                $count
+            }
+
+            foreach ($count in $counts) {
+                if (-not $count.Filtered -or $count.Times -eq '0') {
+                    continue
+                }
+
+                $whole = @($counts | Where-Object { -not $_.Filtered -and $_.Command -eq $count.Command })
+                if ($whole.Count -eq 0) {
+                    "line $($count.Line)"
+                }
+            }
+        }
+
+        @($alone) -join '; ' | Should-BeString ''
     }
 
     It 'Names only files that exist in <RelativePath>' -ForEach $markdownCases {
