@@ -10,14 +10,19 @@ on:
 permissions:
   contents: read
 
-# The ruleset for main requires the four checks that these jobs report, by name: the three
-# "PowerShell quality gate" jobs and "Markdown lint". A job that is renamed stops reporting under
-# the required name, and every pull request then waits for a check that never arrives. Change the
-# name in the ruleset in the same step.
+# The ruleset for main requires three of the checks that these jobs report, by name: "PowerShell
+# quality gate", "PowerShell quality gate on Linux", and "Markdown lint". A job that is renamed
+# stops reporting under the required name, and every pull request then waits for a check that
+# never arrives. Change the name in the ruleset in the same step.
+#
+# The macOS job is not required. GitHub cancels a job that no hosted macOS runner takes within 15
+# minutes, before its first step, and a required check then blocks every pull request though no
+# test failed. The job stays in the matrix and reports when a runner is free: read its result,
+# and make it required again when the queue is short.
 #
 # Do not add a paths filter to the pull_request trigger or an if: to a job either. A pull request
 # that the filter leaves out gets no checks and cannot merge. Neither can one whose matrix job is
-# skipped: that job reports one check under its unexpanded name and none of the three required
+# skipped: that job reports one check under its unexpanded name and neither of the two required
 # ones. A skipped Markdown job counts as passed, so the pull request merges without the lint.
 jobs:
   powershell:
