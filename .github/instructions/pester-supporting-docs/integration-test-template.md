@@ -37,7 +37,10 @@ BeforeDiscovery {
 
 BeforeAll {
     $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
-    if (-not (Get-Module -Name ModuleName)) {
+    $loadedCopies = @(Get-Module -Name ModuleName)
+    if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $moduleRoot) {
+        # The copy in this folder is the code under test, and it has to be the only one loaded.
+        $loadedCopies | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $moduleRoot -ChildPath 'ModuleName.psd1')
     }
 }
@@ -391,7 +394,10 @@ The test file for these functions:
 BeforeAll {
     $helperPath = Join-Path -Path $PSScriptRoot -ChildPath 'TestHelpers'
     $samplePath = Join-Path -Path $helperPath -ChildPath 'IntegrationSample.psm1'
-    if (-not (Get-Module -Name IntegrationSample)) {
+    $loadedCopies = @(Get-Module -Name IntegrationSample)
+    if ($loadedCopies.Count -ne 1 -or $loadedCopies[0].ModuleBase -ne $helperPath) {
+        # The copy in this folder is the code under test, and it has to be the only one loaded.
+        $loadedCopies | Remove-Module -Force
         Import-Module -Name $samplePath
     }
 }

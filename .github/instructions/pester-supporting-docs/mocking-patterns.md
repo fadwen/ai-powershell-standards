@@ -20,6 +20,10 @@ calls `Invoke-RestMethod`.
 The parameters are the same: `-Times`, `-Exactly`, `-ParameterFilter`, `-ExclusiveFilter`,
 `-ModuleName`, `-Scope`.
 
+`-ParameterFilter` counts the calls that match and says nothing about the others. `-ExclusiveFilter`
+counts the same calls and fails when any other call was made, so it is the one to use where the
+command must have been called for one item only (TST-22).
+
 ### A Call That Matches No Mock Is An Error
 
 In Pester 5, a call that matched none of a command's parameter filters ran the real command. In

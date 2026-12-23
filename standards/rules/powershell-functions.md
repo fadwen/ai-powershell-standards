@@ -22,6 +22,11 @@ instructions shows them together.
   read inside such a block.
 - **FUN-06** Inside a nested function, `$PSBoundParameters` is that function's own. Capture what the
   nested function needs from the outer one in a plain variable before defining it.
+- **FUN-07** A script block that is made in one place and run later MUST read the values it was made
+  for. A block keeps the name of a variable, not its value, so every block that a loop makes reads
+  the last value. Close the block over its variables with `.GetNewClosure()`. A closed block no
+  longer runs in its module: capture a private function and `$script:` state in local variables
+  before the block is made. A block for a job or a runspace takes its values as FUN-05 says.
 
 ### Output
 
@@ -123,6 +128,51 @@ script block of `Start-Job`, `Start-ThreadJob`, or `ForEach-Object -Parallel`.
 **FUN-06.** Tested on PowerShell 7.6 and Windows PowerShell 5.1: called from a function that was
 given `-Force`, a nested function finds no `Force` key in `$PSBoundParameters`, and it does see a
 variable that the outer function assigned first.
+
+**FUN-07.** Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for two
+calculated properties that a loop builds for the columns `A` and `B` of a row with the values 1
+and 2:
+
+```powershell
+$properties = foreach ($name in 'A', 'B') {
+    @{ Name = $name; Expression = { $_.$name }.GetNewClosure() }
+}
+$row | Select-Object -Property $properties
+```
+
+Without `.GetNewClosure()` both properties read column `B` and the result was 2 and 2. With it the
+result was 1 and 2. A loop is the common case. The same holds for any variable that changes after
+the block is made.
+
+The closure is bound to a new dynamic module of its own, with a copy of the variables of the scope
+that made it. It does not run in the module of the function that made it. Measured on the same
+three versions, for blocks that a function of a module makes in a loop:
+
+| The block | Without `.GetNewClosure()` | With it |
+| --- | --- | --- |
+| Calls a private function of the module | Runs, with the last value | `CommandNotFoundException` |
+| The same call in a calculated property | The last column, twice | An empty value, and no error |
+| Reads a `$script:` variable of the module | The value | Empty, also under strict mode |
+| Calls a command that the function captured, and reads its local copy | Runs, with the last value | Runs, with its own value |
+
+The second row is the sample above with a private function in it, and it fails without a word.
+The last row is the way round it. `Get-Command` returns the private function while the code still
+runs in the module, and `&` runs it from the closure:
+
+```powershell
+$formatCommand = Get-Command -Name Format-PrivateValue
+$unit = $script:defaultUnit
+$properties = foreach ($name in 'A', 'B') {
+    @{ Name = $name; Expression = { & $formatCommand -Value $_.$name -Unit $unit }.GetNewClosure() }
+}
+```
+
+`Format-PrivateValue` and `$script:defaultUnit` stand for the module's own. The copies are taken
+when the block is made: a later change to `$script:defaultUnit` does not reach the block.
+
+A closure does nothing for a block that is passed to a job. Measured on PowerShell 7.6.11 and
+Windows PowerShell 5.1 with `Start-Job` in the loop: the block read an empty `$name` with and
+without `.GetNewClosure()`, and `$using:name` gave `A` and `B` (FUN-05).
 
 **FUN-10.** `PSTypeName` becomes the object's first type name. It is not a property of the object, so
 read it with `$object.PSObject.TypeNames[0]`, not `$object.PSTypeName`.

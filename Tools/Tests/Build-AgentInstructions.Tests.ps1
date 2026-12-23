@@ -46,6 +46,28 @@ BeforeDiscovery {
                 FullPath = $file.FullName
             }
         })
+
+    # The places where a test file imports the module under test: the samples, and the test files
+    # that are installed or copied as a model.
+    $testFiles = foreach ($folder in 'Templates', 'powershell-standards/Examples', 'standards/examples') {
+        $folderPath = Join-Path -Path $repositoryRoot -ChildPath $folder
+        Get-ChildItem -LiteralPath $folderPath -Filter '*.Tests.ps1' -File -Recurse
+    }
+    $importGuardCases = @($sampleCases) + @(foreach ($file in $testFiles) {
+            @{
+                RelativePath = $file.FullName.Substring($repositoryRoot.Length + 1).Replace('\', '/')
+                FullPath = $file.FullName
+            }
+        })
+
+    # The files that give PSScriptAnalyzer a list of severities, in a sample or in a sentence: after
+    # the -Severity parameter in any spelling, or under a Severity key. Pester fails the discovery
+    # of this whole file for an empty -ForEach (TST-30), so when the last list leaves the
+    # documents, the test that uses these cases goes with it.
+    $severityCases = @($sampleCases | Where-Object {
+            [System.IO.File]::ReadAllText($_.FullPath) -match
+            '(?<![\w$.])-Severity[ \t]+\S|(?<![-.\w$])Severity[ \t]*=[ \t]*\S'
+        })
 }
 
 BeforeAll {
@@ -309,6 +331,53 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         @($failures) -join '; ' | Should-BeString ''
     }
 
+    It 'Reports a file that does not parse with each severity filter in <RelativePath>' -ForEach $severityCases {
+        # A parse error has the severity ParseError, which a list of Error and Warning leaves
+        # out. Each list that a sample or a sentence gives is run the way it is given: after the
+        # -Severity parameter, or under the Severity key of the settings. The list is read bare,
+        # in quotes, and inside @(). A value that cannot be read, such as a variable, fails the
+        # test, so that a list this test does not check is a decision and not an accident.
+        $brokenFolder = Join-Path -Path $TestDrive -ChildPath 'broken'
+        $null = New-Item -Path $brokenFolder -ItemType Directory -Force
+        $brokenPath = Join-Path -Path $brokenFolder -ChildPath 'Get-Broken.ps1'
+        Set-Content -LiteralPath $brokenPath -Value "function Get-Broken {`n    if (`$true) {" -Encoding ascii
+        $text = [System.IO.File]::ReadAllText($FullPath)
+        $forms = @(
+            @{ Form = 'parameter'; Pattern = '(?<![\w$.])-Severity[ \t]+(?<value>\S[^\r\n]*)' }
+            @{ Form = 'key'; Pattern = '(?<![-.\w$])Severity[ \t]*=[ \t]*(?<value>\S[^\r\n]*)' }
+        )
+        $itemPattern = '[''"]?(?<name>[A-Za-z]+)[''"]?'
+        $listPattern = "^@?\(?\s*(?<items>$itemPattern(?:\s*,\s*$itemPattern)*)"
+
+        $checked = 0
+        $problems = foreach ($form in $forms) {
+            foreach ($match in [regex]::Matches($text, $form.Pattern)) {
+                $value = $match.Groups['value'].Value
+                $list = [regex]::Match($value, $listPattern)
+                if (-not $list.Success) {
+                    "the $($form.Form) value '$value' cannot be read"
+                    continue
+                }
+
+                $severity = @($list.Groups['name'].Captures | ForEach-Object { $_.Value })
+                $analyzerParameters = @{ Path = $brokenFolder; Recurse = $true }
+                if ($form.Form -eq 'key') {
+                    $analyzerParameters['Settings'] = @{ Severity = $severity }
+                } else {
+                    $analyzerParameters['Severity'] = $severity
+                }
+                $findings = @(Invoke-ScriptAnalyzer @analyzerParameters)
+                $checked++
+                if (@($findings | Where-Object { "$($_.Severity)" -eq 'ParseError' }).Count -eq 0) {
+                    "the $($form.Form) list '$($severity -join ', ')' reports no parse error"
+                }
+            }
+        }
+
+        $checked | Should-BeGreaterThan 0
+        @($problems | Sort-Object -Unique) -join '; ' | Should-BeString ''
+    }
+
     It 'Imports a module in a new process with the call of the MOD-11 sample' {
         # The call is taken from the rule as it is written, and run on the example module. A call
         # that the child process cannot parse ends with exit code 1 and returns no name.
@@ -326,6 +395,198 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         $LASTEXITCODE | Should-Be 0
         $expected = @((Import-PowerShellDataFile -LiteralPath $manifestPath).FunctionsToExport)
         $exported | Should-BeCollection $expected -IgnoreOrder
+    }
+
+    Context 'The path and file name samples of the security rules' {
+        BeforeAll {
+            # The functions are taken from the rule as it is written.
+            $rulePath = Join-Path -Path $repositoryRoot -ChildPath 'standards/rules/powershell-security.md'
+            $securityRuleText = [System.IO.File]::ReadAllText($rulePath).Replace("`r`n", "`n")
+            foreach ($functionName in 'Test-PathInRoot', 'Protect-UserInput') {
+                $sample = [regex]::Match($securityRuleText, "(?ms)^function $functionName \{.*?^\}$")
+                if (-not $sample.Success) {
+                    throw "The security rules hold no function $functionName."
+                }
+                . ([scriptblock]::Create($sample.Value))
+            }
+
+            $isWindowsHost = $PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows
+            $root = Join-Path -Path $TestDrive -ChildPath 'root'
+            $outside = Join-Path -Path $TestDrive -ChildPath 'outside'
+            $null = New-Item -Path (Join-Path -Path $root -ChildPath 'reports') -ItemType Directory
+            $null = New-Item -Path $outside -ItemType Directory
+            Set-Content -LiteralPath (Join-Path -Path $outside -ChildPath 'target.txt') -Value 'x' -Encoding ascii
+
+            # A link is removed as a link, so that the folder it points to is not emptied.
+            $removeLink = {
+                param([string]$LinkPath, [switch]$ToFile)
+
+                if ($isWindowsHost -and -not $ToFile) {
+                    [System.IO.Directory]::Delete($LinkPath)
+                } else {
+                    [System.IO.File]::Delete($LinkPath)
+                }
+            }
+        }
+
+        It 'Refuses a path through a link to a folder with the function of the SEC-12 sample' {
+            # A comparison of the two paths as text answers that the path is inside the root, and
+            # the file is then written outside it. A junction on Windows and a symbolic link
+            # elsewhere need no elevation.
+            $link = Join-Path -Path $root -ChildPath 'out'
+            $linkType = if ($isWindowsHost) { 'Junction' } else { 'SymbolicLink' }
+            $null = New-Item -Path $link -ItemType $linkType -Value $outside
+            try {
+                $throughLink = Join-Path -Path 'out' -ChildPath 'a.txt'
+                $inFolder = Join-Path -Path 'reports' -ChildPath 'a.txt'
+                $nothingThere = Join-Path -Path 'new' -ChildPath 'a.txt'
+                $aboveRoot = Join-Path -Path (Join-Path -Path '..' -ChildPath 'outside') -ChildPath 'a.txt'
+
+                Test-PathInRoot -Root $root -ChildPath $throughLink | Should-BeFalse
+                Test-PathInRoot -Root $root -ChildPath $inFolder | Should-BeTrue
+                Test-PathInRoot -Root $root -ChildPath $nothingThere | Should-BeTrue
+                Test-PathInRoot -Root $root -ChildPath $aboveRoot | Should-BeFalse
+            } finally {
+                & $removeLink -LinkPath $link
+            }
+        }
+
+        It 'Refuses a symbolic link to a file with the function of the SEC-12 sample' {
+            $link = Join-Path -Path $root -ChildPath 'link.txt'
+            $target = Join-Path -Path $outside -ChildPath 'target.txt'
+            try {
+                $null = New-Item -Path $link -ItemType SymbolicLink -Value $target -ErrorAction Stop
+            } catch {
+                if (-not $isWindowsHost) {
+                    # Linux and macOS need no right for the link, so a failure here is a failure.
+                    throw
+                }
+
+                # Windows makes a symbolic link only for an elevated process or in Developer Mode.
+                Set-ItResult -Skipped -Because 'this session may not make a symbolic link'
+                return
+            }
+
+            try {
+                Test-PathInRoot -Root $root -ChildPath 'link.txt' | Should-BeFalse
+            } finally {
+                & $removeLink -LinkPath $link -ToFile
+            }
+        }
+
+        It 'Answers no and reports why for a path that it cannot resolve with the function of the SEC-12 sample' {
+            # Without the outer try, the failed call ends only its statement and the function
+            # goes on to answer that the path is inside the root.
+            $output = @(Test-PathInRoot -Root $root -ChildPath "a$([char]0)b.txt" -ErrorAction Continue 2>&1)
+            $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+            $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+
+            $errors | Should-BeCollection -Count 1
+            $answers | Should-BeCollection -Count 1
+            $answers[0] | Should-BeFalse
+        }
+
+        It 'Answers no for a link that it may not read with the function of the SEC-12 sample' {
+            if (-not $isWindowsHost) {
+                Set-ItResult -Skipped -Because 'the access rules are set with icacls'
+                return
+            }
+
+            # The shortest guard. A terminating error from the function would end only the if
+            # statement, and a caller without try would go on to read the file.
+            $readGuarded = {
+                param([string]$AllowedRoot, [string]$RelativePath)
+
+                if (-not (Test-PathInRoot -Root $AllowedRoot -ChildPath $RelativePath -ErrorAction Continue)) {
+                    return 'refused'
+                }
+
+                Get-Content -LiteralPath (Join-Path -Path $AllowedRoot -ChildPath $RelativePath) -Raw
+            }
+
+            $locked = Join-Path -Path $root -ChildPath 'locked'
+            $link = Join-Path -Path $locked -ChildPath 'j'
+            $null = New-Item -Path $locked -ItemType Directory
+            $null = New-Item -Path $link -ItemType Junction -Value $outside
+            $account = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            # The attributes of the junction cannot be read, and neither can the folder be listed,
+            # which is the other way to learn them.
+            $null = & icacls $link /deny "${account}:(RA)" /L
+            $null = & icacls $locked /deny "${account}:(RD)"
+            try {
+                $canRead = $true
+                try {
+                    $null = [System.IO.File]::GetAttributes($link)
+                } catch {
+                    $canRead = $false
+                }
+                if ($canRead) {
+                    Set-ItResult -Skipped -Because 'this session reads the attributes in spite of the rule'
+                    return
+                }
+
+                $throughLink = Join-Path -Path (Join-Path -Path 'locked' -ChildPath 'j') -ChildPath 'target.txt'
+                $output = @(Test-PathInRoot -Root $root -ChildPath $throughLink -ErrorAction Continue 2>&1)
+                $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+                $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+                $guardOutput = @(& $readGuarded -AllowedRoot $root -RelativePath $throughLink 2>&1)
+                $guarded = @($guardOutput | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+
+                $errors | Should-BeCollection -Count 1
+                $answers | Should-BeCollection -Count 1
+                $answers[0] | Should-BeFalse
+                $guarded | Should-BeCollection @('refused')
+            } finally {
+                $null = & icacls $locked /remove:d $account
+                $null = & icacls $link /remove:d $account /L
+                & $removeLink -LinkPath $link
+            }
+        }
+
+        It 'Accepts the file name <Name> with the function of the SEC-17 sample' -ForEach @(
+            @{ Name = 'report.txt' }
+            @{ Name = 'a.b.txt' }
+            @{ Name = '.gitignore' }
+            @{ Name = 'COM10' }
+            @{ Name = 'console.log' }
+        ) {
+            Protect-UserInput -InputString $Name -InputType FileName | Should-Be $Name
+        }
+
+        It 'Refuses the file name <Description> with the function of the SEC-17 sample' -ForEach @(
+            @{ Description = 'dir.'; Name = 'dir.' }
+            @{ Description = 'file.txt and a space'; Name = 'file.txt ' }
+            @{ Description = 'NUL'; Name = 'NUL' }
+            @{ Description = 'nul.txt'; Name = 'nul.txt' }
+            @{ Description = 'COM1'; Name = 'COM1' }
+            @{ Description = 'con'; Name = 'con' }
+            @{ Description = 'LPT1.log'; Name = 'LPT1.log' }
+            @{ Description = 'COM and a superscript one'; Name = 'COM' + [char]0xB9 }
+            @{ Description = 'LPT and a superscript three, with an extension'; Name = 'LPT' + [char]0xB3 + '.txt' }
+        ) {
+            { Protect-UserInput -InputString $Name -InputType FileName } |
+                Should-Throw -FullyQualifiedErrorId 'InputRejected,Protect-UserInput'
+        }
+
+        It 'Checks the characters of a file name against the list of the platform' {
+            # GetInvalidFileNameChars() returns the list of the platform that the code runs on, so
+            # a colon is refused on Windows and is an ordinary character elsewhere.
+            if ($isWindowsHost) {
+                { Protect-UserInput -InputString 'a:b' -InputType FileName } |
+                    Should-Throw -FullyQualifiedErrorId 'InputRejected,Protect-UserInput'
+            } else {
+                Protect-UserInput -InputString 'a:b' -InputType FileName | Should-Be 'a:b'
+            }
+        }
+
+        It 'Holds the same device names in both file name samples of SEC-17' {
+            $helperPattern = [regex]::Match($securityRuleText, "(?m)^\s*\`$reservedName = '(?<pattern>[^']+)'$")
+            $helperPattern.Success | Should-BeTrue -Because 'Protect-UserInput should hold the pattern'
+            $inParameter = "`$_ -notmatch '$($helperPattern.Groups['pattern'].Value)'"
+
+            $securityRuleText.Contains($inParameter) | Should-BeTrue -Because (
+                'the ValidateScript sample should refuse the names that Protect-UserInput refuses')
+        }
     }
 
     It 'Lays out every PowerShell sample as the shipped settings check in <RelativePath>' -ForEach $sampleCases {
@@ -353,6 +614,46 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($failures) -join '; ' | Should-BeString ''
+    }
+
+    It 'Imports a module under test by its folder in <RelativePath>' -ForEach $importGuardCases {
+        # A guard whose condition asks Get-Module is satisfied by a copy that is not the code
+        # under test: by any copy when it asks for the name, and by the source beside a second
+        # copy when it looks for the source among the copies (TST-05). The guard of the rule
+        # reads the copies into a variable first, so no condition of an if statement may call
+        # Get-Module, in any spelling. A query with -ListAvailable asks what is installed and is
+        # left alone.
+        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
+        $units = if ($FullPath -like '*.ps1') {
+            [PSCustomObject]@{ Line = 1; Code = $text }
+        } else {
+            & $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' }
+        }
+
+        $inCondition = foreach ($unit in $units) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseInput(
+                $unit.Code, [ref]$null, [ref]$null)
+            $ifStatements = $ast.FindAll(
+                { param($node) $node -is [System.Management.Automation.Language.IfStatementAst] }, $true)
+            $clauses = foreach ($ifStatement in $ifStatements) {
+                $ifStatement.Clauses
+            }
+            foreach ($clause in $clauses) {
+                $calls = $clause.Item1.FindAll(
+                    {
+                        param($node)
+                        $node -is [System.Management.Automation.Language.CommandAst] -and
+                        $node.GetCommandName() -eq 'Get-Module'
+                    }, $true)
+                foreach ($call in $calls) {
+                    if ($call.Extent.Text -notmatch '-ListAvailable') {
+                        "line $($unit.Line + $call.Extent.StartLineNumber - 1)"
+                    }
+                }
+            }
+        }
+
+        @($inCondition | Sort-Object -Unique) -join '; ' | Should-BeString ''
     }
 
     It 'Names only files that exist in <RelativePath>' -ForEach $markdownCases {

@@ -18,6 +18,16 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Select-Object` and `Measure-Object` returned two other columns, `Sort-Object` sorted by
   another column, and `Where-Object` returned no rows. A script block that reads
   `PSObject.Properties[$name]` gives the right result.
+- STY-24: a key or an identifier from input is compared with an ordinal comparison that states
+  its case rule, wherever a value that only looks like the expected one must not count as it, and
+  a dictionary or a set of such keys gets the matching `StringComparer`. `-eq`, `-ceq`, `-in`,
+  `-contains`, and a `switch` clause treat a composed and a decomposed accented letter as equal
+  and pass over a soft hyphen, a `@{}` key does so on Windows PowerShell 5.1 and not on
+  PowerShell 7, and `-Unique` keeps `a` and `A` apart on `Select-Object` and not on `Sort-Object`.
+- FUN-07: a script block that is made in one place and run later reads the values it was made
+  for. In a loop that means `.GetNewClosure()`, without which every block reads the last value.
+  The note says what a closed block no longer sees, a private function and the `$script:` state of
+  its module, and how to hand it both.
 
 ### Changed
 
@@ -29,6 +39,51 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - DOC-03: in a script without a `param()` block, two blank lines separate the help block from a
   function that follows it. With one, the block is the help of the function and `Get-Help` shows
   no synopsis for the script.
+- The STY-32 note says when the `-Path` of `New-Item` is a pattern: with `-Name`, an item for the
+  folder `a[1]` was created in the folder `a1`. The whole path of the new item goes in `-Path`.
+- The STY-52 note says not to tell failures apart by the text of the message, which differs
+  between Windows PowerShell 5.1 and PowerShell 7 and with the UI culture.
+- The samples of the standards follow STY-24. The cache of MOD-21 is a dictionary with an ordinal
+  comparer, so that upper and lower case are now different keys. `Get-PagedResponse` (SEC-09)
+  compares the scheme and the host of a next link ordinally, and the signing sample (SEC-30) holds
+  its extensions in a set with a stated comparer. The removal sample of STY-52 puts the paths of
+  what the code made into a set with an ordinal comparer: with `-notin` it removed a folder that
+  held a file whose name differed from the name of its own file by a soft hyphen.
+- SEC-12: a path that passes through a symbolic link or a junction below the allowed folder is
+  refused. The `Test-PathInRoot` sample compared the text of the two paths, and for a junction
+  inside the root that points outside it the sample answered "inside" while the file was written
+  outside. The sample now also refuses each existing part of the path that is a reparse point,
+  and answers `$false`, with an error that says why, when it cannot resolve the path or read a
+  part of it. A hard link is not seen, and the note says so.
+- SEC-17: a file name from input is also refused when it ends in a period or a space, or is a
+  name that Windows reserves for a device, such as `NUL`, `COM1`, or `COM` with a superscript
+  digit. Those names pass the check against `GetInvalidFileNameChars()`, and Windows then
+  addresses another item or a device with them. The parameter sample and `Protect-UserInput` make
+  the check.
+- TST-05: a test file imports the module under test unless the copy from its own folder is the
+  only copy loaded, and removes every other copy first. The guard tested the name alone, so with
+  an installed release of the module loaded in the session the tests ran the installed code. The
+  rule's sample, the test templates, the guides, and the tests of the module template now count
+  the loaded copies and compare `ModuleBase`. A test file that was written from the earlier sample
+  still has the guard by name. A pipeline that imports a staged copy and then runs the tests now
+  tests the source beside them: the note says how a project points the tests at the staged copy.
+- TST-22: where no other call may be made, a call count uses `-ExclusiveFilter`. A count with
+  `-ParameterFilter` passes when the mock was also called with other arguments. The sample under
+  TST-19 and a test of the module template now count with `-ExclusiveFilter`.
+- TST-43: a test of an injection attempt also asserts that the input did not run. The security
+  test template has a function that accepts free text, and a test whose payload would create a
+  file and that asserts the file is not there.
+
+### Fixed
+
+- The PSScriptAnalyzer step of the CI samples reports a file that does not parse. The samples
+  called the analyzer with `-Severity Error, Warning`, and the analyzer gives a parse error a
+  severity of its own, `ParseError`, which that list leaves out: for a file with unclosed braces
+  the call returned nothing and the step passed. The samples now pass
+  `-Severity ParseError, Error, Warning`, and CIC-01 requires `ParseError` in every severity filter.
+  The `Severity` key of a settings file filters the same way, and CIC-01 names it too. A workflow
+  that was copied from the sample has the old list: add `ParseError` to it, and to a `Severity` key
+  in `PSScriptAnalyzerSettings.psd1` if the project has one.
 
 ## [2.1.0] - 2026-12-22
 

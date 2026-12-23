@@ -58,7 +58,8 @@ These rules apply to every `.ps1` and `.psm1` file.
   it into PowerShell that it builds itself (SEC-10). Passing the whole value as the command of
   `cmd.exe /c` or `powershell.exe -Command` is the case this covers.
 - **SEC-12** Before using a path that comes from input, resolve it to a full path and confirm that it
-  stays inside the folder it is allowed in.
+  stays inside the folder it is allowed in. A symbolic link or a junction below that folder can
+  lead out of it, so a path that passes through one is refused.
 - **SEC-13** Send values to SQL, LDAP, and similar query languages as parameters. Input MUST NOT be
   concatenated or interpolated into query text.
 - **SEC-14** TLS certificate validation MUST NOT be disabled, whether with `-SkipCertificateCheck` or
@@ -70,7 +71,9 @@ These rules apply to every `.ps1` and `.psm1` file.
   than 1000 characters MUST be rejected. A path is not held to this limit: the platform sets its
   own maximum, and a file-system command fails on a path longer than that.
 - **SEC-17** Check a file name that comes from input against
-  `[System.IO.Path]::GetInvalidFileNameChars()`, and reject it when it contains one of them.
+  `[System.IO.Path]::GetInvalidFileNameChars()`, and reject it when it contains one of them. Reject
+  as well a name that ends in a period or a space, and a name that Windows reserves for a device,
+  such as `NUL` or `COM1`.
 - **SEC-18** Check input for common injection tokens, and reject a value that contains one: `;`,
   `&`, `|`, `<`, `>`, a backtick, `$(`, `Invoke-`, `iex`, `Remove-`, or `Format-`. An allow-list
   (SEC-11) that admits none of them already makes this check. The check never replaces SEC-10.
@@ -271,7 +274,10 @@ function Get-PagedResponse {
     # Invoke-WebRequest follows a redirect without the Authorization header, and the page then
     # arrives as an anonymous caller sees it. With this value a redirect is an error instead.
     $pageRequest['MaximumRedirection'] = 0
-    $requestedUris = [System.Collections.Generic.HashSet[string]]::new()
+    # Both comparisons state their rule (STY-24). A next link whose host differs from the first
+    # host in any character but the case of a letter is not requested.
+    $requestedUris = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    $ignoreCase = [System.StringComparison]::OrdinalIgnoreCase
     $pageUri = $firstUri
     while ($null -ne $pageUri) {
         $null = $requestedUris.Add($pageUri.AbsoluteUri)
@@ -324,7 +330,8 @@ function Get-PagedResponse {
 
         $errorId = $null
         if ($null -ne $nextUri) {
-            $sameOrigin = ($nextUri.Scheme -eq $firstUri.Scheme -and $nextUri.Host -eq $firstUri.Host -and
+            $sameOrigin = ([string]::Equals($nextUri.Scheme, $firstUri.Scheme, $ignoreCase) -and
+                [string]::Equals($nextUri.Host, $firstUri.Host, $ignoreCase) -and
                 $nextUri.Port -eq $firstUri.Port)
             if (-not $sameOrigin) {
                 $errorId = 'NextPageOnAnotherHost'
@@ -383,10 +390,34 @@ param(
 
     [Parameter(Mandatory)]
     [ValidateLength(1, 1000)]
-    [ValidateScript({ $_.IndexOfAny([System.IO.Path]::GetInvalidFileNameChars()) -lt 0 })]
+    [ValidateScript({
+            $_.IndexOfAny([System.IO.Path]::GetInvalidFileNameChars()) -lt 0 -and
+            $_ -notmatch '[. ]$' -and
+            $_ -notmatch '^(CON|PRN|AUX|NUL|COM[1-9\u00B9\u00B2\u00B3]|LPT[1-9\u00B9\u00B2\u00B3])(\.|$)'
+        })]
     [string]$FileName
 )
 ```
+
+**SEC-17.** The character check does not see what Windows does with a name afterwards. Measured on
+Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: `dir.`, and
+`file.txt` with a space after it, hold no invalid character, and
+`[System.IO.Path]::GetFullPath()` returned the paths of `dir` and `file.txt` for them, so two
+names address one item. `NUL` under a folder resolved to the device `\\.\NUL`, outside every
+folder. A name with a colon, which would address an alternate data stream, is refused by the
+character check on Windows. The pattern refuses the device names with an extension as well, as in
+`NUL.txt`, which older versions of Windows also read as the device. It also refuses `COM` and
+`LPT` followed by a superscript one, two, or three, written `\u00B9`, `\u00B2`, and `\u00B3` so
+that the source stays ASCII (STY-06): Microsoft's page "Naming Files, Paths, and Namespaces" lists
+those among the reserved names and says that Windows reads the superscript digits as digits. That
+was not measured here. On the test computer, Windows 11, `GetFullPath()` returned an ordinary path
+for them and for `COM1`, and the device path only for `NUL`.
+
+On Linux and macOS a trailing period, a trailing space, and a device name are ordinary names. The
+sample refuses them there too, so that a file it names can be copied to Windows. The character
+check does not go that far: `GetInvalidFileNameChars()` returns the list of the platform that the
+code runs on, as SEC-17 names it, and `a:b` is refused on Windows only. A project that writes
+names on Linux for use on Windows checks the characters against a list of its own.
 
 A path parameter carries no length limit (SEC-16). Measured on PowerShell 7.6.11 and Windows
 PowerShell 5.1: a path of 40,000 characters fails with an error when it is read or written.
@@ -414,13 +445,16 @@ function Protect-UserInput {
 
     $injectionTokens = @(';', '&', '|', '<', '>', '`', '$(', 'Invoke-', 'iex', 'Remove-', 'Format-')
     $invalidFileNameChars = [System.IO.Path]::GetInvalidFileNameChars()
+    $reservedName = '^(CON|PRN|AUX|NUL|COM[1-9\u00B9\u00B2\u00B3]|LPT[1-9\u00B9\u00B2\u00B3])(\.|$)'
+    $isUnsafeFileName = ($InputString.IndexOfAny($invalidFileNameChars) -ge 0 -or
+        $InputString -match '[. ]$' -or $InputString -match $reservedName)
     $problem = $null
     if ($InputString.Length -gt 1000) {
         $problem = 'Input exceeds maximum length of 1000 characters.'
     } elseif ($InputType -eq 'ComputerName' -and $InputString -notmatch '^[a-zA-Z0-9\-\.]+$') {
         $problem = 'Invalid computer name format.'
-    } elseif ($InputType -eq 'FileName' -and $InputString.IndexOfAny($invalidFileNameChars) -ge 0) {
-        $problem = 'Invalid file name character.'
+    } elseif ($InputType -eq 'FileName' -and $isUnsafeFileName) {
+        $problem = 'Invalid file name.'
     } elseif ($InputType -eq 'EmailAddress' -and
         $InputString -notmatch '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$') {
         $problem = 'Invalid email address format.'
@@ -448,7 +482,8 @@ function Protect-UserInput {
 The error does not carry the rejected value (SEC-06). A path is checked as SEC-12 says.
 
 **SEC-12.** Checking for `..` after a path has been resolved proves nothing, because a resolved path
-never contains it. Compare the resolved path with the resolved root instead:
+never contains it. Compare the resolved path with the resolved root instead, and then look at
+each part of the path that exists:
 
 ```powershell
 function Test-PathInRoot {
@@ -462,21 +497,104 @@ function Test-PathInRoot {
         [string]$ChildPath
     )
 
-    $separator = [System.IO.Path]::DirectorySeparatorChar
-    $rootFull = [System.IO.Path]::GetFullPath($Root).TrimEnd($separator) + $separator
-    $candidate = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, $ChildPath))
-    $comparison = if ($separator -eq '\') {
-        [System.StringComparison]::OrdinalIgnoreCase
-    } else {
-        [System.StringComparison]::Ordinal
+    $isInside = $false
+    try {
+        $separator = [System.IO.Path]::DirectorySeparatorChar
+        $rootFull = [System.IO.Path]::GetFullPath($Root).TrimEnd($separator) + $separator
+        $candidate = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, $ChildPath))
+        $comparison = if ($separator -eq '\') {
+            [System.StringComparison]::OrdinalIgnoreCase
+        } else {
+            [System.StringComparison]::Ordinal
+        }
+
+        $isInside = $candidate.StartsWith($rootFull, $comparison)
+        $segments = @()
+        if ($isInside) {
+            $segments = $candidate.Substring($rootFull.Length).Split(
+                $separator, [System.StringSplitOptions]::RemoveEmptyEntries)
+        }
+
+        # A symbolic link or a junction below the root can lead out of it, and the text of the
+        # path does not show that. Each part of the path that exists is therefore refused when it
+        # is one. The walk starts at the root with its separator, so that a drive root stays one.
+        $current = $rootFull
+        foreach ($segment in $segments) {
+            $current = [System.IO.Path]::Combine($current, $segment)
+            try {
+                $attributes = [System.IO.File]::GetAttributes($current)
+            } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
+                # Nothing is at this part of the path yet, so nothing below it can be a link.
+                break
+            }
+
+            if ($attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                $isInside = $false
+                break
+            }
+        }
+    } catch {
+        # A path that cannot be resolved, or a part of it that cannot be read, is not known to
+        # be inside the root. The answer is then no, and the error says why. A terminating error
+        # would end only an if statement that holds the call, and that caller would go on.
+        $isInside = $false
+        $PSCmdlet.WriteError($_)
     }
 
-    $candidate.StartsWith($rootFull, $comparison)
+    $isInside
 }
 ```
 
-`Root` must already be an absolute path. The function returns `$false` for `..\secret.txt`, for an
-absolute path outside the root, and for a sibling folder whose name starts with the root's name.
+`Root` must already be an absolute path, and it may be the root of a drive. The function returns
+`$false` for `..\secret.txt`, for an absolute path outside the root, and for a sibling folder
+whose name starts with the root's name.
+
+The comparison of the two texts is not enough. Measured on Windows with PowerShell 7.6.11,
+PowerShell 7.7.1, and Windows PowerShell 5.1: for a junction inside the root that points to a
+folder outside it, the comparison alone answered that `<junction>\a.txt` is inside the root, and a
+file written to that path was created in the other folder. With the loop the function returned
+`$false` for that path, for a junction one folder further down, and for a junction whose target
+no longer exists. It returned `$true` for a path in a folder that exists and for one where
+nothing exists yet. The parts of the root itself are not looked at, so a root that is reached
+through a junction is still a root. A symbolic link to a file could not be made on the test
+computer. The tests of the standards repository make one where the runner allows it, and a
+symbolic link to a folder on Linux and macOS.
+
+The function answers `$false` when it cannot look, and reports why with a non-terminating error.
+Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for a junction whose
+attributes the caller may not read, in a folder that the caller may not list, and for a path that
+holds a null character: `$false` and one error, and `$false` alone with
+`-ErrorAction SilentlyContinue`. Without the outer `try` the failed read ends only its own
+statement, and the function goes on to answer `$true`.
+
+The answer is `$false` and not a terminating error, because the function is a guard, and the
+shortest guard does not stop on one. A terminating error from a command in the condition of an
+`if` ends that `if` statement, and the caller goes on with the next one (ERR-24). Measured on the
+same three versions with the denied junction, a file behind it, and a caller without `try` that
+holds the call in `if (-not (Test-PathInRoot ...)) { return }` and then reads the file:
+
+| The function, when it cannot look | What the caller did |
+| --- | --- |
+| Ends with a terminating error | Read the file behind the junction, also when it was called with `-ErrorAction SilentlyContinue` |
+| Answers `$false` and writes the error | Refused |
+| Answers `$false`, and the call passes `-ErrorAction Stop` or the script sets the preference `Stop` | Read nothing, and the script ended there |
+
+The failure is still reported, as ERR-13 has it for an item that fails, and the answer that the
+caller receives is the one that changes nothing (STY-52).
+
+The walk starts at the root as it was resolved, with its separator. On Windows PowerShell 5.1,
+`[System.IO.Path]::Combine('R:', 'out')` is `R:out`, a path relative to the current directory of
+that drive, so a walk that starts at `R:` looks at the wrong folder. Measured on both versions
+with a root that is a drive made by `subst` and the process directory below it: the function
+returned `$false` for the junction and `$true` for a folder beside it.
+
+A hard link is not seen. It carries no reparse attribute: for a file inside the root that is a
+hard link to a file outside it, the function returned `$true` on both versions, and a write to
+that path changed the content of the other file.
+
+The answer is true for the moment of the check: a link that is made between the check and the
+use is not seen. A folder of cloud files can carry the same attribute on every item, and the
+function then refuses the paths below it.
 
 **SEC-13.** A parameterized query keeps the value out of the query text:
 
@@ -525,7 +643,10 @@ function Invoke-CodeSigning {
     )
 
     begin {
-        $allowedExtensions = @('.ps1', '.psm1', '.psd1', '.ps1xml')
+        # A set with a stated comparison (STY-24): -notin takes '.ps1' with a soft hyphen in it
+        # for '.ps1'.
+        $allowedExtensions = [System.Collections.Generic.HashSet[string]]::new(
+            [string[]]('.ps1', '.psm1', '.psd1', '.ps1xml'), [System.StringComparer]::OrdinalIgnoreCase)
         try {
             # SEC-35: fails when the environment has no signing configuration
             $signingConfig = Get-CodeSigningConfiguration -Environment $Environment -ErrorAction Stop
@@ -543,7 +664,7 @@ function Invoke-CodeSigning {
             $signature = $null
             try {
                 $fileInfo = Get-Item -LiteralPath $file -ErrorAction Stop
-                if ($fileInfo.Extension -notin $allowedExtensions) {
+                if (-not $allowedExtensions.Contains($fileInfo.Extension)) {
                     # SEC-30
                     $problem = "File type not approved for signing: $($fileInfo.Extension)"
                 } else {
