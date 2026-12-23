@@ -247,7 +247,8 @@ same result as the first:
 ```powershell
 process {
     foreach ($item in $InputObject) {
-        $copy = [ordered]@{ PSTypeName = 'Contoso.KeyedRecord' }
+        $copy = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $copy['PSTypeName'] = 'Contoso.KeyedRecord'
         foreach ($property in $item.PSObject.Properties) {
             $copy[$property.Name] = $property.Value
         }
@@ -262,6 +263,14 @@ The new object gets a type name of its own (FUN-10). It does not carry the type 
 without the `PSTypeName` key, the copy of an object of the type `Contoso.Record` had only the type
 names of a `PSCustomObject`.
 
+The dictionary is created with a comparer because the property names are keys that come from the
+input (STY-24). Measured on the same three versions for an input with four properties, whose names
+are `e` with an acute accent as one character and as two, and `ab` with and without a soft hyphen
+after it: with `[ordered]@{}` in place of that dictionary, the copy had all four on PowerShell 7
+and only the second of each pair on Windows PowerShell 5.1, with no error. With the comparer it
+had all four on the three versions. `OrdinalIgnoreCase` matches an object, which cannot hold two
+properties whose names differ by case alone.
+
 The copy is of the top level only. For an input whose `Tags` property holds a `List[string]`, the
 `Tags` of the copy was the same list, so a function that adds to it changes the caller's object.
 Copy such a value as well before changing it: with
@@ -273,11 +282,19 @@ The loop is for an object. The `PSObject.Properties` of a dictionary are its own
 copied seven such members and no `Name`. Copy a dictionary into a new dictionary:
 
 ```powershell
-$copy = [ordered]@{}
+$copy = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
 foreach ($entry in $item.GetEnumerator()) {
     $copy[$entry.Key] = $entry.Value
 }
 ```
+
+The comparer of the copy is the one that the source compares its keys with, or a key of the
+source is lost in the copy. `Ordinal` loses none, whatever the source uses, which is why the
+sample has it. A copy that is then read by key takes the comparer of the source: for a
+`Dictionary[string, object]` that is its `Comparer` property, and for `@{}` it is
+`OrdinalIgnoreCase` on PowerShell 7 (STY-24). A source with five keys under an ordinal comparer,
+the four names above and `AB`, kept all five in this copy on the three versions. Copied into
+`[ordered]@{}` it kept four on PowerShell 7 and two on Windows PowerShell 5.1.
 
 For an object, `$item | Select-Object -Property *, @{ Name = 'Key'; Expression = { ... } }` gave
 the same properties and is the shorter form. Its result has the type name
@@ -516,7 +533,7 @@ column, build the object without it, since the names that `-Property` and `-Excl
 be given are patterns again:
 
 ```powershell
-$kept = [ordered]@{}
+$kept = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($property in $row.PSObject.Properties) {
     if (-not [string]::Equals($property.Name, $name, [System.StringComparison]::OrdinalIgnoreCase)) {
         $kept[$property.Name] = $property.Value
@@ -524,8 +541,9 @@ foreach ($property in $row.PSObject.Properties) {
 }
 ```
 
-`[PSCustomObject]$kept` then had the columns `Id`, `PriceU`, and `PriceS`. A name that the code
-itself writes, such as `-Property Name`, is not data and is passed as it is.
+`[PSCustomObject]$kept` then had the columns `Id`, `PriceU`, and `PriceS`. The dictionary has a
+comparer for the reason that the copy under FUN-13 has one: the column names are data. A name
+that the code itself writes, such as `-Property Name`, is not data and is passed as it is.
 
 **FUN-30.** `ShouldProcess` gives the caller `-WhatIf` and `-Confirm`:
 
