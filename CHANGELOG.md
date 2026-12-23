@@ -6,6 +6,18 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- FUN-13: an object that a function received as input belongs to the caller. The function does
+  not add a member to it or change its properties, unless that is what the command is for, and
+  emits a new object to add a property. `Add-Member` on the input left the new property on the
+  caller's object, and a second call wrote `MemberAlreadyExists`.
+- FUN-28: a property name that comes from data is not passed to a parameter that takes a
+  property name, which reads it as a wildcard pattern: `-Property` of `Select-Object`,
+  `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`, `Compare-Object`,
+  `ConvertTo-Html`, and the `Format-` commands, `-ExcludeProperty` and `-ExpandProperty` of
+  `Select-Object`, and `-MemberName` of `ForEach-Object`. For a column named `Price[USD]`,
+  `Select-Object` and `Measure-Object` returned two other columns, `Sort-Object` sorted by
+  another column, and `Where-Object` returned no rows. A script block that reads
+  `PSObject.Properties[$name]` gives the right result.
 - STY-24: a key or an identifier from input is compared with an ordinal comparison that states
   its case rule, wherever a value that only looks like the expected one must not count as it, and
   a dictionary or a set of such keys gets the matching `StringComparer`. `-eq`, `-ceq`, `-in`,
@@ -19,6 +31,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
+  PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around
+  the call counts some arrays wrongly on one version or the other, with and without parentheses
+  inside it, and gives the form that keeps the array whole on both: `-NoEnumerate` where
+  `ConvertFrom-Json` has the parameter.
+- DOC-03: in a script without a `param()` block, two blank lines separate the help block from a
+  function that follows it. With one, the block is the help of the function and `Get-Help` shows
+  no synopsis for the script.
 - The STY-32 note says when the `-Path` of `New-Item` is a pattern: with `-Name`, an item for the
   folder `a[1]` was created in the folder `a1`. The whole path of the new item goes in `-Path`.
 - The STY-52 note says not to tell failures apart by the text of the message, which differs

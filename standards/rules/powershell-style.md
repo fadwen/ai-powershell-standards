@@ -430,12 +430,53 @@ the other: `@()` around a call that returns with `-NoEnumerate` gives an array o
 is the array. A mandatory collection parameter rejects both `$null` and an empty array unless it
 carries `[AllowEmptyCollection()]`.
 
+`ConvertFrom-Json` on Windows PowerShell 5.1 is such a command: it writes a JSON array as one
+object. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, where A is
+`@($json | ConvertFrom-Json).Count` and B is `@(($json | ConvertFrom-Json)).Count`:
+
+| JSON text | A on PowerShell 7 | A on 5.1 | B on PowerShell 7 | B on 5.1 |
+| --- | --- | --- | --- | --- |
+| `[1,2]` | 2 | 1 | 2 | 2 |
+| `[]` | 0 | 1 | 0 | 0 |
+| `[7]` | 1 | 1 | 1 | 1 |
+| `{"a":1}` | 1 | 1 | 1 | 1 |
+| `[[1,2]]` | 1 | 1 | 2 | 1 |
+| `[[]]` | 1 | 1 | 0 | 1 |
+| `[[1,2],[3]]` | 2 | 1 | 2 | 2 |
+
+With `@()` alone, code that runs on 5.1 counts one item for every array and pipes the array on as
+one object. The inner parentheses of B repair that, and break another shape: on PowerShell 7 an
+array whose one element is an array, such as a list of rows with one row, is counted by the
+elements of that row. Assigning the result to a variable and wrapping the variable gave the counts
+of B. Neither form counts every shape on both versions, so keep the array whole and do not let the
+pipeline carry its elements. `-NoEnumerate` does that on PowerShell 7, and Windows PowerShell 5.1
+does it without the switch (VER-09):
+
+```powershell
+$canKeepArray = (Get-Command -Name ConvertFrom-Json).Parameters.ContainsKey('NoEnumerate')
+if ($canKeepArray) {
+    $parsed = $json | ConvertFrom-Json -NoEnumerate
+} else {
+    # Windows PowerShell 5.1 writes the array as one object, which is what the switch asks for.
+    $parsed = $json | ConvertFrom-Json
+}
+
+$isList = $parsed -is [array]
+```
+
+On all three versions, `$isList` was true for each of the six arrays above and false for the
+object, `$parsed.Count` was the number of elements of each array, 2, 0, 1, 1, 1, and 2, and
+`foreach ($element in $parsed)` ran once for each element and once for the object.
+
 **STY-44, STY-45.** Measured with 200,000 objects in memory, on PowerShell 7.6 and on Windows
 PowerShell 5.1: a `foreach` statement with `if` filtered them in 0.2 and 0.3 seconds, `Where-Object`
 in its comparison form in 1.1 and 2.0 seconds, and `Where-Object` with a script block in 1.7 and 3.0
 seconds. A pipeline of `Where-Object` and `ForEach-Object` took 2.5 and 3.6 seconds where one
 `foreach` statement took 0.3 on both. The pipeline earns its place when the data is streamed from
 its source and is never held whole in memory.
+
+The comparison form of `Where-Object` is for a property name that the code writes. A name that
+comes from data is read as a pattern there, and the filter then returns no rows (FUN-28).
 
 **STY-50.** `::new()` is available from PowerShell 5.0. Measured for 20,000 objects: `New-Object`
 took 0.36 seconds against 0.07 on PowerShell 7.6, and 2.1 seconds against 0.01 on Windows

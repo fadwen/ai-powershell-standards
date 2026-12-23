@@ -21,7 +21,8 @@ in `.github/instructions/powershell-platyps.instructions.md`.
 - **DOC-02** In a function, the help block is the first thing inside the function body, before
   `[CmdletBinding()]`.
 - **DOC-03** In a script, the help block comes before the `param()` block, with a blank line between
-  it and any `#requires` line.
+  it and any `#requires` line. In a script without a `param()` block, two blank lines separate the
+  help block from a function that follows it.
 - **DOC-04** Write new help as a `<# ... #>` block. Help written as consecutive `#` lines is equally
   valid; do not convert it, and keep a blank line between it and any comment above it.
 - **DOC-05** Help MUST describe what the code does. Performance figures, compliance claims, and
@@ -134,6 +135,18 @@ param(
     [string]$LogDirectory
 )
 ```
+
+A help block that stands directly above a function is the help of that function (DOC-02), also
+when it was written for the script. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows
+PowerShell 5.1, for a script that has no `param()` block:
+
+| Between the help block and the function | `Get-Help` on the script |
+| --- | --- |
+| One blank line | The file name, no synopsis |
+| Two blank lines | The synopsis |
+| A `param()` block, or another statement | The synopsis |
+
+STY-07 already puts two blank lines above a function. Here they decide whose help the block is.
 
 **DOC-04.** In help written with `#` lines, an ordinary comment directly above the first keyword makes
 the whole block an ordinary comment:

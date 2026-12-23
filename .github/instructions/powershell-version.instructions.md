@@ -247,12 +247,17 @@ None of these raises a parse error. Each was measured on PowerShell 7.6 and Wind
 | --- | --- | --- |
 | `Group-Object` | Groups are sorted by name | Groups keep the order in which they first appear |
 | `.Count` on a `[PSCustomObject]` | `1` | `$null`, or an error under strict mode |
+| A JSON array from `ConvertFrom-Json` | Each element is one object in the pipeline | The array is one object in the pipeline |
 | `[System.IO.Compression.ZipFile]::CreateFromDirectory()` | Entry names use `/` | Entry names use `\` |
 | `[System.Net.HttpStatusCode]` | Defines 429 | Does not define 429 |
 | A 4xx or 5xx reply to `Invoke-WebRequest` | Returned when `-SkipHttpErrorCheck` is passed | Thrown as a `WebException` |
 
-Sort explicitly before relying on the order of groups. Build an archive entry by entry, with `/` in
-the names, when it must open on another platform. Read an HTTP status as an integer, not by name.
+Keep a JSON array whole before the code counts or loops over it: pass `-NoEnumerate` where
+`ConvertFrom-Json` has the parameter (VER-09). `@()` around the call counts some arrays wrongly on
+one version or the other, with and without parentheses inside it. STY-42 has the sample and the
+measurement. Sort explicitly before relying on the order of groups. Build an archive entry by
+entry, with `/` in the names, when it must open on another platform. Read an HTTP status as an
+integer, not by name.
 
 A statement used as an expression enumerates its output on both versions. A `WebHeaderCollection`
 assigned from an `if` expression therefore arrives as an array of its key names; assign it inside
