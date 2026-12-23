@@ -360,7 +360,9 @@ $managedPatterns = @(
 # Lists the files that a pattern such as 'folder/powershell-*/SKILL.md' names, one folder at a time.
 # A folder that does not exist gives no files. A folder that cannot be listed ends the script,
 # where Get-ChildItem with the pattern as its -Path, or with -Filter, gives no files and no error
-# (STY-52). A name with a wildcard leaves out hidden items, as a wildcard path does.
+# (STY-52). Hidden files are left out, as a wildcard path leaves them out, so a file that someone
+# hid is not removed. A folder that the pattern names in full is found hidden or not, which is how
+# .github and .claude are reached on Linux and macOS, where a leading dot hides an item.
 $findPatternFile = {
     param(
         [string]$Root,
@@ -372,10 +374,12 @@ $findPatternFile = {
     $segments = $Pattern.Split('/')
     for ($index = 0; $index -lt $segments.Count; $index++) {
         $segment = $segments[$index]
+        $isFolder = $index -lt $segments.Count - 1
+        $hasWildcard = [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($segment)
         $listing = @{
-            File = $index -eq $segments.Count - 1
-            Directory = $index -lt $segments.Count - 1
-            Force = -not [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($segment)
+            File = -not $isFolder
+            Directory = $isFolder
+            Force = $isFolder -and -not $hasWildcard
             ErrorAction = 'Stop'
         }
         $found = @(

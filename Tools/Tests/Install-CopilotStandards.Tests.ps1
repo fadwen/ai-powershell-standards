@@ -501,12 +501,38 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
                 & $readText -LiteralPath (& $getProjectFile -RelativePath $attributionName)
             }
 
+            # Copies what the installer reads from the standards into a folder, with the installer
+            # itself, so that a test can change the copy and leave the checkout as it is.
+            $newStandardsCopy = {
+                param([string]$Root)
+
+                foreach ($folder in 'Tools', '.claude') {
+                    $null = New-Item -Path (Join-Path -Path $Root -ChildPath $folder) -ItemType Directory -Force
+                }
+                $copies = @(
+                    'standards', '.github', '.agents', 'AGENTS.md', '.claude/rules', '.claude/skills'
+                    'Tools/Install-CopilotStandards.ps1'
+                )
+                foreach ($item in $copies) {
+                    $copy = @{
+                        LiteralPath = Join-Path -Path $repositoryRoot -ChildPath $item
+                        Destination = Join-Path -Path $Root -ChildPath $item
+                        Recurse = $true
+                    }
+                    Copy-Item @copy
+                }
+            }
+
             # Makes the project folder a git repository whose origin remote is the given URL.
             $setOrigin = {
                 param([string]$Url)
                 & git -C $projectPath init -q
                 & git -C $projectPath remote add origin $Url
             }
+        }
+
+        BeforeEach {
+            $standardsCopy = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
         }
 
         It 'Installs the empty template when the project has no origin remote' {
@@ -533,6 +559,35 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $null = & $installScript -ProjectPath $projectPath
 
             & $readAttribution | Should-BeString $templateText
+        }
+
+        It 'Gives the template when the standards have no folder of profiles' {
+            & $newStandardsCopy -Root $standardsCopy
+            $copiedProfiles = Join-Path -Path $standardsCopy -ChildPath 'standards/attribution/profiles'
+            Remove-Item -LiteralPath $copiedProfiles -Recurse -Force
+            $copiedScript = Join-Path -Path $standardsCopy -ChildPath 'Tools/Install-CopilotStandards.ps1'
+
+            $null = & $copiedScript -ProjectPath $projectPath -Owner 'fadwen'
+
+            & $readAttribution | Should-Be $templateText
+        }
+
+        It 'Fails when the folder of profiles cannot be listed' {
+            & $newStandardsCopy -Root $standardsCopy
+            $copiedProfiles = Join-Path -Path $standardsCopy -ChildPath 'standards/attribution/profiles'
+            $copiedScript = Join-Path -Path $standardsCopy -ChildPath 'Tools/Install-CopilotStandards.ps1'
+            if (-not (& $setListAccess -Folder $copiedProfiles -Deny)) {
+                Set-ItResult -Skipped -Because 'this user can list every folder'
+                return
+            }
+
+            try {
+                { & $copiedScript -ProjectPath $projectPath -Owner 'fadwen' } |
+                    Should-Throw -ExceptionType ([System.UnauthorizedAccessException])
+            } finally {
+                $null = & $setListAccess -Folder $copiedProfiles
+            }
+            & $testProjectFile -RelativePath $attributionName | Should-BeFalse
         }
 
         It 'Uses the owner given with -Owner instead of the origin remote' -Skip:(-not $hasGit) {
@@ -762,6 +817,26 @@ Describe 'Install-CopilotStandards.ps1 on Windows PowerShell 5.1' -Tag 'Integrat
         @($output).Count | Should-BeGreaterThan 40
         & $testProjectFile -RelativePath 'AGENTS.md' | Should-BeTrue
         & $testProjectFile -RelativePath '.claude/rules/powershell-standards/powershell-style.md' | Should-BeTrue
+    }
+}
+
+Describe 'The listing of a pattern in the Tools scripts' -Tag 'Unit' {
+    It 'Is the same script block in the installer and in the build script' {
+        # Each script in Tools runs by itself, so the two hold a copy. What the block does was
+        # found by measurement, and a change to one copy alone would go unseen.
+        $blocks = foreach ($name in 'Install-CopilotStandards.ps1', 'Build-AgentInstructions.ps1') {
+            $scriptPath = Join-Path -Path $repositoryRoot -ChildPath "Tools/$name"
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$null, [ref]$null)
+            $assignment = $ast.Find({
+                    param($node)
+                    $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+                    $node.Left.Extent.Text -eq '$findPatternFile'
+                }, $false)
+            $assignment.Right.Extent.Text.Replace("`r`n", "`n")
+        }
+
+        $blocks | Should-BeCollection -Count 2
+        $blocks[0] | Should-BeString $blocks[1]
     }
 }
 

@@ -498,6 +498,27 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
         Test-Path -LiteralPath $stalePath | Should-BeTrue
     }
 
+    It 'Leaves a hidden file in a managed folder as it is' -Skip:(-not $IsWindows) {
+        # On Windows a file can be hidden without a dot in its name. A wildcard path left such a
+        # file out, and the listing by folder does the same for a file under either kind of name.
+        $null = & $buildScript -RepositoryRoot $fixtureRoot
+        $hiddenPaths = foreach ($relativePath in @(
+                '.claude/rules/powershell-retired.md'
+                '.claude/skills/powershell-retired/SKILL.md'
+            )) {
+            $hiddenPath = Join-Path -Path $fixtureRoot -ChildPath $relativePath
+            $null = New-Item -Path (Split-Path -Path $hiddenPath -Parent) -ItemType Directory -Force
+            Set-Content -LiteralPath $hiddenPath -Value 'old' -Encoding ascii
+            (Get-Item -LiteralPath $hiddenPath).Attributes = 'Hidden'
+            $hiddenPath
+        }
+
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+
+        @($files | Where-Object { $_.Status -eq 'Removed' }) | Should-BeCollection -Count 0
+        $hiddenPaths | Should-All { Test-Path -LiteralPath $_ }
+    }
+
     It 'Fails the check when a managed folder cannot be listed' {
         $null = & $buildScript -RepositoryRoot $fixtureRoot
         $rulesFolder = Join-Path -Path $fixtureRoot -ChildPath '.claude/rules'
