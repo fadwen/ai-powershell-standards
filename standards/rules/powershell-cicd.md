@@ -6,7 +6,8 @@ repository that contains PowerShell code.
 ## Rules
 
 - **CIC-01** A pull request pipeline runs PSScriptAnalyzer and Pester, and fails when either reports
-  a problem. A module that ships compiled help also runs the help checks.
+  a problem. A module that ships compiled help also runs the help checks. An analyzer call that
+  filters by severity MUST name `ParseError` in the list.
 - **CIC-02** Install build tools at a fixed version, for example
   `Install-PSResource -Name Pester -Version 6.3.0`. An unpinned install can change what a passing
   build means.
@@ -98,7 +99,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error, Warning)
+          $findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Severity ParseError, Error, Warning)
           $findings | Format-Table -Property Severity, RuleName, ScriptName, Line -AutoSize
           if ($findings.Count -gt 0) {
               throw "PSScriptAnalyzer reported $($findings.Count) finding(s)."
@@ -115,6 +116,14 @@ coverage is below the configured target of 80 percent (TST-40). Without that swi
 not measure coverage. The alternative is the minimal gate shown under "The CI gate" in
 `.github/instructions/powershell-pester.instructions.md`, which makes the same three checks and is
 called without parameters.
+
+**CIC-01.** PSScriptAnalyzer reports a file that does not parse with a severity of its own,
+`ParseError`, and a severity list of `Error` and `Warning` leaves that out. Measured with
+PSScriptAnalyzer 1.25.0 on PowerShell 7.6.11 and PowerShell 7.7.1, for a file whose braces are not
+closed: with that list the call returned nothing and raised no error, with or without a settings
+file, and the step passed. With `ParseError` in the list it returned both findings. A call without `-Severity`
+returned them too, and so did the `PSGallery` and `ScriptSecurity` presets and the settings file
+below.
 
 The runner and the Pester settings files are kept in the `Tests` folder. A `build` folder beside
 `Tests` is the alternative; both are one level below the repository root, so the scripts are the

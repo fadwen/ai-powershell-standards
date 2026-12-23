@@ -46,6 +46,11 @@ BeforeDiscovery {
                 FullPath = $file.FullName
             }
         })
+
+    # The files that give PSScriptAnalyzer a list of severities, in a sample or in a sentence.
+    $severityCases = @($sampleCases | Where-Object {
+            [System.IO.File]::ReadAllText($_.FullPath) -match '-Severity\s+\w'
+        })
 }
 
 BeforeAll {
@@ -307,6 +312,30 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($failures) -join '; ' | Should-BeString ''
+    }
+
+    It 'Reports a file that does not parse with each severity filter in <RelativePath>' -ForEach $severityCases {
+        # A parse error has the severity ParseError, which a list of Error and Warning leaves
+        # out. Each list that a sample or a sentence gives to -Severity is run as it is written.
+        $brokenFolder = Join-Path -Path $TestDrive -ChildPath 'broken'
+        $null = New-Item -Path $brokenFolder -ItemType Directory -Force
+        $brokenPath = Join-Path -Path $brokenFolder -ChildPath 'Get-Broken.ps1'
+        Set-Content -LiteralPath $brokenPath -Value "function Get-Broken {`n    if (`$true) {" -Encoding ascii
+        $text = [System.IO.File]::ReadAllText($FullPath)
+        $lists = @([regex]::Matches($text, '-Severity\s+(?<list>\w+(?:,\s*\w+)*)') |
+                ForEach-Object { $_.Groups['list'].Value } |
+                Sort-Object -Unique)
+
+        $lists.Count | Should-BeGreaterThan 0
+        $blind = foreach ($list in $lists) {
+            $severity = $list -split ',\s*'
+            $findings = @(Invoke-ScriptAnalyzer -Path $brokenFolder -Recurse -Severity $severity)
+            if (@($findings | Where-Object { "$($_.Severity)" -eq 'ParseError' }).Count -eq 0) {
+                $list
+            }
+        }
+
+        @($blind) -join '; ' | Should-BeString ''
     }
 
     It 'Imports a module in a new process with the call of the MOD-11 sample' {
