@@ -328,34 +328,171 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         $exported | Should-BeCollection $expected -IgnoreOrder
     }
 
-    It 'Refuses a path through a junction with the function of the SEC-12 sample' {
-        # The function is taken from the rule as it is written. A comparison of the two paths as
-        # text answers that the path is inside the root, and the file is then written outside it.
-        if (-not ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows)) {
-            Set-ItResult -Skipped -Because 'a junction is made on Windows only'
-            return
+    Context 'The path and file name samples of the security rules' {
+        BeforeAll {
+            # The functions are taken from the rule as it is written.
+            $rulePath = Join-Path -Path $repositoryRoot -ChildPath 'standards/rules/powershell-security.md'
+            $securityRuleText = [System.IO.File]::ReadAllText($rulePath).Replace("`r`n", "`n")
+            foreach ($functionName in 'Test-PathInRoot', 'Protect-UserInput') {
+                $sample = [regex]::Match($securityRuleText, "(?ms)^function $functionName \{.*?^\}$")
+                if (-not $sample.Success) {
+                    throw "The security rules hold no function $functionName."
+                }
+                . ([scriptblock]::Create($sample.Value))
+            }
+
+            $isWindowsHost = $PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows
+            $root = Join-Path -Path $TestDrive -ChildPath 'root'
+            $outside = Join-Path -Path $TestDrive -ChildPath 'outside'
+            $null = New-Item -Path (Join-Path -Path $root -ChildPath 'reports') -ItemType Directory
+            $null = New-Item -Path $outside -ItemType Directory
+            Set-Content -LiteralPath (Join-Path -Path $outside -ChildPath 'target.txt') -Value 'x' -Encoding ascii
+
+            # A link is removed as a link, so that the folder it points to is not emptied.
+            $removeLink = {
+                param([string]$LinkPath, [switch]$ToFile)
+
+                if ($isWindowsHost -and -not $ToFile) {
+                    [System.IO.Directory]::Delete($LinkPath)
+                } else {
+                    [System.IO.File]::Delete($LinkPath)
+                }
+            }
         }
 
-        $rulePath = Join-Path -Path $repositoryRoot -ChildPath 'standards/rules/powershell-security.md'
-        $ruleText = [System.IO.File]::ReadAllText($rulePath).Replace("`r`n", "`n")
-        $sample = [regex]::Match($ruleText, '(?ms)^function Test-PathInRoot \{.*?^\}$')
-        $sample.Success | Should-BeTrue -Because 'the sample should hold the function'
-        . ([scriptblock]::Create($sample.Value))
+        It 'Refuses a path through a link to a folder with the function of the SEC-12 sample' {
+            # A comparison of the two paths as text answers that the path is inside the root, and
+            # the file is then written outside it. A junction on Windows and a symbolic link
+            # elsewhere need no elevation.
+            $link = Join-Path -Path $root -ChildPath 'out'
+            $linkType = if ($isWindowsHost) { 'Junction' } else { 'SymbolicLink' }
+            $null = New-Item -Path $link -ItemType $linkType -Value $outside
+            try {
+                $throughLink = Join-Path -Path 'out' -ChildPath 'a.txt'
+                $inFolder = Join-Path -Path 'reports' -ChildPath 'a.txt'
+                $nothingThere = Join-Path -Path 'new' -ChildPath 'a.txt'
+                $aboveRoot = Join-Path -Path (Join-Path -Path '..' -ChildPath 'outside') -ChildPath 'a.txt'
 
-        $root = Join-Path -Path $TestDrive -ChildPath 'root'
-        $outside = Join-Path -Path $TestDrive -ChildPath 'outside'
-        $junction = Join-Path -Path $root -ChildPath 'out'
-        $null = New-Item -Path (Join-Path -Path $root -ChildPath 'reports') -ItemType Directory
-        $null = New-Item -Path $outside -ItemType Directory
-        $null = New-Item -Path $junction -ItemType Junction -Value $outside
-        try {
-            Test-PathInRoot -Root $root -ChildPath 'out\a.txt' | Should-BeFalse
-            Test-PathInRoot -Root $root -ChildPath 'reports\a.txt' | Should-BeTrue
-            Test-PathInRoot -Root $root -ChildPath 'new\a.txt' | Should-BeTrue
-            Test-PathInRoot -Root $root -ChildPath '..\outside\a.txt' | Should-BeFalse
-        } finally {
-            # Removed as a junction, so that the folder it points to is not emptied.
-            [System.IO.Directory]::Delete($junction)
+                Test-PathInRoot -Root $root -ChildPath $throughLink | Should-BeFalse
+                Test-PathInRoot -Root $root -ChildPath $inFolder | Should-BeTrue
+                Test-PathInRoot -Root $root -ChildPath $nothingThere | Should-BeTrue
+                Test-PathInRoot -Root $root -ChildPath $aboveRoot | Should-BeFalse
+            } finally {
+                & $removeLink -LinkPath $link
+            }
+        }
+
+        It 'Refuses a symbolic link to a file with the function of the SEC-12 sample' {
+            $link = Join-Path -Path $root -ChildPath 'link.txt'
+            $target = Join-Path -Path $outside -ChildPath 'target.txt'
+            try {
+                $null = New-Item -Path $link -ItemType SymbolicLink -Value $target -ErrorAction Stop
+            } catch {
+                # Windows makes a symbolic link only for an elevated process or in Developer Mode.
+                Set-ItResult -Skipped -Because 'this session may not make a symbolic link'
+                return
+            }
+
+            try {
+                Test-PathInRoot -Root $root -ChildPath 'link.txt' | Should-BeFalse
+            } finally {
+                & $removeLink -LinkPath $link -ToFile
+            }
+        }
+
+        It 'Gives no answer for a path that it cannot resolve with the function of the SEC-12 sample' {
+            # Without the outer try, the failed call ends only its statement and the function
+            # goes on to answer that the path is inside the root.
+            $result = 'no answer'
+            { $result = Test-PathInRoot -Root $root -ChildPath "a$([char]0)b.txt" -ErrorAction SilentlyContinue } |
+                Should-Throw
+
+            $result | Should-Be 'no answer'
+        }
+
+        It 'Gives no answer for a link that it may not read with the function of the SEC-12 sample' {
+            if (-not $isWindowsHost) {
+                Set-ItResult -Skipped -Because 'the access rules are set with icacls'
+                return
+            }
+
+            $locked = Join-Path -Path $root -ChildPath 'locked'
+            $link = Join-Path -Path $locked -ChildPath 'j'
+            $null = New-Item -Path $locked -ItemType Directory
+            $null = New-Item -Path $link -ItemType Junction -Value $outside
+            $account = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            # The attributes of the junction cannot be read, and neither can the folder be listed,
+            # which is the other way to learn them.
+            $null = & icacls $link /deny "${account}:(RA)" /L
+            $null = & icacls $locked /deny "${account}:(RD)"
+            try {
+                $canRead = $true
+                try {
+                    $null = [System.IO.File]::GetAttributes($link)
+                } catch {
+                    $canRead = $false
+                }
+                if ($canRead) {
+                    Set-ItResult -Skipped -Because 'this session reads the attributes in spite of the rule'
+                    return
+                }
+
+                $throughLink = Join-Path -Path (Join-Path -Path 'locked' -ChildPath 'j') -ChildPath 'a.txt'
+                $result = 'no answer'
+                { $result = Test-PathInRoot -Root $root -ChildPath $throughLink -ErrorAction SilentlyContinue } |
+                    Should-Throw
+
+                $result | Should-Be 'no answer'
+            } finally {
+                $null = & icacls $locked /remove:d $account
+                $null = & icacls $link /remove:d $account /L
+                & $removeLink -LinkPath $link
+            }
+        }
+
+        It 'Accepts the file name <Name> with the function of the SEC-17 sample' -ForEach @(
+            @{ Name = 'report.txt' }
+            @{ Name = 'a.b.txt' }
+            @{ Name = '.gitignore' }
+            @{ Name = 'COM10' }
+            @{ Name = 'console.log' }
+        ) {
+            Protect-UserInput -InputString $Name -InputType FileName | Should-Be $Name
+        }
+
+        It 'Refuses the file name <Description> with the function of the SEC-17 sample' -ForEach @(
+            @{ Description = 'dir.'; Name = 'dir.' }
+            @{ Description = 'file.txt and a space'; Name = 'file.txt ' }
+            @{ Description = 'NUL'; Name = 'NUL' }
+            @{ Description = 'nul.txt'; Name = 'nul.txt' }
+            @{ Description = 'COM1'; Name = 'COM1' }
+            @{ Description = 'con'; Name = 'con' }
+            @{ Description = 'LPT1.log'; Name = 'LPT1.log' }
+            @{ Description = 'COM and a superscript one'; Name = 'COM' + [char]0xB9 }
+            @{ Description = 'LPT and a superscript three, with an extension'; Name = 'LPT' + [char]0xB3 + '.txt' }
+        ) {
+            { Protect-UserInput -InputString $Name -InputType FileName } |
+                Should-Throw -FullyQualifiedErrorId 'InputRejected,Protect-UserInput'
+        }
+
+        It 'Checks the characters of a file name against the list of the platform' {
+            # GetInvalidFileNameChars() returns the list of the platform that the code runs on, so
+            # a colon is refused on Windows and is an ordinary character elsewhere.
+            if ($isWindowsHost) {
+                { Protect-UserInput -InputString 'a:b' -InputType FileName } |
+                    Should-Throw -FullyQualifiedErrorId 'InputRejected,Protect-UserInput'
+            } else {
+                Protect-UserInput -InputString 'a:b' -InputType FileName | Should-Be 'a:b'
+            }
+        }
+
+        It 'Holds the same device names in both file name samples of SEC-17' {
+            $helperPattern = [regex]::Match($securityRuleText, "(?m)^\s*\`$reservedName = '(?<pattern>[^']+)'$")
+            $helperPattern.Success | Should-BeTrue -Because 'Protect-UserInput should hold the pattern'
+            $inParameter = "`$_ -notmatch '$($helperPattern.Groups['pattern'].Value)'"
+
+            $securityRuleText.Contains($inParameter) | Should-BeTrue -Because (
+                'the ValidateScript sample should refuse the names that Protect-UserInput refuses')
         }
     }
 

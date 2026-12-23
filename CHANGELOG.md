@@ -6,14 +6,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- SEC-12: a path that passes through a link or a junction below the allowed folder is refused.
-  The `Test-PathInRoot` sample compared the text of the two paths, and for a junction inside the
-  root that points outside it the sample answered "inside" while the file was written outside.
-  The sample now also refuses each existing part of the path that is a reparse point.
+- SEC-12: a path that passes through a symbolic link or a junction below the allowed folder is
+  refused. The `Test-PathInRoot` sample compared the text of the two paths, and for a junction
+  inside the root that points outside it the sample answered "inside" while the file was written
+  outside. The sample now also refuses each existing part of the path that is a reparse point,
+  and ends with a terminating error when it cannot resolve the path or read a part of it. A hard
+  link is not seen, and the note says so.
 - SEC-17: a file name from input is also refused when it ends in a period or a space, or is a
-  name that Windows reserves for a device, such as `NUL` or `COM1`. Those names pass the check
-  against `GetInvalidFileNameChars()`, and Windows then addresses another item or a device with
-  them. The parameter sample and `Protect-UserInput` make the check.
+  name that Windows reserves for a device, such as `NUL`, `COM1`, or `COM` with a superscript
+  digit. Those names pass the check against `GetInvalidFileNameChars()`, and Windows then
+  addresses another item or a device with them. The parameter sample and `Protect-UserInput` make
+  the check.
 
 ## [2.1.0] - 2026-12-22
 

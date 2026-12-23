@@ -50,8 +50,8 @@ These rules apply to every `.ps1` and `.psm1` file.
   it into PowerShell that it builds itself (SEC-10). Passing the whole value as the command of
   `cmd.exe /c` or `powershell.exe -Command` is the case this covers.
 - **SEC-12** Before using a path that comes from input, resolve it to a full path and confirm that it
-  stays inside the folder it is allowed in. A link or a junction below that folder can lead out of
-  it, so a path that passes through one is refused.
+  stays inside the folder it is allowed in. A symbolic link or a junction below that folder can
+  lead out of it, so a path that passes through one is refused.
 - **SEC-13** Send values to SQL, LDAP, and similar query languages as parameters. Input MUST NOT be
   concatenated or interpolated into query text.
 - **SEC-14** TLS certificate validation MUST NOT be disabled, whether with `-SkipCertificateCheck` or
@@ -258,7 +258,8 @@ param(
     [ValidateLength(1, 1000)]
     [ValidateScript({
             $_.IndexOfAny([System.IO.Path]::GetInvalidFileNameChars()) -lt 0 -and
-            $_ -notmatch '[. ]$' -and $_ -notmatch '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)'
+            $_ -notmatch '[. ]$' -and
+            $_ -notmatch '^(CON|PRN|AUX|NUL|COM[1-9\u00B9\u00B2\u00B3]|LPT[1-9\u00B9\u00B2\u00B3])(\.|$)'
         })]
     [string]$FileName
 )
@@ -270,9 +271,19 @@ Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: `d
 `[System.IO.Path]::GetFullPath()` returned the paths of `dir` and `file.txt` for them, so two
 names address one item. `NUL` under a folder resolved to the device `\\.\NUL`, outside every
 folder. A name with a colon, which would address an alternate data stream, is refused by the
-character check. The pattern refuses the device names with an extension as well, as in `NUL.txt`,
-which older versions of Windows also read as the device. On Linux and macOS these are ordinary
-names. The sample refuses them there too, so that a name it accepts can be used on each platform.
+character check on Windows. The pattern refuses the device names with an extension as well, as in
+`NUL.txt`, which older versions of Windows also read as the device. It also refuses `COM` and
+`LPT` followed by a superscript one, two, or three, written `\u00B9`, `\u00B2`, and `\u00B3` so
+that the source stays ASCII (STY-06): Microsoft's page "Naming Files, Paths, and Namespaces" lists
+those among the reserved names and says that Windows reads the superscript digits as digits. That
+was not measured here. On the test computer, Windows 11, `GetFullPath()` returned an ordinary path
+for them and for `COM1`, and the device path only for `NUL`.
+
+On Linux and macOS a trailing period, a trailing space, and a device name are ordinary names. The
+sample refuses them there too, so that a file it names can be copied to Windows. The character
+check does not go that far: `GetInvalidFileNameChars()` returns the list of the platform that the
+code runs on, as SEC-17 names it, and `a:b` is refused on Windows only. A project that writes
+names on Linux for use on Windows checks the characters against a list of its own.
 
 A path parameter carries no length limit (SEC-16). Measured on PowerShell 7.6.11 and Windows
 PowerShell 5.1: a path of 40,000 characters fails with an error when it is read or written.
@@ -300,7 +311,7 @@ function Protect-UserInput {
 
     $injectionTokens = @(';', '&', '|', '<', '>', '`', '$(', 'Invoke-', 'iex', 'Remove-', 'Format-')
     $invalidFileNameChars = [System.IO.Path]::GetInvalidFileNameChars()
-    $reservedName = '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)'
+    $reservedName = '^(CON|PRN|AUX|NUL|COM[1-9\u00B9\u00B2\u00B3]|LPT[1-9\u00B9\u00B2\u00B3])(\.|$)'
     $isUnsafeFileName = ($InputString.IndexOfAny($invalidFileNameChars) -ge 0 -or
         $InputString -match '[. ]$' -or $InputString -match $reservedName)
     $problem = $null
@@ -352,44 +363,55 @@ function Test-PathInRoot {
         [string]$ChildPath
     )
 
-    $separator = [System.IO.Path]::DirectorySeparatorChar
-    $rootFull = [System.IO.Path]::GetFullPath($Root).TrimEnd($separator) + $separator
-    $candidate = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, $ChildPath))
-    $comparison = if ($separator -eq '\') {
-        [System.StringComparison]::OrdinalIgnoreCase
-    } else {
-        [System.StringComparison]::Ordinal
-    }
-
-    if (-not $candidate.StartsWith($rootFull, $comparison)) {
-        return $false
-    }
-
-    # A link or a junction below the root can lead out of it, and the text of the path does not
-    # show that. Each part of the path that exists is therefore refused when it is one.
-    $current = $rootFull.TrimEnd($separator)
-    $segments = $candidate.Substring($rootFull.Length).Split(
-        $separator, [System.StringSplitOptions]::RemoveEmptyEntries)
-    foreach ($segment in $segments) {
-        $current = [System.IO.Path]::Combine($current, $segment)
-        try {
-            $attributes = [System.IO.File]::GetAttributes($current)
-        } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
-            # Nothing is at this part of the path yet, so nothing below it can be a link.
-            break
+    $isInside = $false
+    try {
+        $separator = [System.IO.Path]::DirectorySeparatorChar
+        $rootFull = [System.IO.Path]::GetFullPath($Root).TrimEnd($separator) + $separator
+        $candidate = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, $ChildPath))
+        $comparison = if ($separator -eq '\') {
+            [System.StringComparison]::OrdinalIgnoreCase
+        } else {
+            [System.StringComparison]::Ordinal
         }
 
-        if ($attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-            return $false
+        $isInside = $candidate.StartsWith($rootFull, $comparison)
+        $segments = @()
+        if ($isInside) {
+            $segments = $candidate.Substring($rootFull.Length).Split(
+                $separator, [System.StringSplitOptions]::RemoveEmptyEntries)
         }
+
+        # A symbolic link or a junction below the root can lead out of it, and the text of the
+        # path does not show that. Each part of the path that exists is therefore refused when it
+        # is one. The walk starts at the root with its separator, so that a drive root stays one.
+        $current = $rootFull
+        foreach ($segment in $segments) {
+            $current = [System.IO.Path]::Combine($current, $segment)
+            try {
+                $attributes = [System.IO.File]::GetAttributes($current)
+            } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
+                # Nothing is at this part of the path yet, so nothing below it can be a link.
+                break
+            }
+
+            if ($attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                $isInside = $false
+                break
+            }
+        }
+    } catch {
+        # A path that cannot be resolved, or a part of it that cannot be read, is not known to
+        # be inside the root. The function then gives no answer.
+        $PSCmdlet.ThrowTerminatingError($_)
     }
 
-    $true
+    $isInside
 }
 ```
 
-`Root` must already be an absolute path. The function returns `$false` for `..\secret.txt`, for an
-absolute path outside the root, and for a sibling folder whose name starts with the root's name.
+`Root` must already be an absolute path, and it may be the root of a drive. The function returns
+`$false` for `..\secret.txt`, for an absolute path outside the root, and for a sibling folder
+whose name starts with the root's name.
 
 The comparison of the two texts is not enough. Measured on Windows with PowerShell 7.6.11,
 PowerShell 7.7.1, and Windows PowerShell 5.1: for a junction inside the root that points to a
@@ -399,7 +421,25 @@ file written to that path was created in the other folder. With the loop the fun
 no longer exists. It returned `$true` for a path in a folder that exists and for one where
 nothing exists yet. The parts of the root itself are not looked at, so a root that is reached
 through a junction is still a root. A symbolic link to a file could not be made on the test
-computer and was not measured, and nothing was measured on Linux or macOS.
+computer. The tests of the standards repository make one where the runner allows it, and a
+symbolic link to a folder on Linux and macOS.
+
+The function gives no answer when it cannot look. Measured on PowerShell 7.6.11 and Windows
+PowerShell 5.1: for a junction whose attributes the caller may not read, in a folder that the
+caller may not list, and for a path that holds a null character, it ended with a terminating
+error, also when it was called with `-ErrorAction SilentlyContinue`. Without the outer `try` the
+failed read ends only its own statement, and the function goes on to answer `$true`. A caller
+treats the error as a refusal (ERR-10).
+
+The walk starts at the root as it was resolved, with its separator. On Windows PowerShell 5.1,
+`[System.IO.Path]::Combine('R:', 'out')` is `R:out`, a path relative to the current directory of
+that drive, so a walk that starts at `R:` looks at the wrong folder. Measured on both versions
+with a root that is a drive made by `subst` and the process directory below it: the function
+returned `$false` for the junction and `$true` for a folder beside it.
+
+A hard link is not seen. It carries no reparse attribute: for a file inside the root that is a
+hard link to a file outside it, the function returned `$true` on both versions, and a write to
+that path changed the content of the other file.
 
 The answer is true for the moment of the check: a link that is made between the check and the
 use is not seen. A folder of cloud files can carry the same attribute on every item, and the
