@@ -42,7 +42,9 @@ A `.psd1` file holds literals only, so a duration is written as a number of mill
 BeforeAll {
     $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
     $modulePath = Join-Path -Path $moduleRoot -ChildPath 'ModuleName.psd1'
-    if (-not (Get-Module -Name ModuleName)) {
+    if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $moduleRoot)) {
+        # A copy that was loaded from another folder is not the code under test.
+        Get-Module -Name ModuleName | Remove-Module -Force
         Import-Module -Name $modulePath
     }
 

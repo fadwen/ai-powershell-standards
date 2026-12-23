@@ -242,7 +242,7 @@ Describe 'Generated instruction files' -Tag 'Unit' {
 
     It 'Keep what loads for <SamplePath> within <Budget> bytes' -ForEach @(
         @{ SamplePath = 'src/Get-Thing.ps1'; Budget = 164000; ExpectedRuleCount = 7 }
-        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 192000; ExpectedRuleCount = 8 }
+        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 196000; ExpectedRuleCount = 8 }
         @{ SamplePath = 'Module/Module.psm1'; Budget = 182000; ExpectedRuleCount = 8 }
     ) {
         $loadedPaths = [System.Collections.Generic.List[string]]::new()
@@ -307,6 +307,21 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($failures) -join '; ' | Should-BeString ''
+    }
+
+    It 'Imports a module under test by its folder in <RelativePath>' -ForEach $sampleCases {
+        # A guard that tests the name alone is satisfied by an installed copy of the module, and
+        # the tests then run that copy (TST-05).
+        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
+        $fences = @(& $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' })
+
+        $byName = foreach ($fence in $fences) {
+            if ($fence.Code -match 'if \(-not \(Get-Module -Name \w+\)\)') {
+                "line $($fence.Line)"
+            }
+        }
+
+        @($byName) -join '; ' | Should-BeString ''
     }
 
     It 'Imports a module in a new process with the call of the MOD-11 sample' {

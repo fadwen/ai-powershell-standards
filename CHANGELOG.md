@@ -4,6 +4,21 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- TST-05: a test file imports the module under test unless the copy from its own folder is loaded,
+  and removes a copy that was loaded from another folder first. The guard tested the name alone,
+  so with an installed release of the module loaded in the session the tests ran the installed
+  code. The rule's sample, the test templates, the guides, and the tests of the module template
+  now compare `ModuleBase`. A test file that was written from the earlier sample still has the
+  guard by name.
+- TST-22: where no other call may be made, a call count uses `-ExclusiveFilter`. A count with
+  `-ParameterFilter` passes when the mock was also called with other arguments. The sample under
+  TST-19 now counts with `-ExclusiveFilter`.
+- TST-43: a test of an injection attempt also asserts that the input did not run. The security
+  test template has a case whose payload would create a file, and asserts that the file is not
+  there.
+
 ## [2.1.0] - 2026-12-22
 
 ### Added

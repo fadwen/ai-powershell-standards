@@ -57,7 +57,9 @@ BeforeDiscovery {
 
 BeforeAll {
     $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
-    if (-not (Get-Module -Name ModuleName)) {
+    if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $moduleRoot)) {
+        # A copy that was loaded from another folder is not the code under test.
+        Get-Module -Name ModuleName | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $moduleRoot -ChildPath 'ModuleName.psd1')
     }
 }
@@ -72,6 +74,18 @@ Describe 'Get-Thing input validation' -Tag 'Security', 'InputValidation' {
             Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Get-Thing'
 
         Should-NotInvoke -CommandName Invoke-RestMethod -ModuleName ModuleName
+    }
+
+    It 'Should not run a command that the name carries' {
+        # The payload would create this file. The file is the evidence that does not depend on
+        # what the function returns or throws.
+        $markerPath = Join-Path -Path $TestDrive -ChildPath 'injection-marker.txt'
+        $payload = "alpha; Set-Content -LiteralPath '$markerPath' -Value ran"
+
+        { Get-Thing -Name $payload } |
+            Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Get-Thing'
+
+        Test-Path -LiteralPath $markerPath | Should-BeFalse
     }
 }
 
@@ -461,7 +475,9 @@ BeforeDiscovery {
 
 BeforeAll {
     $helperPath = Join-Path -Path $PSScriptRoot -ChildPath 'TestHelpers'
-    if (-not (Get-Module -Name SecuritySample)) {
+    if (-not (Get-Module -Name SecuritySample | Where-Object -Property ModuleBase -EQ -Value $helperPath)) {
+        # A copy that was loaded from another folder is not the code under test.
+        Get-Module -Name SecuritySample | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $helperPath -ChildPath 'SecuritySample.psm1')
     }
 
@@ -714,6 +730,11 @@ A test proves a control only if it fails when the control is missing:
   would pass the second assertion without proving anything.
 - A valid address and name are accepted, so the rejections are not the work of a function that
   rejects everything.
+- The injection payload would create a file under `$TestDrive`, and the test asserts that the file
+  is not there (TST-43). A test that only compares the returned value passes when the payload ran:
+  for a function that builds its command with `Invoke-Expression`, the value was still `alpha` and
+  the file existed. Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1, and Windows
+  PowerShell 5.1.
 - The encryption test also decodes the stored value. A function that only encoded the text as
   Base64 passed the test without that assertion.
 
@@ -793,7 +814,7 @@ reported as inconclusive, not as passed, so a missing cache cannot look like a s
 - Validate parameter length limits.
 - Test encoding and special characters.
 - Verify path traversal prevention.
-- Test command injection attempts.
+- Test command injection attempts, and assert that the payload did not run.
 
 ### Credential Security Testing
 

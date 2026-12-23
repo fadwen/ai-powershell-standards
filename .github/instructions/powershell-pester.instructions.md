@@ -24,8 +24,10 @@ specific topics are listed at the end.
 - **TST-04** Tag every `Describe` block. Use consistent tags: the test type, such as `Unit` or
   `Integration`, and a second tag for the category within it, as in `-Tag 'Unit', 'Public'`. `None`
   is reserved by Pester and MUST NOT be used as a tag.
-- **TST-05** Import a module under test only when it is not already loaded, and do not remove it
-  afterwards. Only the module's contract test imports it with `-Force`.
+- **TST-05** Import a module under test only when the copy under test is not already loaded, and do
+  not remove it afterwards. Tell the copy by the folder it was loaded from, not by its name, and
+  remove a copy from another folder before the import. Only the module's contract test imports it
+  with `-Force`.
 - **TST-06** The tests of a function SHOULD have the standard structure: one `Describe` named after
   the function, with the contexts `Parameter Validation`, `Core Functionality`, `Error Handling`,
   and `Performance Requirements`.
@@ -70,8 +72,9 @@ specific topics are listed at the end.
 - **TST-21** A mock for a command that a module calls MUST name the module, with `Mock -ModuleName`
   or by being declared inside `InModuleScope`. Run assertions against private functions and module
   classes inside `InModuleScope`.
-- **TST-22** Assert calls with `Should-Invoke -Times <n> -Exactly`. `Assert-MockCalled` was removed in
-  Pester 6.
+- **TST-22** Assert calls with `Should-Invoke -Times <n> -Exactly`. A count with `-ParameterFilter`
+  says nothing about the calls that do not match: where no other call may be made, count with
+  `-ExclusiveFilter`. `Assert-MockCalled` was removed in Pester 6.
 - **TST-23** Define a mock that setup code depends on in an enclosing `BeforeAll`, and assert a call
   that was made in `BeforeAll` with `Should-Invoke -Scope Context`.
 - **TST-24** Keep mocks isolated between tests: each `Context` declares the mocks that its tests
@@ -99,7 +102,8 @@ specific topics are listed at the end.
 - **TST-43** Unit tests are mandatory. Integration tests are required for code that has external
   dependencies, performance tests for a function that processes more than 100 items, and security
   tests for credential handling and input validation. Performance tests validate timing and memory
-  use; security tests cover input sanitization and credential handling.
+  use; security tests cover input sanitization and credential handling. A test of an injection
+  attempt also asserts that the input did not run.
 - **TST-44** For every parameter that accepts pipeline input, test both the piped call and the call
   by parameter, piping what the real upstream command emits.
 - **TST-45** Every usage example in the README and in help has a test that runs it as written.
@@ -208,8 +212,10 @@ manifest and name the module in mocks:
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeAll {
-    if (-not (Get-Module -Name ModuleName)) {
-        $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
+    $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
+    if (-not (Get-Module -Name ModuleName | Where-Object -Property ModuleBase -EQ -Value $moduleRoot)) {
+        # A copy that was loaded from another folder is not the code under test.
+        Get-Module -Name ModuleName | Remove-Module -Force
         Import-Module -Name (Join-Path -Path $moduleRoot -ChildPath 'ModuleName.psd1')
     }
 }
@@ -245,6 +251,20 @@ that passes `-Force`. Two consequences follow. State that one file leaves in mod
 visible to the next, which is what the shuffled run in TST-46 exists to catch. And an interactive
 session keeps the code it loaded, so after editing the module, import it once with `-Force` or run
 the tests in a new process, as CI does.
+
+The guard compares `ModuleBase`, the folder that the loaded copy came from. A test of the name
+alone, `if (-not (Get-Module -Name ModuleName))`, is satisfied by any copy: with an installed
+release of the module loaded in the session, it skipped the import, the tests ran the installed
+code, and `InModuleScope` reached that copy. With the guard above the same tests ran the source,
+with one copy loaded afterwards. Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1,
+and Windows PowerShell 5.1, in a folder whose name holds a space. The comparison cost less than
+0.1 ms for a copy that was already loaded.
+
+**TST-22.** `-ParameterFilter` counts the calls that match it and passes over the rest. Measured on
+the same three versions, for a function that calls `Remove-PartialAccount` for the failed name and
+for one other name: `Should-Invoke -Times 1 -Exactly -ParameterFilter { $Name -eq 'beta' }` passed.
+With `-ExclusiveFilter` in its place the assertion failed and named the one call that did not
+match. The sample under TST-19 counts that way.
 
 **TST-23.** A `BeforeAll` in a `Context` runs before any `BeforeEach`, so a mock defined in the
 parent's `BeforeEach` is not active while it runs, and the command it calls runs for real.
@@ -419,14 +439,14 @@ Context 'Error Handling' {
 
         $errors | Should-BeCollection -Count 1
         $names | Should-BeCollection @('alpha', 'gamma')
-        Should-Invoke -CommandName Remove-PartialAccount -Times 1 -Exactly -ParameterFilter { $Name -eq 'beta' }
+        Should-Invoke -CommandName Remove-PartialAccount -Times 1 -Exactly -ExclusiveFilter { $Name -eq 'beta' }
     }
 
     It 'Removes what the failed account left behind for a caller that asked to stop' {
         { New-Account -Name 'alpha', 'beta', 'gamma' -ErrorAction Stop } |
             Should-Throw -ExceptionMessage '*refused the account*'
 
-        Should-Invoke -CommandName Remove-PartialAccount -Times 1 -Exactly -ParameterFilter { $Name -eq 'beta' }
+        Should-Invoke -CommandName Remove-PartialAccount -Times 1 -Exactly -ExclusiveFilter { $Name -eq 'beta' }
         Should-Invoke -CommandName Add-AccountRecord -Times 0 -Exactly -ParameterFilter { $Name -eq 'gamma' }
     }
 }
