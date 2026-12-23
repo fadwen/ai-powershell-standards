@@ -417,7 +417,7 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             $answers[0] | Should-BeFalse
         }
 
-        It 'Answers no for a link that it may not read, so that a guard in an if refuses, with the function of the SEC-12 sample' {
+        It 'Answers no for a link that it may not read with the function of the SEC-12 sample' {
             if (-not $isWindowsHost) {
                 Set-ItResult -Skipped -Because 'the access rules are set with icacls'
                 return
@@ -425,15 +425,14 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
 
             # The shortest guard. A terminating error from the function would end only the if
             # statement, and a caller without try would go on to read the file.
-            function Read-GuardedFile {
-                [CmdletBinding()]
-                param([string]$Root, [string]$ChildPath)
+            $readGuarded = {
+                param([string]$AllowedRoot, [string]$RelativePath)
 
-                if (-not (Test-PathInRoot -Root $Root -ChildPath $ChildPath)) {
+                if (-not (Test-PathInRoot -Root $AllowedRoot -ChildPath $RelativePath -ErrorAction Continue)) {
                     return 'refused'
                 }
 
-                Get-Content -LiteralPath (Join-Path -Path $Root -ChildPath $ChildPath) -Raw
+                Get-Content -LiteralPath (Join-Path -Path $AllowedRoot -ChildPath $RelativePath) -Raw
             }
 
             $locked = Join-Path -Path $root -ChildPath 'locked'
@@ -461,7 +460,8 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
                 $output = @(Test-PathInRoot -Root $root -ChildPath $throughLink -ErrorAction Continue 2>&1)
                 $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
                 $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
-                $guarded = @(Read-GuardedFile -Root $root -ChildPath $throughLink -ErrorAction SilentlyContinue)
+                $guardOutput = @(& $readGuarded -AllowedRoot $root -RelativePath $throughLink 2>&1)
+                $guarded = @($guardOutput | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
 
                 $errors | Should-BeCollection -Count 1
                 $answers | Should-BeCollection -Count 1
