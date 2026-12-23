@@ -79,8 +79,10 @@ markdownlint-cli2 "**/*.md" "!**/docs/*/*.md"    # uses .markdownlint.json, 120-
 ```
 
 CI runs the gate on Windows, Linux, and macOS, lints the Markdown, and scans the repository for
-credentials. All five checks are required for `main`: a pull request cannot be merged until each of
-them has passed, and the ruleset lets no one bypass that.
+credentials. Four of the five checks are required for `main`: a pull request cannot be merged
+until each of them has passed, and the ruleset lets no one bypass that. The gate on macOS is not
+required while GitHub's macOS runners are short: its job is often cancelled before it starts, and
+the run is then shown as failed though no test failed. Read its result when it has one.
 
 The scan is the script that the repository ships, `Tools/Invoke-CredentialScan.ps1`: with
 betterleaks on every pull request and every push to `main`, which is the required check "Credential
