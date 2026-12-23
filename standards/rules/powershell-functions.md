@@ -443,7 +443,7 @@ $getValue = { $_.PSObject.Properties[$name].Value }
 $sorted = $rows | Sort-Object -Property $getValue -Descending
 $groups = $rows | Group-Object -Property $getValue
 $total = ($rows | ForEach-Object -Process $getValue | Measure-Object -Sum).Sum
-$column = $rows | Select-Object -Property @{ Name = $name; Expression = $getValue }
+$column = $rows | Select-Object -Property @{ Label = $name; Expression = $getValue }
 $matching = $rows | Where-Object { $_.PSObject.Properties[$name].Value -eq 3 }
 $values = $rows | ForEach-Object -Process $getValue
 $differences = Compare-Object -ReferenceObject $rows -DifferenceObject $otherRows -Property $getValue
@@ -451,9 +451,11 @@ $differences = Compare-Object -ReferenceObject $rows -DifferenceObject $otherRow
 
 `ForEach-Object -Process $getValue` takes the place of `-ExpandProperty` and of `-MemberName`. The
 calculated property of the fourth line is also what `Format-Table`, `Format-List`, and
-`ConvertTo-Html` take: each then showed the column `Price[USD]` with its value. To drop the column,
-build the object without it, since the names that `-Property` and `-ExcludeProperty` would be given
-are patterns again:
+`ConvertTo-Html` take: each then showed the column `Price[USD]` with its value. Its key is `Label`
+because `ConvertTo-Html` on Windows PowerShell 5.1 ends with the error `DictionaryKeyIllegal` for
+the key `Name`, which the other three commands and PowerShell 7 accept as well. To drop the
+column, build the object without it, since the names that `-Property` and `-ExcludeProperty` would
+be given are patterns again:
 
 ```powershell
 $kept = [ordered]@{}
