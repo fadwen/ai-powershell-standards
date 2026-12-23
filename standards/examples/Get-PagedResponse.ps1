@@ -42,8 +42,8 @@ function Get-PagedResponse {
     # Invoke-WebRequest follows a redirect without the Authorization header, and the page then
     # arrives as an anonymous caller sees it. With this value a redirect is an error instead.
     $pageRequest['MaximumRedirection'] = 0
-    # Both comparisons state their rule (STY-24): -eq passes over characters that a host name
-    # can hold, and takes two different hosts for one.
+    # Both comparisons state their rule (STY-24). A next link whose host differs from the first
+    # host in any character but the case of a letter is not requested.
     $requestedUris = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $ignoreCase = [System.StringComparison]::OrdinalIgnoreCase
     $pageUri = $firstUri

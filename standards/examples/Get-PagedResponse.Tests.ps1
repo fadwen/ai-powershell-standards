@@ -152,7 +152,8 @@ Describe 'Get-PagedResponse' -Tag 'Unit', 'Public' {
             @{ Description = 'another scheme'; Target = 'http://api.example.com/items?page=2' }
             @{ Description = 'another port'; Target = 'https://api.example.com:8443/items?page=2' }
             @{
-                # A soft hyphen, which -eq passes over: with -eq this host counts as the first one.
+                # A soft hyphen, which -eq passes over. The name that is resolved for this host
+                # is the first host, and the function still does not request the link.
                 Description = 'a host that differs by a character that -eq passes over'
                 Target = 'https://api.exam' + [char]0xAD + 'ple.com/items?page=2'
             }

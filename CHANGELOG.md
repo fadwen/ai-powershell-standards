@@ -26,7 +26,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The samples of the standards follow STY-24. The cache of MOD-21 is a dictionary with an ordinal
   comparer, so that upper and lower case are now different keys. `Get-PagedResponse` (SEC-09)
   compares the scheme and the host of a next link ordinally, and the signing sample (SEC-30) holds
-  its extensions in a set with a stated comparer.
+  its extensions in a set with a stated comparer. The removal sample of STY-52 puts the paths of
+  what the code made into a set with an ordinal comparer: with `-notin` it removed a folder that
+  held a file whose name differed from the name of its own file by a soft hyphen.
 
 ## [2.1.0] - 2026-12-22
 
