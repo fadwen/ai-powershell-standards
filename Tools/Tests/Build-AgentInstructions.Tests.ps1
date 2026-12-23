@@ -309,21 +309,6 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         @($failures) -join '; ' | Should-BeString ''
     }
 
-    It 'Imports a module under test by its folder in <RelativePath>' -ForEach $sampleCases {
-        # A guard that tests the name alone is satisfied by an installed copy of the module, and
-        # the tests then run that copy (TST-05).
-        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
-        $fences = @(& $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' })
-
-        $byName = foreach ($fence in $fences) {
-            if ($fence.Code -match 'if \(-not \(Get-Module -Name \w+\)\)') {
-                "line $($fence.Line)"
-            }
-        }
-
-        @($byName) -join '; ' | Should-BeString ''
-    }
-
     It 'Imports a module in a new process with the call of the MOD-11 sample' {
         # The call is taken from the rule as it is written, and run on the example module. A call
         # that the child process cannot parse ends with exit code 1 and returns no name.
@@ -368,6 +353,21 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($failures) -join '; ' | Should-BeString ''
+    }
+
+    It 'Imports a module under test by its folder in <RelativePath>' -ForEach $sampleCases {
+        # A guard that tests the name alone is satisfied by an installed copy of the module, and
+        # the tests then run that copy (TST-05).
+        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
+        $fences = @(& $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' })
+
+        $byName = foreach ($fence in $fences) {
+            if ($fence.Code -match 'if \(-not \(Get-Module -Name \w+\)\)') {
+                "line $($fence.Line)"
+            }
+        }
+
+        @($byName) -join '; ' | Should-BeString ''
     }
 
     It 'Names only files that exist in <RelativePath>' -ForEach $markdownCases {
