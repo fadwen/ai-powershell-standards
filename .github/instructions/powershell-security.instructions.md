@@ -274,7 +274,10 @@ function Get-PagedResponse {
     # Invoke-WebRequest follows a redirect without the Authorization header, and the page then
     # arrives as an anonymous caller sees it. With this value a redirect is an error instead.
     $pageRequest['MaximumRedirection'] = 0
-    $requestedUris = [System.Collections.Generic.HashSet[string]]::new()
+    # Both comparisons state their rule (STY-24). A next link whose host differs from the first
+    # host in any character but the case of a letter is not requested.
+    $requestedUris = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    $ignoreCase = [System.StringComparison]::OrdinalIgnoreCase
     $pageUri = $firstUri
     while ($null -ne $pageUri) {
         $null = $requestedUris.Add($pageUri.AbsoluteUri)
@@ -327,7 +330,8 @@ function Get-PagedResponse {
 
         $errorId = $null
         if ($null -ne $nextUri) {
-            $sameOrigin = ($nextUri.Scheme -eq $firstUri.Scheme -and $nextUri.Host -eq $firstUri.Host -and
+            $sameOrigin = ([string]::Equals($nextUri.Scheme, $firstUri.Scheme, $ignoreCase) -and
+                [string]::Equals($nextUri.Host, $firstUri.Host, $ignoreCase) -and
                 $nextUri.Port -eq $firstUri.Port)
             if (-not $sameOrigin) {
                 $errorId = 'NextPageOnAnotherHost'
@@ -639,7 +643,10 @@ function Invoke-CodeSigning {
     )
 
     begin {
-        $allowedExtensions = @('.ps1', '.psm1', '.psd1', '.ps1xml')
+        # A set with a stated comparison (STY-24): -notin takes '.ps1' with a soft hyphen in it
+        # for '.ps1'.
+        $allowedExtensions = [System.Collections.Generic.HashSet[string]]::new(
+            [string[]]('.ps1', '.psm1', '.psd1', '.ps1xml'), [System.StringComparer]::OrdinalIgnoreCase)
         try {
             # SEC-35: fails when the environment has no signing configuration
             $signingConfig = Get-CodeSigningConfiguration -Environment $Environment -ErrorAction Stop
@@ -657,7 +664,7 @@ function Invoke-CodeSigning {
             $signature = $null
             try {
                 $fileInfo = Get-Item -LiteralPath $file -ErrorAction Stop
-                if ($fileInfo.Extension -notin $allowedExtensions) {
+                if (-not $allowedExtensions.Contains($fileInfo.Extension)) {
                     # SEC-30
                     $problem = "File type not approved for signing: $($fileInfo.Extension)"
                 } else {

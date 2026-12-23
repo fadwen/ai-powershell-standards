@@ -395,11 +395,13 @@ $ExecutionContext.SessionState.Module.OnRemove = {
 `Remove-Module` runs the handler inside the module, where the `$script:` variables are still
 visible.
 
-**MOD-21.** Keep the cache in one `$script:` hashtable, and store each value with the time it
-expires:
+**MOD-21.** Keep the cache in one `$script:` dictionary, and store each value with the time it
+expires. The dictionary compares its keys ordinally (STY-24): in a `@{}` on Windows PowerShell
+5.1, a key that only looks like another one receives the result that was cached for the other.
 
 ```powershell
-$script:moduleCache = @{}
+$script:moduleCache = [System.Collections.Generic.Dictionary[string, hashtable]]::new(
+    [System.StringComparer]::Ordinal)
 
 
 function Get-CachedResult {

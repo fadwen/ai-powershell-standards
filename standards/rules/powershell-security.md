@@ -509,7 +509,10 @@ function Invoke-CodeSigning {
     )
 
     begin {
-        $allowedExtensions = @('.ps1', '.psm1', '.psd1', '.ps1xml')
+        # A set with a stated comparison (STY-24): -notin takes '.ps1' with a soft hyphen in it
+        # for '.ps1'.
+        $allowedExtensions = [System.Collections.Generic.HashSet[string]]::new(
+            [string[]]('.ps1', '.psm1', '.psd1', '.ps1xml'), [System.StringComparer]::OrdinalIgnoreCase)
         try {
             # SEC-35: fails when the environment has no signing configuration
             $signingConfig = Get-CodeSigningConfiguration -Environment $Environment -ErrorAction Stop
@@ -527,7 +530,7 @@ function Invoke-CodeSigning {
             $signature = $null
             try {
                 $fileInfo = Get-Item -LiteralPath $file -ErrorAction Stop
-                if ($fileInfo.Extension -notin $allowedExtensions) {
+                if (-not $allowedExtensions.Contains($fileInfo.Extension)) {
                     # SEC-30
                     $problem = "File type not approved for signing: $($fileInfo.Extension)"
                 } else {

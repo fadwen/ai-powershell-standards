@@ -72,6 +72,16 @@ change. Do not reformat code that the task does not otherwise touch.
 - **STY-23** Apply the `-f` operator inside the parentheses of a command argument:
   `Write-Verbose ('{0} items' -f $count)`. Written after the closing parenthesis, `-f` is passed to
   the command as an argument.
+- **STY-24** Compare a key or an identifier that comes from input, such as a file name, an account
+  name, a host name, or a hash, with an ordinal comparison that states its case rule, wherever a
+  value that only looks like the expected one must not count as it: `[string]::Equals()` with
+  `[System.StringComparison]::Ordinal` or `OrdinalIgnoreCase`. A dictionary or a set of such keys
+  is created with the matching `[System.StringComparer]`. `-eq` and `-ceq` compare by the rules of
+  a language on every version, and so do the operators and commands that compare as they do:
+  `-ne`, `-in`, `-notin`, `-contains`, a `switch` clause, `Compare-Object`, and `Where-Object -EQ`.
+  `@{}` and `[ordered]@{}` do so on Windows PowerShell 5.1 only. `-Unique` does not mean the same
+  on every command. A comparison that only chooses a branch by a keyword of the code's own, as in
+  `$InputType -eq 'FileName'`, stays on `-eq`.
 
 ### Paths and files
 
@@ -237,6 +247,59 @@ Write-Warning ('{0} of {1} items failed.' -f $failedCount, $totalCount)
 Write-Warning ('{0} of {1} items failed.') -f $failedCount, $totalCount
 ```
 
+**STY-24.** A composed and a decomposed `e` with an acute accent look the same and are different
+sequences of characters, U+00E9 against U+0065 U+0301. Measured on PowerShell 7.6.11, PowerShell
+7.7.1, and Windows PowerShell 5.1:
+
+| Comparison | The two forms of the letter | `ABC` and `abc` |
+| --- | --- | --- |
+| `-eq` | Equal | Equal |
+| `-ceq` | Equal | Different |
+| `[string]::Equals()` with `Ordinal` | Different | Different |
+| `[string]::Equals()` with `OrdinalIgnoreCase` | Different | Equal |
+| `-in`, `-contains`, a `switch` clause, `Compare-Object`, `Where-Object -EQ` | Equal | Equal |
+| A key of `@{}` or `[ordered]@{}` | One key on 5.1, two on PowerShell 7 | One key |
+| A key of a `Dictionary` or `HashSet` with `OrdinalIgnoreCase` | Two keys | One key |
+
+A `@{}` compares its keys with `OrdinalIgnoreCase` on PowerShell 7 and by the rules of the
+current culture on Windows PowerShell 5.1. On PowerShell 7 it is already the dictionary that the
+rule asks for, when the keys are not case-sensitive. The typed dictionary is needed where the code
+also runs on 5.1, and where upper and lower case are different keys.
+
+The language rules also pass over characters. On all three versions `'.ps' + [char]0xAD + '1'`,
+which holds a soft hyphen, was equal to `'.ps1'` for `-eq`, for `-in`, and in a `switch` clause,
+and so was the same text with a null character in that place. With a zero-width space, U+200B, it
+was equal on PowerShell 7 and different on Windows PowerShell 5.1. `[string]::Equals()` with
+`OrdinalIgnoreCase` answered "different" for each of the three. A literal that holds only ASCII
+letters therefore does not make `-eq` safe when the other side comes from input.
+
+The rule is for a comparison where that matters: the extension that decides whether a file is signed
+(SEC-30), the path that decides whether a folder is removed (STY-52), the key that decides which
+cached result a caller gets (MOD-21). With the cache of MOD-21 held in a `@{}`, a key with a soft
+hyphen in it received the result that was cached for the key without one on Windows PowerShell 5.1,
+and its own result on PowerShell 7.6.11. `Get-PagedResponse` (SEC-09) compares the host of a next
+link in the same way and requests no link whose host differs in any character. No host was found
+there that `-eq` takes for the first one and that leads elsewhere: for a host with a soft hyphen in
+it, `[uri].IdnHost`, the name that is resolved, is the first host. Two comparisons stay on `-eq`.
+One chooses a branch by a keyword of the code's own: `[ValidateSet()]` accepted `FileName` with a
+soft hyphen in it on all three versions, so the parameter and the comparison in the body agree. The
+other looks up a name among values from one source, such as the `Link` header of a reply: whoever
+could send a name that only looks like it can send the header itself.
+
+For `a` and `A`, `Select-Object -Unique` and `Get-Unique` returned both, and `Sort-Object -Unique`
+and `Group-Object` returned one. An identifier is the same only when its characters are, so the
+language rules give a wrong answer for it, and a different one on each version for a hashtable:
+
+```powershell
+$sizeByName = [System.Collections.Generic.Dictionary[string, long]]::new(
+    [System.StringComparer]::OrdinalIgnoreCase)
+$seenHashes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+$isSameAccount = [string]::Equals($accountName, $ownerName, [System.StringComparison]::OrdinalIgnoreCase)
+```
+
+Text that a person reads and sorts is the other case: `-eq` and `Sort-Object` are right for it.
+
 **STY-30.** On Windows PowerShell 5.1 `Join-Path` accepts one child path. Nest the calls in code that
 must run there; `Join-Path -Path $root -ChildPath 'a' -AdditionalChildPath 'b'` needs PowerShell 6 or
 later.
@@ -254,7 +317,15 @@ $fullPath = Convert-Path -LiteralPath $Path -ErrorAction Stop
 
 **STY-32.** `-Path` treats `[`, `]`, `*`, and `?` as wildcard characters, so
 `Get-Content -Path 'report[1].txt'` finds nothing. `New-Item` and `Join-Path` have no `-LiteralPath`
-parameter; their `-Path` is correct.
+parameter; their `-Path` is correct. For `New-Item` that holds only when the whole path of the new
+item is in `-Path`. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1,
+with the folders `a[1]` and `a1` side by side: `New-Item -Path <base>\a[1] -Name 'named.txt'`
+created the file in `a1`, and
+`New-Item -Path (Join-Path -Path <base>\a[1] -ChildPath 'joined.txt')` created it in `a[1]`. A new
+folder `sub[2]` that was made the second way kept its name. With `-Name`, the path is a pattern.
+Without the folder `a1` the pattern matches nothing, which is the commoner case: the call with
+`-Name` and `-ErrorAction Stop` then returned nothing, raised no error, left `$?` as `$true`, and
+created no file, on the same three versions.
 
 **STY-33.** `-Encoding utf8` writes a byte order mark on Windows PowerShell 5.1 and none on
 PowerShell 7. To write UTF-8 without a byte order mark on both:
@@ -406,12 +477,17 @@ $canRemove = $false
 try {
     # The listing goes as deep as the removal below, and each item is compared by its path
     # inside the folder. $createdPaths holds those paths for what this code made, written with
-    # the path separator of the platform. The root gets exactly one separator at its end,
-    # because Convert-Path keeps one that the caller wrote.
+    # the path separator of the platform. They go into a set that compares with Ordinal
+    # (STY-24): a name that only looks like one of them, or differs from it in case, counts as
+    # foreign, and the folder is kept. The set is made here, so that one path held as a string
+    # is one whole path too. The root gets exactly one separator at its end, because
+    # Convert-Path keeps one that the caller wrote.
+    $ownPaths = [System.Collections.Generic.HashSet[string]]::new(
+        [string[]]@($createdPaths), [System.StringComparer]::Ordinal)
     $separator = [System.IO.Path]::DirectorySeparatorChar
     $rootPath = (Convert-Path -LiteralPath $folderPath -ErrorAction Stop).TrimEnd($separator) + $separator
     $foreignItems = @(Get-ChildItem -LiteralPath $rootPath -Recurse -Force -ErrorAction Stop |
-            Where-Object { $_.FullName.Substring($rootPath.Length) -notin $createdPaths })
+            Where-Object { -not $ownPaths.Contains($_.FullName.Substring($rootPath.Length)) })
     $canRemove = $foreignItems.Count -eq 0
 } catch [System.Management.Automation.ItemNotFoundException] {
     # The folder is already gone, which is the state this code wants.
@@ -428,14 +504,23 @@ if ($canRemove -and $PSCmdlet.ShouldProcess($folderPath, 'Remove folder')) {
 
 The typed `catch` is the one that ERR-20 describes: one expected failure, with its reason. Where a
 command has no exception type for "not found", tell it apart by the error ID or by the status code
-of the reply. The safe branch is the one that changes nothing: a folder that could not be listed is
-kept, and a count that could not be read is reported as unknown, not as zero. Run on the same three
-versions, the sample removed a folder that held only its own file and its own subfolder, kept one
-that held another file, kept one whose own subfolder held another file, kept the unreadable one and
-one with an unreadable subfolder and wrote one error for each, and wrote no error for the missing
-one. A folder path that ended in `\` or in `/` gave the same result as one without it. A listing of
-one level would not see the file in the subfolder, and the removal with `-Recurse` would take it:
-the check has to cover what the removal covers.
+of the reply, never by the text of the message. Measured for `[int]'x'` and for `ConvertFrom-Json`
+on incomplete JSON: the exception type and the error ID were the same on PowerShell 7.6.11,
+PowerShell 7.7.1, and Windows PowerShell 5.1, and the message of each differed between Windows
+PowerShell and PowerShell 7. With a German UI culture, PowerShell 7.6.11 wrote the message of the
+cast in German. The safe branch is the one that changes nothing: a folder that could not be listed
+is kept, and a count that could not be read is reported as unknown, not as zero. Run on the same
+three versions, the sample removed a folder that held only its own file and its own subfolder, kept
+one that held another file, kept one whose own subfolder held another file, kept the unreadable one
+and one with an unreadable subfolder and wrote one error for each, and wrote no error for the
+missing one. It also kept a folder that held a file whose name differs from the name of its own file
+by a soft hyphen. With `-notin` in place of the set, that folder was removed on all three versions
+(STY-24). The paths of what the code made were given as a set, as an array, and as one string, with
+the same results. With `.Contains()` called on what the caller holds, one string is searched for the
+name, and a folder that held only `other.txt` was removed for the string `another.txt`: the sample
+makes the set itself. A folder path that ended in `\` or in `/` gave the same result as one without
+it. A listing of one level would not see the file in the subfolder, and the removal with `-Recurse`
+would take it: the check has to cover what the removal covers.
 
 `-ErrorAction Stop` does not make every form of the listing report the failure. Measured on
 Windows with the same three versions, for the folder that the user may not read: a wildcard in
