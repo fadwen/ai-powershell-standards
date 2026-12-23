@@ -669,9 +669,12 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
     It 'Counts every call beside a filtered call count in <RelativePath>' -ForEach $callCountCases {
         # A count with -ParameterFilter says nothing about the calls that do not match, so a test
         # that claims "the" call passes when a second one was made another way (TST-22). A
-        # filtered count of one or more therefore stands beside a count of the same command in
-        # the same test that leaves no call out: one without a filter, or one with
-        # -ExclusiveFilter. A count of zero claims nothing about other calls and is left alone.
+        # filtered count of one or more therefore stands beside a count of the same mock in the
+        # same test that leaves no call out: one with -ExclusiveFilter, or one with -Times and
+        # -Exactly and no filter. Without -Exactly a count means "at least". The same mock is the
+        # same command, module, and scope. A count of zero claims nothing about other calls and
+        # is left alone. A count whose parameters come from a splatted hashtable is read from
+        # the hashtable that the file assigns to that variable, and is reported when none is found.
         $ast = [System.Management.Automation.Language.Parser]::ParseFile($FullPath, [ref]$null, [ref]$null)
         $isCommand = {
             param($node, $name)
@@ -679,32 +682,87 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
         $isTest = { param($node) & $isCommand $node 'It' }.GetNewClosure()
         $isCount = { param($node) & $isCommand $node 'Should-Invoke' }.GetNewClosure()
+        $isAssignment = { param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] }
+        $isHashtable = { param($node) $node -is [System.Management.Automation.Language.HashtableAst] }
+        $assignments = $ast.FindAll($isAssignment, $true)
+        $names = 'CommandName', 'ModuleName', 'Scope', 'Times', 'Exactly', 'ParameterFilter', 'ExclusiveFilter'
+
         $alone = foreach ($test in $ast.FindAll($isTest, $true)) {
             $counts = foreach ($call in $test.FindAll($isCount, $true)) {
-                $count = @{ Line = $call.Extent.StartLineNumber; Command = ''; Times = ''; Filtered = $false }
+                $given = @{ Line = $call.Extent.StartLineNumber; Unread = $false }
                 $elements = $call.CommandElements
                 for ($index = 1; $index -lt $elements.Count; $index++) {
                     $element = $elements[$index]
-                    if ($element -isnot [System.Management.Automation.Language.CommandParameterAst]) {
+                    if ($element -is [System.Management.Automation.Language.CommandParameterAst]) {
+                        $name = $names | Where-Object { $_ -eq $element.ParameterName }
+                        $value = $element.Argument
+                        $takesNext = ($null -eq $value -and $element.ParameterName -ne 'Exactly' -and
+                            $index + 1 -lt $elements.Count)
+                        if ($takesNext) {
+                            $index++
+                            $value = $elements[$index]
+                        }
+                        if ($name) {
+                            $given[$name] = 'True'
+                            if ($null -ne $value) {
+                                $given[$name] = $value.Extent.Text.Trim('''"')
+                            }
+                        }
                         continue
                     }
 
-                    $value = if ($index + 1 -lt $elements.Count) { $elements[$index + 1].Extent.Text } else { '' }
-                    switch ($element.ParameterName) {
-                        'CommandName' { $count.Command = $value.Trim('''"') }
-                        'Times' { $count.Times = $value }
-                        'ParameterFilter' { $count.Filtered = $true }
+                    $isSplat = ($element -is [System.Management.Automation.Language.VariableExpressionAst] -and
+                        $element.Splatted)
+                    if (-not $isSplat) {
+                        # The first argument without a parameter name is the command.
+                        if (-not $given.ContainsKey('CommandName')) {
+                            $given['CommandName'] = $element.Extent.Text.Trim('''"')
+                        }
+                        continue
+                    }
+
+                    # The nearest assignment of a hashtable to the variable, above the call.
+                    $variableText = '$' + $element.VariablePath.UserPath
+                    $source = $assignments | Where-Object {
+                        $_.Left.Extent.Text -eq $variableText -and
+                        $_.Extent.StartOffset -lt $call.Extent.StartOffset
+                    } | Select-Object -Last 1
+                    $table = if ($source) { $source.Right.Find($isHashtable, $true) }
+                    if (-not $table) {
+                        $given.Unread = $true
+                        continue
+                    }
+
+                    foreach ($pair in $table.KeyValuePairs) {
+                        $name = $names | Where-Object { $_ -eq $pair.Item1.Extent.Text.Trim('''"') }
+                        if ($name -and -not $given.ContainsKey($name)) {
+                            $given[$name] = $pair.Item2.Extent.Text.Trim('''"')
+                        }
                     }
                 }
-                $count
+
+                $isExact = $given.ContainsKey('Times') -and $given['Exactly'] -in 'True', '$true'
+                [PSCustomObject]@{
+                    Line = $given.Line
+                    Unread = $given.Unread
+                    Mock = "$($given['CommandName'])|$($given['ModuleName'])|$($given['Scope'])"
+                    IsFiltered = $given.ContainsKey('ParameterFilter')
+                    IsZero = $given['Times'] -eq '0'
+                    IsWhole = ($given.ContainsKey('ExclusiveFilter') -or
+                        ($isExact -and -not $given.ContainsKey('ParameterFilter')))
+                }
             }
 
             foreach ($count in $counts) {
-                if (-not $count.Filtered -or $count.Times -eq '0') {
+                if ($count.Unread) {
+                    "line $($count.Line): the splatted parameters were not found"
+                    continue
+                }
+                if (-not $count.IsFiltered -or $count.IsZero) {
                     continue
                 }
 
-                $whole = @($counts | Where-Object { -not $_.Filtered -and $_.Command -eq $count.Command })
+                $whole = @($counts | Where-Object { $_.IsWhole -and $_.Mock -eq $count.Mock })
                 if ($whole.Count -eq 0) {
                     "line $($count.Line)"
                 }

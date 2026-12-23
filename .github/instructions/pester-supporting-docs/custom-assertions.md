@@ -349,15 +349,11 @@ Inside a `-ParameterFilter`, a passing assertion emits `$true`, so the filter ma
 ends the test with the assertion's own message:
 
 ```powershell
-Should-Invoke -CommandName Publish-Module -ModuleName ModuleName -Times 1 -Exactly
 Should-Invoke -CommandName Publish-Module -ModuleName ModuleName -Times 1 -Exactly -ParameterFilter {
     $RequiredVersion | Should-BeValidSemVer
     $true
 }
 ```
-
-The first line counts every call. The filtered count alone would pass when the module was also
-published a second time with another version (TST-22).
 
 The trailing `$true` keeps the result of the filter explicit when the assertion is not the last
 statement.

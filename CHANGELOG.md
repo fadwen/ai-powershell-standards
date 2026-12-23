@@ -71,8 +71,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `-ParameterFilter` passes when the mock was also called with other arguments. The sample under
   TST-19 and a test of the module template now count with `-ExclusiveFilter`. So do the tests of
   the paging example and of the basic function example, and the tests of the logging example
-  count every call beside each filtered count. The sample of a custom assertion in a filter
-  counts every call as well.
+  count every call beside each filtered count.
 - TST-43: a test of an injection attempt also asserts that the input did not run. The security
   test template has a function that accepts free text, and a test whose payload would create a
   file and that asserts the file is not there.
