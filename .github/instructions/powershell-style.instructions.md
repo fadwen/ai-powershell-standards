@@ -99,7 +99,9 @@ change. Do not reformat code that the task does not otherwise touch.
 - **STY-42** Wrap a command call in `@()` before the code reads `.Count` or an index from its result,
   or passes the result to a parameter that needs a collection.
 - **STY-43** Filter at the source: prefer a command's own filtering parameters (`-Filter`, `-Include`,
-  a query) to piping everything into `Where-Object`.
+  a query) to piping everything into `Where-Object`. The exception is a listing whose answer
+  decides a removal or a reported state: `-Filter` and a wildcard path can hide a listing that
+  failed (STY-52).
 - **STY-44** Prefer the `foreach` statement for a collection that is already in memory. Use the
   pipeline to stream a large dataset from its source, or input whose size is unknown.
 - **STY-45** Where speed matters, prefer a language feature to a cmdlet that does the same job, as
@@ -351,7 +353,8 @@ object and an index past the end are errors. Apply `@()` to the call, not to a v
 `$null`: `@($null).Count` is 1.
 
 ```powershell
-$logFiles = @(Get-ChildItem -LiteralPath $logDirectory -Filter '*.log' -File)
+$logFiles = @(Get-ChildItem -LiteralPath $logDirectory -File |
+        Where-Object -Property Extension -EQ -Value '.log')
 if ($logFiles.Count -eq 0) {
     Write-Warning "No log files were found in '$logDirectory'."
 }
@@ -433,3 +436,12 @@ one with an unreadable subfolder and wrote one error for each, and wrote no erro
 one. A folder path that ended in `\` or in `/` gave the same result as one without it. A listing of
 one level would not see the file in the subfolder, and the removal with `-Recurse` would take it:
 the check has to cover what the removal covers.
+
+`-ErrorAction Stop` does not make every form of the listing report the failure. Measured on
+Windows with the same three versions, for the folder that the user may not read: a wildcard in
+the path, as in `Get-ChildItem -Path <folder>/*.md -ErrorAction Stop`, returned nothing and raised
+no error on all three. `-LiteralPath <folder> -Filter '*.md'` did the same on PowerShell 7 unless
+`-Recurse` was passed, and raised an `UnauthorizedAccessException` on Windows PowerShell 5.1. List
+the folder by `-LiteralPath` without `-Filter`, as the sample does, and match the names in the
+code. A listing of the items to remove is covered too: when it fails without a word, nothing is
+removed and nothing is reported.

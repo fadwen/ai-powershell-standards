@@ -30,7 +30,8 @@ Read `.github/instructions/powershell-security.instructions.md` first, unless it
      `-ErrorAction SilentlyContinue` or `Ignore`, `2>$null`, an `$ErrorActionPreference` of
      `SilentlyContinue` or `Ignore` in scope, or a `catch` that returns an empty answer, and whose
      result decides what is removed, changed, kept, or reused, or becomes a count or a state in a
-     report. A lookup that failed reads there as "nothing found".
+     report. A lookup that failed reads there as "nothing found". A listing made with `-Filter`
+     or a wildcard path can do the same under `-ErrorAction Stop`.
 3. Check what the code writes. Verbose, debug, warning, and error messages, log files, and exported
    files must not contain secrets or personal data. A credential store that meets SEC-54 or SEC-55
    is the one exception. Report one that does not meet them. Read each condition from the code:
