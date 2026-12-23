@@ -59,6 +59,15 @@ BeforeDiscovery {
                 FullPath = $file.FullName
             }
         })
+
+    # The files that give PSScriptAnalyzer a list of severities, in a sample or in a sentence: after
+    # the -Severity parameter in any spelling, or under a Severity key. Pester fails the discovery
+    # of this whole file for an empty -ForEach (TST-30), so when the last list leaves the
+    # documents, the test that uses these cases goes with it.
+    $severityCases = @($sampleCases | Where-Object {
+            [System.IO.File]::ReadAllText($_.FullPath) -match
+            '(?<![\w$.])-Severity[ \t]+\S|(?<![-.\w$])Severity[ \t]*=[ \t]*\S'
+        })
 }
 
 BeforeAll {
@@ -320,6 +329,53 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         }
 
         @($failures) -join '; ' | Should-BeString ''
+    }
+
+    It 'Reports a file that does not parse with each severity filter in <RelativePath>' -ForEach $severityCases {
+        # A parse error has the severity ParseError, which a list of Error and Warning leaves
+        # out. Each list that a sample or a sentence gives is run the way it is given: after the
+        # -Severity parameter, or under the Severity key of the settings. The list is read bare,
+        # in quotes, and inside @(). A value that cannot be read, such as a variable, fails the
+        # test, so that a list this test does not check is a decision and not an accident.
+        $brokenFolder = Join-Path -Path $TestDrive -ChildPath 'broken'
+        $null = New-Item -Path $brokenFolder -ItemType Directory -Force
+        $brokenPath = Join-Path -Path $brokenFolder -ChildPath 'Get-Broken.ps1'
+        Set-Content -LiteralPath $brokenPath -Value "function Get-Broken {`n    if (`$true) {" -Encoding ascii
+        $text = [System.IO.File]::ReadAllText($FullPath)
+        $forms = @(
+            @{ Form = 'parameter'; Pattern = '(?<![\w$.])-Severity[ \t]+(?<value>\S[^\r\n]*)' }
+            @{ Form = 'key'; Pattern = '(?<![-.\w$])Severity[ \t]*=[ \t]*(?<value>\S[^\r\n]*)' }
+        )
+        $itemPattern = '[''"]?(?<name>[A-Za-z]+)[''"]?'
+        $listPattern = "^@?\(?\s*(?<items>$itemPattern(?:\s*,\s*$itemPattern)*)"
+
+        $checked = 0
+        $problems = foreach ($form in $forms) {
+            foreach ($match in [regex]::Matches($text, $form.Pattern)) {
+                $value = $match.Groups['value'].Value
+                $list = [regex]::Match($value, $listPattern)
+                if (-not $list.Success) {
+                    "the $($form.Form) value '$value' cannot be read"
+                    continue
+                }
+
+                $severity = @($list.Groups['name'].Captures | ForEach-Object { $_.Value })
+                $analyzerParameters = @{ Path = $brokenFolder; Recurse = $true }
+                if ($form.Form -eq 'key') {
+                    $analyzerParameters['Settings'] = @{ Severity = $severity }
+                } else {
+                    $analyzerParameters['Severity'] = $severity
+                }
+                $findings = @(Invoke-ScriptAnalyzer @analyzerParameters)
+                $checked++
+                if (@($findings | Where-Object { "$($_.Severity)" -eq 'ParseError' }).Count -eq 0) {
+                    "the $($form.Form) list '$($severity -join ', ')' reports no parse error"
+                }
+            }
+        }
+
+        $checked | Should-BeGreaterThan 0
+        @($problems | Sort-Object -Unique) -join '; ' | Should-BeString ''
     }
 
     It 'Imports a module in a new process with the call of the MOD-11 sample' {

@@ -505,8 +505,10 @@ jobs:
 - The nightly schedule runs the same jobs without a commit (CIC-17), which finds a failure that
   comes from the runner image or from a dependency.
 - The PSScriptAnalyzer step uses the `PSGallery` preset, the rules that the PowerShell Gallery
-  applies. The alternatives are `-Severity Error, Warning` and the settings file of the repository;
-  see [powershell-cicd.instructions.md](../powershell-cicd.instructions.md).
+  applies. The alternatives are `-Severity ParseError, Error, Warning` and the settings file of
+  the repository; see [powershell-cicd.instructions.md](../powershell-cicd.instructions.md).
+  A severity list without `ParseError` passes a file that does not parse, whether it stands after
+  the parameter or under the `Severity` key of a settings file (CIC-01).
 - The Codecov token comes from a repository secret (CIC-06). Codecov reads `JaCoCo` and
   `Cobertura` reports.
 - The credential scan is part of the security gate (CIC-12). It prints the file and the line of a
@@ -554,7 +556,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error, Warning)
+          $findings = @(Invoke-ScriptAnalyzer -Path . -Recurse -Severity ParseError, Error, Warning)
           $findings | Format-Table -Property Severity, RuleName, ScriptName, Line -AutoSize
           if ($findings.Count -gt 0) {
               throw "PSScriptAnalyzer reported $($findings.Count) finding(s)."
