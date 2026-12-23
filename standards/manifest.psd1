@@ -1,7 +1,7 @@
 @{
     # Name and version of the standards bundle. The version is written into every generated file.
     Name = 'ai-powershell-standards'
-    Version = '2.0.0'
+    Version = '2.1.0'
 
     # The always-loaded core. It is written to .github/copilot-instructions.md.
     Core = 'standards/core.md'
