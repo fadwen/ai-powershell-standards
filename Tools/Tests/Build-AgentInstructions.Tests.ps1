@@ -388,6 +388,11 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             try {
                 $null = New-Item -Path $link -ItemType SymbolicLink -Value $target -ErrorAction Stop
             } catch {
+                if (-not $isWindowsHost) {
+                    # Linux and macOS need no right for the link, so a failure here is a failure.
+                    throw
+                }
+
                 # Windows makes a symbolic link only for an elevated process or in Developer Mode.
                 Set-ItResult -Skipped -Because 'this session may not make a symbolic link'
                 return
@@ -400,20 +405,35 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             }
         }
 
-        It 'Gives no answer for a path that it cannot resolve with the function of the SEC-12 sample' {
+        It 'Answers no and reports why for a path that it cannot resolve with the function of the SEC-12 sample' {
             # Without the outer try, the failed call ends only its statement and the function
             # goes on to answer that the path is inside the root.
-            $result = 'no answer'
-            { $result = Test-PathInRoot -Root $root -ChildPath "a$([char]0)b.txt" -ErrorAction SilentlyContinue } |
-                Should-Throw
+            $output = @(Test-PathInRoot -Root $root -ChildPath "a$([char]0)b.txt" -ErrorAction Continue 2>&1)
+            $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+            $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
 
-            $result | Should-Be 'no answer'
+            $errors | Should-BeCollection -Count 1
+            $answers | Should-BeCollection -Count 1
+            $answers[0] | Should-BeFalse
         }
 
-        It 'Gives no answer for a link that it may not read with the function of the SEC-12 sample' {
+        It 'Answers no for a link that it may not read, so that a guard in an if refuses, with the function of the SEC-12 sample' {
             if (-not $isWindowsHost) {
                 Set-ItResult -Skipped -Because 'the access rules are set with icacls'
                 return
+            }
+
+            # The shortest guard. A terminating error from the function would end only the if
+            # statement, and a caller without try would go on to read the file.
+            function Read-GuardedFile {
+                [CmdletBinding()]
+                param([string]$Root, [string]$ChildPath)
+
+                if (-not (Test-PathInRoot -Root $Root -ChildPath $ChildPath)) {
+                    return 'refused'
+                }
+
+                Get-Content -LiteralPath (Join-Path -Path $Root -ChildPath $ChildPath) -Raw
             }
 
             $locked = Join-Path -Path $root -ChildPath 'locked'
@@ -437,12 +457,16 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
                     return
                 }
 
-                $throughLink = Join-Path -Path (Join-Path -Path 'locked' -ChildPath 'j') -ChildPath 'a.txt'
-                $result = 'no answer'
-                { $result = Test-PathInRoot -Root $root -ChildPath $throughLink -ErrorAction SilentlyContinue } |
-                    Should-Throw
+                $throughLink = Join-Path -Path (Join-Path -Path 'locked' -ChildPath 'j') -ChildPath 'target.txt'
+                $output = @(Test-PathInRoot -Root $root -ChildPath $throughLink -ErrorAction Continue 2>&1)
+                $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+                $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+                $guarded = @(Read-GuardedFile -Root $root -ChildPath $throughLink -ErrorAction SilentlyContinue)
 
-                $result | Should-Be 'no answer'
+                $errors | Should-BeCollection -Count 1
+                $answers | Should-BeCollection -Count 1
+                $answers[0] | Should-BeFalse
+                $guarded | Should-BeCollection @('refused')
             } finally {
                 $null = & icacls $locked /remove:d $account
                 $null = & icacls $link /remove:d $account /L

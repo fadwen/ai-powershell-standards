@@ -401,8 +401,10 @@ function Test-PathInRoot {
         }
     } catch {
         # A path that cannot be resolved, or a part of it that cannot be read, is not known to
-        # be inside the root. The function then gives no answer.
-        $PSCmdlet.ThrowTerminatingError($_)
+        # be inside the root. The answer is then no, and the error says why. A terminating error
+        # would end only an if statement that holds the call, and that caller would go on.
+        $isInside = $false
+        $PSCmdlet.WriteError($_)
     }
 
     $isInside
@@ -424,12 +426,27 @@ through a junction is still a root. A symbolic link to a file could not be made 
 computer. The tests of the standards repository make one where the runner allows it, and a
 symbolic link to a folder on Linux and macOS.
 
-The function gives no answer when it cannot look. Measured on PowerShell 7.6.11 and Windows
-PowerShell 5.1: for a junction whose attributes the caller may not read, in a folder that the
-caller may not list, and for a path that holds a null character, it ended with a terminating
-error, also when it was called with `-ErrorAction SilentlyContinue`. Without the outer `try` the
-failed read ends only its own statement, and the function goes on to answer `$true`. A caller
-treats the error as a refusal (ERR-10).
+The function answers `$false` when it cannot look, and reports why with a non-terminating error.
+Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for a junction whose
+attributes the caller may not read, in a folder that the caller may not list, and for a path that
+holds a null character: `$false` and one error, and `$false` alone with
+`-ErrorAction SilentlyContinue`. Without the outer `try` the failed read ends only its own
+statement, and the function goes on to answer `$true`.
+
+The answer is `$false` and not a terminating error, because the function is a guard, and the
+shortest guard does not stop on one. A terminating error from a command in the condition of an
+`if` ends that `if` statement, and the caller goes on with the next one (ERR-24). Measured on the
+same three versions with the denied junction, a file behind it, and a caller without `try` that
+holds the call in `if (-not (Test-PathInRoot ...)) { return }` and then reads the file:
+
+| The function, when it cannot look | What the caller did |
+| --- | --- |
+| Ends with a terminating error | Read the file behind the junction, also when it was called with `-ErrorAction SilentlyContinue` |
+| Answers `$false` and writes the error | Refused |
+| Answers `$false`, and the call passes `-ErrorAction Stop` or the script sets the preference `Stop` | Read nothing, and the script ended there |
+
+The failure is still reported, as ERR-13 has it for an item that fails, and the answer that the
+caller receives is the one that changes nothing (STY-52).
 
 The walk starts at the root as it was resolved, with its separator. On Windows PowerShell 5.1,
 `[System.IO.Path]::Combine('R:', 'out')` is `R:out`, a path relative to the current directory of
