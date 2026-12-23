@@ -253,15 +253,9 @@ $newClaudeImport = {
     $lines -join "`n"
 }
 
-# Relative path of each generated file, mapped to its content. A path from a listing of the
-# repository is looked up here to decide whether the file is stale, so the keys are compared by
-# their characters and not by the rules of a language (STY-24). Case counts where the file system
-# tells names apart by it. On Windows and macOS a name that differs by case is the same file.
-$pathComparer = [System.StringComparer]::OrdinalIgnoreCase
-if ($IsLinux) {
-    $pathComparer = [System.StringComparer]::Ordinal
-}
-$generated = [System.Collections.Specialized.OrderedDictionary]::new($pathComparer)
+# Relative path of each generated file, mapped to its content. The keys are compared by their
+# characters and not by the rules of a language (STY-24).
+$generated = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
 $ruleTextById = @{}
 
 foreach ($rule in $manifest.Rules) {
@@ -364,12 +358,75 @@ $managedPatterns = @(
     '.claude/rules/powershell-*.md'
 ) + ($skillFolders | ForEach-Object { "$_/powershell-*/SKILL.md" })
 
+# Says whether an entry of a folder is the item that a name asks for, where the name is spelled
+# as the standards spell it. The two are compared by their characters, and not by the rules of a
+# language, which take a name with a soft hyphen in it for the name without (STY-24). An entry
+# that differs from the name by case alone is that item only where the file system says so: the
+# name as it is spelled exists in the folder, and no entry of the folder is spelled that way. An
+# entry that is spelled that way is an item of its own, and the two are then two items. This asks
+# the folder itself, since the platform does not say it: a Linux process can work on a file
+# system that ignores case, and a macOS volume can tell names apart by it.
+$testSpelling = {
+    param(
+        [string]$Folder,
+
+        [string]$Name,
+
+        [string]$Spelled
+    )
+
+    $ordinal = [System.StringComparison]::Ordinal
+    if ([string]::Equals($Name, $Spelled, $ordinal)) {
+        return $true
+    }
+    if (-not [string]::Equals($Name, $Spelled, [System.StringComparison]::OrdinalIgnoreCase)) {
+        return $false
+    }
+
+    $ownEntries = @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction Stop |
+            Where-Object { [string]::Equals($_.Name, $Spelled, $ordinal) })
+    $ownEntries.Count -eq 0 -and (Test-Path -LiteralPath (Join-Path -Path $Folder -ChildPath $Spelled))
+}
+
+# Says whether a listed file is one of the files that the standards write. $Known maps each of
+# their relative paths to itself without regard to case, which gives the path as the standards
+# spell it. Each part of the listed path then has to be the item that this spelling asks for.
+$testKnownFile = {
+    param(
+        [string]$Root,
+
+        [string]$RelativePath,
+
+        [System.Collections.Generic.Dictionary[string, string]]$Known
+    )
+
+    $spelledPath = $null
+    if (-not $Known.TryGetValue($RelativePath, [ref]$spelledPath)) {
+        return $false
+    }
+
+    $names = $RelativePath.Split('/')
+    $spelledNames = $spelledPath.Split('/')
+    $folder = $Root
+    for ($index = 0; $index -lt $names.Count; $index++) {
+        if (-not (& $testSpelling -Folder $folder -Name $names[$index] -Spelled $spelledNames[$index])) {
+            return $false
+        }
+        $folder = Join-Path -Path $folder -ChildPath $names[$index]
+    }
+
+    $true
+}
+
 # Lists the files that a pattern such as 'folder/powershell-*/SKILL.md' names, one folder at a time.
 # A folder that does not exist gives no files. A folder that cannot be listed ends the script,
 # where Get-ChildItem with the pattern as its -Path, or with -Filter, gives no files and no error
 # (STY-52). Hidden files are left out, as a wildcard path leaves them out, so a file that someone
 # hid is not removed. A folder that the pattern names in full is found hidden or not, which is how
-# .github and .claude are reached on Linux and macOS, where a leading dot hides an item.
+# .github and .claude are reached on Linux and macOS, where a leading dot hides an item. The
+# asterisk is the only wildcard. A name is matched by its characters and not with -like, so a
+# folder whose name only looks like one of the pattern is not entered, and $testSpelling decides
+# for a name that differs from the pattern by case.
 $findPatternFile = {
     param(
         [string]$Root,
@@ -377,23 +434,41 @@ $findPatternFile = {
         [string]$Pattern
     )
 
+    $options = ([System.Text.RegularExpressions.RegexOptions]::CultureInvariant -bor
+        [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor
+        [System.Text.RegularExpressions.RegexOptions]::Singleline)
     $found = @($Root)
     $segments = $Pattern.Split('/')
     for ($index = 0; $index -lt $segments.Count; $index++) {
         $segment = $segments[$index]
         $isFolder = $index -lt $segments.Count - 1
-        $hasWildcard = [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($segment)
+        # The text between the asterisks, which a name holds as it is written here.
+        $literals = $segment.Split('*')
+        $expression = '\A' + (($literals | ForEach-Object { [regex]::Escape($_) }) -join '(.*)') + '\z'
+        $nameExpression = [regex]::new($expression, $options)
         $listing = @{
             File = -not $isFolder
             Directory = $isFolder
-            Force = $isFolder -and -not $hasWildcard
+            Force = $isFolder -and $literals.Count -eq 1
             ErrorAction = 'Stop'
         }
         $found = @(
             foreach ($folder in $found) {
-                Get-ChildItem -LiteralPath $folder @listing |
-                    Where-Object { $_.Name -like $segment } |
-                    ForEach-Object { $_.FullName }
+                foreach ($entry in Get-ChildItem -LiteralPath $folder @listing) {
+                    $match = $nameExpression.Match($entry.Name)
+                    if (-not $match.Success) {
+                        continue
+                    }
+
+                    # The name as the pattern spells it, with the text that each asterisk stands for.
+                    $spelled = $literals[0]
+                    for ($part = 1; $part -lt $literals.Count; $part++) {
+                        $spelled += $match.Groups[$part].Value + $literals[$part]
+                    }
+                    if (& $testSpelling -Folder $folder -Name $entry.Name -Spelled $spelled) {
+                        $entry.FullName
+                    }
+                }
             }
         )
     }
@@ -401,10 +476,19 @@ $findPatternFile = {
     $found
 }
 
+# Each generated path, found without regard to case and mapped to itself. $testKnownFile decides
+# for a listed path that differs from a generated one by case.
+$generatedPaths = [System.Collections.Generic.Dictionary[string, string]]::new(
+    [System.StringComparer]::OrdinalIgnoreCase)
+foreach ($relativePath in $generated.Keys) {
+    $generatedPaths[$relativePath] = $relativePath
+}
+
 $staleFiles = foreach ($pattern in $managedPatterns) {
     foreach ($filePath in & $findPatternFile -Root $RepositoryRoot -Pattern $pattern) {
         $relativePath = [System.IO.Path]::GetRelativePath($RepositoryRoot, $filePath).Replace('\', '/')
-        if (-not $generated.Contains($relativePath)) {
+        $isGenerated = & $testKnownFile -Root $RepositoryRoot -RelativePath $relativePath -Known $generatedPaths
+        if (-not $isGenerated) {
             $relativePath
         }
     }
