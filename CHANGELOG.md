@@ -149,6 +149,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   not counted. And with gitleaks the scan fails when `-IgnorePath` names a file while the root of
   the repository holds a `.gitleaksignore`: gitleaks applies both, and the scan counted the entries
   of one.
+- The release sample under MOD-11 imports the staged module in a new process with a call that the
+  child process can parse. It passed the command as a string followed by `-args`, which `pwsh`
+  joins to the command, so the sample ended with "The staged module failed to import" for every
+  module. The command is now a script block. A release script copied from the sample changes the
+  same call.
 - The "What is in it" table of the README counts ten skills, not nine, and links the thirteen Pester
   guides in `.github/instructions/pester-supporting-docs/`, which it named without saying where they
   are.

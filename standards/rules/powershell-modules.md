@@ -205,10 +205,12 @@ foreach ($item in $shipFiles + $shipFolders) {
     Copy-Item -LiteralPath $sourcePath -Destination $stagePath -Recurse -WhatIf:$false
 }
 
-# A new process proves that the staged copy imports by itself.
+# A new process proves that the staged copy imports by itself. The path is an argument of the
+# script block, so it is never part of the command text (SEC-10).
 $manifestPath = Join-Path -Path $stagePath -ChildPath 'ModuleName.psd1'
-$listExports = '(Import-Module -Name $args[0] -PassThru).ExportedFunctions.Keys'
-$exported = @(& pwsh -NoProfile -Command $listExports -args $manifestPath)
+$exported = @(& pwsh -NoProfile -Command {
+        (Import-Module -Name $args[0] -PassThru -ErrorAction Stop).ExportedFunctions.Keys
+    } -args $manifestPath)
 if ($LASTEXITCODE -ne 0) {
     throw "The staged module failed to import. Exit code $LASTEXITCODE."
 }
@@ -225,6 +227,14 @@ if ($PSCmdlet.ShouldProcess($stagePath, 'Publish to the PowerShell Gallery')) {
 
 The script declares `[CmdletBinding(SupportsShouldProcess)]`, keeps `out/` in `.gitignore`, and takes
 the API key from an environment variable that the CI secret store fills (CIC-06).
+
+`-args` belongs to the script block form of `-Command`. Given the command as a string, `pwsh` joins
+the arguments that follow to it, and the child ends with a parse error and exit code 1 for every
+module, so the check blames a module that is sound. Run with PowerShell 7.6.11, PowerShell 7.7.1,
+and Windows PowerShell 5.1 as the caller, on a module under a folder whose name holds a space and
+under one whose name holds an apostrophe: the script block form ended with exit code 0 and
+returned the exported names, as strings, and they matched the manifest. For a root module that
+throws and for a manifest that does not exist it ended with exit code 1 and returned nothing.
 
 **MOD-12.** Two manifest fields have limits that are enforced only at upload, so every local check
 passes until the publish step is refused.
