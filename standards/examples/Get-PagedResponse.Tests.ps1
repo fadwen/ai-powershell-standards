@@ -151,6 +151,11 @@ Describe 'Get-PagedResponse' -Tag 'Unit', 'Public' {
             @{ Description = 'another host'; Target = 'https://other.example.net/items?page=2' }
             @{ Description = 'another scheme'; Target = 'http://api.example.com/items?page=2' }
             @{ Description = 'another port'; Target = 'https://api.example.com:8443/items?page=2' }
+            @{
+                # A soft hyphen, which -eq passes over: with -eq this host counts as the first one.
+                Description = 'a host that differs by a character that -eq passes over'
+                Target = 'https://api.exam' + [char]0xAD + 'ple.com/items?page=2'
+            }
         ) {
             Mock -CommandName Invoke-WebRequest -ParameterFilter { $Uri.AbsoluteUri -eq $itemsUri } -MockWith {
                 [PSCustomObject]@{ Content = '{"page":1}'; Headers = @{ Link = "<$Target>; rel=`"next`"" } }
