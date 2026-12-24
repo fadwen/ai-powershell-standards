@@ -684,7 +684,7 @@ Describe 'Data protection' -Tag 'Security', 'DataProtection' {
         $encryptedTransmission = @{
             CommandName = 'Invoke-SecureTransmission'
             ModuleName = 'SecuritySample'
-            ParameterFilter = { $Payload -and $Payload -notmatch 'Sensitive transmission data' }
+            ExclusiveFilter = { $Payload -and $Payload -notmatch 'Sensitive transmission data' }
         }
         Should-Invoke @encryptedTransmission -Times 1 -Exactly
     }
