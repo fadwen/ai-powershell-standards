@@ -27,7 +27,8 @@ that the agents read from them.
 | `AGENTS.md` | Generated: points Codex to the core | Yes |
 | `.github/skills/`, `.claude/skills/`, `.agents/skills/` | Generated: each skill, with the tested files that it includes | Yes |
 | `powershell-standards/Examples/` | Worked examples that pass every check | No |
-| `Documentation/`, `Templates/`, `Tools/` | The anti-pattern example, scaffolding, and tooling | No |
+| `Documentation/` | The writing profile and the anti-pattern example | No |
+| `Templates/`, `Tools/` | Scaffolding and tooling | No |
 
 `CLAUDE.md` holds the same working notes for Claude Code sessions in this repository.
 
@@ -38,6 +39,10 @@ that the agents read from them.
   test fails when they differ.
 - **State each rule once, with an ID.** A rule is a bullet of the form `- **XXX-NN** text` in one
   rule file. The core lists rule IDs, and the generator copies their text.
+- **Follow the writing profile.** New and changed text follows
+  [the writing profile](Documentation/Writing/writing-profile.md), which is based on ASD-STE100. It
+  has the limits for a sentence and a paragraph, and the glossary. Existing text changes in its own
+  pull requests, one file at a time.
 - **Test a claim before writing it down.** Run a statement about how PowerShell, Pester, or a tool
   behaves on PowerShell 7.6 and Windows PowerShell 5.1 first, and say in the rule what was measured.
   Run a statement about PowerShell 7.7 on PowerShell 7.7 as well.
