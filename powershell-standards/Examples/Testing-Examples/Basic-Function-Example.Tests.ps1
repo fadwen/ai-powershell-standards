@@ -151,6 +151,8 @@ Describe 'Get-BasicServerInfo' -Tag 'Unit' -Skip:(-not $onWindows) {
         It 'Asks the computer for running services only' {
             $null = Get-BasicServerInfo -ComputerName 'SERVER01' -IncludeServices
 
+            # One query for the operating system, one for the computer, and one for the services.
+            Should-Invoke -CommandName Get-CimInstance -Times 3 -Exactly
             Should-Invoke -CommandName Get-CimInstance -Times 1 -Exactly -ParameterFilter {
                 $ClassName -eq 'Win32_Service' -and $Filter -eq 'State = "Running"'
             }
@@ -165,7 +167,7 @@ Describe 'Get-BasicServerInfo' -Tag 'Unit' -Skip:(-not $onWindows) {
 
             $null = Get-BasicServerInfo -ComputerName 'SERVER01' -Credential $operatorCredential
 
-            Should-Invoke -CommandName New-CimSession -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName New-CimSession -Times 1 -Exactly -ExclusiveFilter {
                 $PesterBoundParameters.ContainsKey('Credential') -and
                 $Credential.UserName -eq 'CONTOSO\operator'
             }
@@ -174,7 +176,7 @@ Describe 'Get-BasicServerInfo' -Tag 'Unit' -Skip:(-not $onWindows) {
         It 'Opens the session as the current user when no credential is supplied' {
             $null = Get-BasicServerInfo -ComputerName 'SERVER01'
 
-            Should-Invoke -CommandName New-CimSession -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName New-CimSession -Times 1 -Exactly -ExclusiveFilter {
                 -not $PesterBoundParameters.ContainsKey('Credential')
             }
         }

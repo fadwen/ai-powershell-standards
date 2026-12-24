@@ -123,7 +123,7 @@ Describe 'Find-DependencyUpdate.ps1' -Tag 'Unit', 'Tools' {
             $result.Updates[0].Latest | Should-Be ([version]'6.3.0')
             $result.Updates[0].PinnedIn -join ',' | Should-Be 'a.yml'
             $result.Updates[0].MovesCommit | Should-BeFalse
-            Should-Invoke -CommandName Find-PSResource -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Find-PSResource -Times 1 -Exactly -ExclusiveFilter {
                 $Name -eq 'Pester' -and $Repository -eq 'PSGallery'
             }
         }
@@ -242,7 +242,7 @@ Describe 'Find-DependencyUpdate.ps1' -Tag 'Unit', 'Tools' {
 
             $null = & $invokeCheck -PinPath $pinPath
 
-            Should-Invoke -CommandName Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Invoke-RestMethod -Times 1 -Exactly -ExclusiveFilter {
                 $Uri -eq 'https://api.github.com/repos/gitleaks/gitleaks/releases?per_page=100' -and
                 $MaximumRedirection -eq 0 -and -not $Headers.ContainsKey('Authorization')
             }
@@ -256,7 +256,7 @@ Describe 'Find-DependencyUpdate.ps1' -Tag 'Unit', 'Tools' {
 
             $null = & $invokeCheck -PinPath $pinPath
 
-            Should-Invoke -CommandName Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Invoke-RestMethod -Times 1 -Exactly -ExclusiveFilter {
                 $Headers['Authorization'] -eq "Bearer $env:GH_TOKEN" -and $MaximumRedirection -eq 0
             }
         }
