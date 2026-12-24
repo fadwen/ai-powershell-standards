@@ -42,7 +42,8 @@ suppress it with PSScriptAnalyzer's own attribute.
 A clean result does not prove that code follows every rule. Many rules need a reader.
 
 .PARAMETER Path
-File or folder to check. A folder is searched recursively for .ps1, .psm1, and .psd1 files.
+File or folder to check. A folder is searched recursively for .ps1, .psm1, and .psd1 files. A git
+worktree, a clone, or a submodule inside the folder is another checkout and is left out.
 
 .PARAMETER SettingsPath
 PSScriptAnalyzer settings file. The default is PSScriptAnalyzerSettings.psd1 in the repository
@@ -169,8 +170,14 @@ $files = @(
     if (Test-Path -LiteralPath $resolvedPath -PathType Leaf) {
         Get-Item -LiteralPath $resolvedPath
     } else {
+        $nestedCheckoutScript = Join-Path -Path $PSScriptRoot -ChildPath 'Get-NestedCheckout.ps1'
+        $nestedPrefixes = @(& $nestedCheckoutScript -Path $resolvedPath | ForEach-Object { $_ + $separator })
         Get-ChildItem -LiteralPath $resolvedPath -Include '*.ps1', '*.psm1', '*.psd1' -File -Recurse |
-            Where-Object { $_.FullName -notlike "*${separator}.git${separator}*" }
+            Where-Object { $_.FullName -notlike "*${separator}.git${separator}*" } |
+            Where-Object {
+                $candidatePath = $_.FullName
+                -not $nestedPrefixes.Where({ $candidatePath.StartsWith($_, [System.StringComparison]::Ordinal) })
+            }
     }
 )
 

@@ -10,6 +10,9 @@ Runs every Pester test under RepositoryRoot, measures code coverage of the files
 and fails when the Pester result is not 'Passed', when no tests ran, or when coverage is below
 MinimumCoverage. CI runs this script, and it can be run locally to get the same answer.
 
+A git worktree, a clone, or a submodule inside RepositoryRoot is another checkout, and its tests
+are not run.
+
 The tests include the check that generated instruction files match their sources and the
 compliance check of the repository's own PowerShell files, so this one script is the whole gate.
 
@@ -75,6 +78,10 @@ if (-not $CoveragePath) {
 
 $configuration = New-PesterConfiguration
 $configuration.Run.Path = $rootPath
+# A checkout inside the repository, such as a worktree under .claude/worktrees, holds a second copy
+# of each test and each module, and Pester cannot mock in a module that is loaded twice.
+$nestedCheckoutScript = Join-Path -Path $PSScriptRoot -ChildPath 'Get-NestedCheckout.ps1'
+$configuration.Run.ExcludePath = @(& $nestedCheckoutScript -Path $rootPath)
 $configuration.Run.PassThru = $true
 # A new order on every run exposes a test that passes only after another one has run (TST-46).
 $configuration.Run.Shuffle = $true

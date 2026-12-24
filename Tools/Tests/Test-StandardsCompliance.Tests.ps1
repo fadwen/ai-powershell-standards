@@ -1281,6 +1281,26 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
             $ruleIds -contains 'ERR-02' | Should-BeTrue
         }
 
+        It 'Leaves out a worktree inside the folder, and checks it when it is the folder' {
+            $cleanPath = & $newFixtureFile -Code "'text'" -FileName 'Clean.ps1'
+            $folder = Split-Path -Path $cleanPath -Parent
+            $worktreePath = Join-Path -Path $folder -ChildPath 'work'
+            $similarPath = Join-Path -Path $folder -ChildPath 'work-notes'
+            $null = New-Item -Path $worktreePath, $similarPath -ItemType Directory
+            $null = New-Item -Path (Join-Path -Path $worktreePath -ChildPath '.git') -ItemType File
+            $worktreeFile = Join-Path -Path $worktreePath -ChildPath 'Old.ps1'
+            $similarFile = Join-Path -Path $similarPath -ChildPath 'New.ps1'
+            Set-Content -LiteralPath $worktreeFile, $similarFile -Value $eventLogCode -Encoding ascii
+
+            $fromFolder = @(& $complianceScript -Path $folder -PassThru | Where-Object { $_.RuleId -eq 'VER-06' })
+            $fromWorktree = @(& $complianceScript -Path $worktreePath -PassThru |
+                    Where-Object { $_.RuleId -eq 'VER-06' })
+
+            $fromFolder.Count | Should-BeGreaterThan 0
+            @($fromFolder.File | Select-Object -Unique) -join '; ' | Should-BeString $similarFile
+            $fromWorktree.Count | Should-BeGreaterThan 0
+        }
+
         It 'Leaves out test files when -ExcludeTests is given' {
             $testPath = & $newFixtureFile -Code $eventLogCode -FileName 'Sample.Tests.ps1'
             $cleanPath = Join-Path -Path (Split-Path -Path $testPath -Parent) -ChildPath 'Clean.ps1'

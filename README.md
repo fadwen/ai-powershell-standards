@@ -419,6 +419,7 @@ Tools/
     Install-CopilotStandards.ps1   installs the generated files into a project
     Test-StandardsCompliance.ps1   checks code against the rules
     Invoke-QualityGate.ps1         runs the tests and the coverage gate
+    Get-NestedCheckout.ps1         lists the worktrees inside a folder, which the two above leave out
     Invoke-CredentialScan.ps1      the credential scan that a project can have installed
     Find-DependencyUpdate.ps1      lists the pins in Dependencies.psd1 that have a newer release
 .github/copilot-instructions.md, AGENTS.md                   generated

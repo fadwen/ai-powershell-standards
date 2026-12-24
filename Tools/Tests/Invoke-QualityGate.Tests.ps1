@@ -75,6 +75,33 @@ Describe 'Invoke-QualityGate.ps1' -Tag 'Integration' {
         @($run.Output | Where-Object { $_ -like 'GATE-RESULT Passed 2 100*' }) | Should-BeCollection -Count 1
     }
 
+    It 'Does not run the tests of a worktree inside the folder' {
+        $testBody = @'
+    It 'Returns 42' { Get-Answer | Should-Be 42 }
+    It 'Returns 84 when doubled' { Get-Answer -Double | Should-Be 84 }
+'@
+        & $newFixtureProject -Root $projectPath -TestBody $testBody
+        $worktreePath = Join-Path -Path $projectPath -ChildPath '.claude/worktrees/one'
+        & $newFixtureProject -Root $worktreePath -TestBody "    It 'Returns 43' { Get-Answer | Should-Be 43 }"
+        # The .git file is what makes the folder a worktree for git.
+        $null = New-Item -Path (Join-Path -Path $worktreePath -ChildPath '.git') -ItemType File
+
+        $run = & $invokeGate -Root $projectPath
+
+        $run.ExitCode | Should-Be 0
+        @($run.Output | Where-Object { $_ -like 'GATE-RESULT Passed 2 100*' }) | Should-BeCollection -Count 1
+    }
+
+    It 'Runs the tests of the folder when the folder is a worktree itself' {
+        & $newFixtureProject -Root $projectPath -TestBody "    It 'Returns 43' { Get-Answer | Should-Be 43 }"
+        $null = New-Item -Path (Join-Path -Path $projectPath -ChildPath '.git') -ItemType File
+
+        $run = & $invokeGate -Root $projectPath
+
+        $run.ExitCode | Should-NotBe 0
+        @($run.Output | Where-Object { $_ -like "*Pester result is 'Failed'*" }).Count | Should-BeGreaterThan 0
+    }
+
     It 'Fails when a test fails' {
         $testBody = "    It 'Returns 43' { Get-Answer | Should-Be 43 }"
         & $newFixtureProject -Root $projectPath -TestBody $testBody
