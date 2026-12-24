@@ -78,6 +78,16 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The installer tells a name that only looks like one of its own from that name. It compared
+  paths with `-contains` and names with `-like`, which pass over a soft hyphen and take two
+  forms of an accented letter for one. A file whose name only looks like the name of an installed
+  one counted as installed and stayed, and a folder whose name only looks like `instructions` or
+  like `powershell-` and a skill name was listed as a location that the standards own, so that
+  files in it were removed. The installer and the build script now compare a name by its
+  characters (STY-24). A name that differs from one of theirs by case alone is taken for it only
+  where the file system does so: the folder is asked, not the platform, so the answer is also
+  right for a Linux process on a file system that ignores case and for a macOS volume that does
+  not.
 - The PSScriptAnalyzer step of the CI samples reports a file that does not parse. The samples
   called the analyzer with `-Severity Error, Warning`, and the analyzer gives a parse error a
   severity of its own, `ParseError`, which that list leaves out: for a file with unclosed braces

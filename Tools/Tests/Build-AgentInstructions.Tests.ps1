@@ -924,6 +924,102 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
         Test-Path -LiteralPath $stalePath | Should-BeFalse
     }
 
+    It 'Removes a file in a managed folder whose name only looks like the name of a generated file' {
+        # The soft hyphen is a character that a hashtable of Windows PowerShell 5.1, and the
+        # operators of every version, pass over.
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+        $rulePattern = '.github/instructions/powershell-*.instructions.md'
+        $generatedName = @($files.Path | Where-Object { $_ -like $rulePattern })[0]
+        $alikeName = $generatedName.Replace('powershell-', "powershell-$([char]0xAD)")
+        $alikePath = Join-Path -Path $fixtureRoot -ChildPath $alikeName
+        Set-Content -LiteralPath $alikePath -Value 'old' -Encoding ascii
+
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+
+        @($files | Where-Object { $_.Status -eq 'Removed' }).Path | Should-BeCollection @($alikeName)
+        Test-Path -LiteralPath $alikePath | Should-BeFalse
+        Test-Path -LiteralPath (Join-Path -Path $fixtureRoot -ChildPath $generatedName) | Should-BeTrue
+    }
+
+    It 'Keeps the files of a folder whose name only looks like the name of a managed one' {
+        # -like takes the folder for .github/instructions, and its files were then listed as
+        # files of a managed location.
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+        $rulePattern = '.github/instructions/powershell-*.instructions.md'
+        $generatedLeaf = Split-Path -Path @($files.Path | Where-Object { $_ -like $rulePattern })[0] -Leaf
+        $alikeFolder = Join-Path -Path $fixtureRoot -ChildPath ".github/instruc$([char]0xAD)tions"
+        $null = New-Item -Path $alikeFolder -ItemType Directory
+        $sameLeafPath = Join-Path -Path $alikeFolder -ChildPath $generatedLeaf
+        $otherLeafPath = Join-Path -Path $alikeFolder -ChildPath 'powershell-own.instructions.md'
+        Set-Content -LiteralPath $sameLeafPath -Value 'own' -Encoding ascii
+        Set-Content -LiteralPath $otherLeafPath -Value 'own' -Encoding ascii
+
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+
+        @($files | Where-Object { $_.Status -eq 'Removed' }) | Should-BeCollection -Count 0
+        Test-Path -LiteralPath $sameLeafPath | Should-BeTrue
+        Test-Path -LiteralPath $otherLeafPath | Should-BeTrue
+    }
+
+    It 'Keeps the file of a folder whose name only looks like one that the managed pattern names' {
+        # With the soft hyphen inside the prefix, the folder is not one that 'powershell-*' names.
+        # -like takes it for one.
+        $null = & $buildScript -RepositoryRoot $fixtureRoot
+        $alikeFolder = Join-Path -Path $fixtureRoot -ChildPath ".claude/skills/power$([char]0xAD)shell-own"
+        $null = New-Item -Path $alikeFolder -ItemType Directory
+        $alikePath = Join-Path -Path $alikeFolder -ChildPath 'SKILL.md'
+        Set-Content -LiteralPath $alikePath -Value 'own' -Encoding ascii
+
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+
+        @($files | Where-Object { $_.Status -eq 'Removed' }) | Should-BeCollection -Count 0
+        Test-Path -LiteralPath $alikePath | Should-BeTrue
+    }
+
+    It 'Treats a name that differs by case in <Difference> as the file system does' -ForEach @(
+        # Where the file system tells names apart by case, the first name is one that the pattern
+        # 'powershell-*' names, and the second is not: its difference is in the text of the pattern.
+        @{ Difference = 'the text that the asterisk stands for'; IsOwnedName = $true }
+        @{ Difference = 'the text of the pattern'; IsOwnedName = $false }
+    ) {
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+        $rulePattern = '.github/instructions/powershell-*.instructions.md'
+        $generatedName = @($files.Path | Where-Object { $_ -like $rulePattern })[0]
+        $generatedPath = Join-Path -Path $fixtureRoot -ChildPath $generatedName
+        $folderPath = Split-Path -Path $generatedPath -Parent
+        $generatedLeaf = Split-Path -Path $generatedName -Leaf
+        $otherCaseLeaf = $generatedLeaf.Replace('powershell-', 'Powershell-')
+        if ($IsOwnedName) {
+            $topic = $generatedLeaf.Substring(11, $generatedLeaf.Length - 11 - '.instructions.md'.Length)
+            $otherCaseLeaf = 'powershell-' + $topic.ToUpperInvariant() + '.instructions.md'
+        }
+        $otherCasePath = Join-Path -Path $folderPath -ChildPath $otherCaseLeaf
+        # Where the file system tells names apart by case, this makes a second file beside the
+        # generated one. Elsewhere it writes into the generated file, which keeps its name.
+        Set-Content -LiteralPath $otherCasePath -Value 'old' -Encoding ascii
+        $ignoreCase = [System.StringComparison]::OrdinalIgnoreCase
+        $spellings = @(Get-ChildItem -LiteralPath $folderPath -File |
+                Where-Object { [string]::Equals($_.Name, $otherCaseLeaf, $ignoreCase) })
+        $isSecondFile = $spellings.Count -eq 2
+        if (-not $isSecondFile) {
+            # The generated file under another spelling of its name.
+            Rename-Item -LiteralPath $generatedPath -NewName $otherCaseLeaf
+        }
+
+        $files = @(& $buildScript -RepositoryRoot $fixtureRoot)
+        $removed = @($files | Where-Object { $_.Status -eq 'Removed' })
+
+        if ($isSecondFile -and $IsOwnedName) {
+            $removed | Should-BeCollection -Count 1
+            Test-Path -LiteralPath $otherCasePath | Should-BeFalse
+        } else {
+            # It is the generated file itself, or a file whose name the pattern does not name.
+            $removed | Should-BeCollection -Count 0
+            Test-Path -LiteralPath $otherCasePath | Should-BeTrue
+        }
+        Test-Path -LiteralPath $generatedPath | Should-BeTrue
+    }
+
     It 'Fails the check when a stale generated file is present' {
         $null = & $buildScript -RepositoryRoot $fixtureRoot
         $stalePath = Join-Path -Path $fixtureRoot -ChildPath '.claude/rules/powershell-retired.md'

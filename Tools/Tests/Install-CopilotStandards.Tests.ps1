@@ -438,6 +438,90 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             & $selectResult -Files $files -Path $retiredName -Status 'Removed' | Should-BeCollection -Count 1
         }
 
+        It 'Removes a file in an owned location whose name only looks like the name of an installed file' {
+            # The soft hyphen is a character that -contains passes over, so the file counted as
+            # one that this installation writes and was left in place.
+            $installedName = '.github/instructions/powershell-style.instructions.md'
+            $alikeName = $installedName.Replace('powershell-', "powershell-$([char]0xAD)")
+            $alikePath = & $newProjectFile -RelativePath $alikeName -Content 'Old rule.'
+
+            $files = @(& $installScript -ProjectPath $projectPath)
+
+            Test-Path -LiteralPath $alikePath | Should-BeFalse
+            & $selectResult -Files $files -Path $alikeName -Status 'Removed' | Should-BeCollection -Count 1
+            $installedPath = & $getProjectFile -RelativePath $installedName
+            Get-Content -LiteralPath $installedPath -Raw | Should-MatchString 'STY-01'
+        }
+
+        It 'Keeps the files of a folder whose name only looks like the name of an owned one' {
+            # -like takes the folder for .github/instructions, and its files were then listed as
+            # files of a location that the standards own.
+            $alikeFolder = ".github/instruc$([char]0xAD)tions"
+            $plannedLeaf = 'powershell-style.instructions.md'
+            $plannedPath = & $newProjectFile -RelativePath "$alikeFolder/$plannedLeaf" -Content 'Own rule.'
+            $otherName = "$alikeFolder/powershell-own.instructions.md"
+            $otherPath = & $newProjectFile -RelativePath $otherName -Content 'Own rule.'
+
+            $files = @(& $installScript -ProjectPath $projectPath)
+
+            @($files | Where-Object { $_.Status -eq 'Removed' }) | Should-BeCollection -Count 0
+            Get-Content -LiteralPath $plannedPath -Raw | Should-MatchString 'Own rule\.'
+            Test-Path -LiteralPath $otherPath | Should-BeTrue
+        }
+
+        It 'Keeps the file of a folder whose name only looks like one that the owned pattern names' {
+            # With the soft hyphen inside the prefix, the folder is not one that 'powershell-*'
+            # names. -like takes it for one.
+            $alikeName = ".claude/skills/power$([char]0xAD)shell-own/SKILL.md"
+            $alikePath = & $newProjectFile -RelativePath $alikeName -Content 'Own skill.'
+
+            $files = @(& $installScript -ProjectPath $projectPath)
+
+            @($files | Where-Object { $_.Status -eq 'Removed' }) | Should-BeCollection -Count 0
+            Test-Path -LiteralPath $alikePath | Should-BeTrue
+        }
+
+        It 'Treats a name that differs by case in <Difference> as the file system does' -ForEach @(
+            # Where the file system tells names apart by case, the first name is one that the pattern
+            # 'powershell-*' names, and the second is not: its difference is in the text of the pattern.
+            @{ Difference = 'the text that the asterisk stands for'; IsOwnedName = $true }
+            @{ Difference = 'the text of the pattern'; IsOwnedName = $false }
+        ) {
+            $installedName = '.github/instructions/powershell-style.instructions.md'
+            $otherCaseName = $installedName.Replace('powershell-', 'Powershell-')
+            if ($IsOwnedName) {
+                $otherCaseName = $installedName.Replace('-style', '-Style')
+            }
+            $otherCaseLeaf = Split-Path -Path $otherCaseName -Leaf
+            $installedPath = & $getProjectFile -RelativePath $installedName
+            $otherCasePath = Join-Path -Path $projectPath -ChildPath $otherCaseName
+            # Where the file system tells names apart by case, this makes a second file beside the
+            # installed one. Elsewhere it writes into the installed file, which keeps its name.
+            Set-Content -LiteralPath $otherCasePath -Value 'Old rule.' -Encoding ascii
+            $folderPath = Split-Path -Path $installedPath -Parent
+            $ignoreCase = [System.StringComparison]::OrdinalIgnoreCase
+            $spellings = @(Get-ChildItem -LiteralPath $folderPath -File |
+                    Where-Object { [string]::Equals($_.Name, $otherCaseLeaf, $ignoreCase) })
+            $isSecondFile = $spellings.Count -eq 2
+            if (-not $isSecondFile) {
+                # The installed file under another spelling of its name.
+                Rename-Item -LiteralPath $installedPath -NewName $otherCaseLeaf
+            }
+
+            $files = @(& $installScript -ProjectPath $projectPath)
+            $removed = @(& $selectResult -Files $files -Path $otherCaseName -Status 'Removed')
+
+            if ($isSecondFile -and $IsOwnedName) {
+                $removed | Should-BeCollection -Count 1
+                Test-Path -LiteralPath $otherCasePath | Should-BeFalse
+            } else {
+                # It is the installed file itself, or a file whose name the pattern does not name.
+                $removed | Should-BeCollection -Count 0
+                Test-Path -LiteralPath $otherCasePath | Should-BeTrue
+            }
+            Get-Content -LiteralPath $installedPath -Raw | Should-MatchString 'STY-01'
+        }
+
         It 'Removes another agent''s files when that agent is no longer selected' {
             $files = @(& $installScript -ProjectPath $projectPath -Agent Copilot)
 
@@ -821,7 +905,11 @@ Describe 'Install-CopilotStandards.ps1 on Windows PowerShell 5.1' -Tag 'Integrat
 }
 
 Describe 'The listing of a pattern in the Tools scripts' -Tag 'Unit' {
-    It 'Is the same script block in the installer and in the build script' {
+    It 'Holds the same <BlockName> in the installer and in the build script' -ForEach @(
+        @{ BlockName = '$findPatternFile' }
+        @{ BlockName = '$testSpelling' }
+        @{ BlockName = '$testKnownFile' }
+    ) {
         # Each script in Tools runs by itself, so the two hold a copy. What the block does was
         # found by measurement, and a change to one copy alone would go unseen.
         $blocks = foreach ($name in 'Install-CopilotStandards.ps1', 'Build-AgentInstructions.ps1') {
@@ -830,7 +918,7 @@ Describe 'The listing of a pattern in the Tools scripts' -Tag 'Unit' {
             $assignment = $ast.Find({
                     param($node)
                     $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
-                    $node.Left.Extent.Text -eq '$findPatternFile'
+                    $node.Left.Extent.Text -eq $BlockName
                 }, $false)
             $assignment.Right.Extent.Text.Replace("`r`n", "`n")
         }
