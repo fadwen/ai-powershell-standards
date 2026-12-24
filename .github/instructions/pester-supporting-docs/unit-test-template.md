@@ -233,9 +233,9 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
   preference that `Should-Throw` sets; with `-ErrorAction Stop` in the call it does. The test
   between those two also passes `-ErrorAction Continue`, and asserts the order of the things that
   were still returned and that every name was requested. The test under `Stop` has no return value
-  to assert, so it asserts the requests: one for the name that failed and none for the name after
-  it. TST-41 asks for both tests, because the function ends at its report for a caller that asked
-  to stop. None of them silences the command under test (TST-19).
+  to assert, so it asserts the requests: one request in all, for the name that failed, and none
+  for the name after it. TST-41 asks for both tests, because the function ends at its report for a
+  caller that asked to stop. None of them silences the command under test (TST-19).
 - **Performance.** `Should-BeFasterThan` sets the time limit. The scaling test compares 10 names
   with 100 and takes the best of three runs of each: measured once each, the ratio for the same
   code varied between 2 and 15. The [performance template](./performance-test-template.md)

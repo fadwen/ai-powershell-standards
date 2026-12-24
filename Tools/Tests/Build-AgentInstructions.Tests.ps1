@@ -152,6 +152,20 @@ BeforeAll {
         }
     }
 
+    # Returns the PowerShell code of a file as objects with Line and Code: the whole text of a
+    # script, and each PowerShell code fence of a Markdown file. Line is the line before the
+    # first line of the code, so Line plus a line number inside the code is a line of the file.
+    $getCodeUnit = {
+        param([string]$FullPath)
+
+        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
+        if ($FullPath -like '*.ps1') {
+            [PSCustomObject]@{ Line = 0; Code = $text }
+        } else {
+            & $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' }
+        }
+    }
+
     # Builds a minimal standards tree under a folder, for tests of the script's own behaviour.
     $newFixtureRepository = {
         param([string]$Root, [string]$RuleText, [string]$CoreText, [string]$SkillText)
@@ -634,14 +648,7 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         # reads the copies into a variable first, so no condition of an if statement may call
         # Get-Module, in any spelling. A query with -ListAvailable asks what is installed and is
         # left alone.
-        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
-        $units = if ($FullPath -like '*.ps1') {
-            [PSCustomObject]@{ Line = 1; Code = $text }
-        } else {
-            & $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' }
-        }
-
-        $inCondition = foreach ($unit in $units) {
+        $inCondition = foreach ($unit in & $getCodeUnit -FullPath $FullPath) {
             $ast = [System.Management.Automation.Language.Parser]::ParseInput(
                 $unit.Code, [ref]$null, [ref]$null)
             $ifStatements = $ast.FindAll(
@@ -658,7 +665,7 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
                     }, $true)
                 foreach ($call in $calls) {
                     if ($call.Extent.Text -notmatch '-ListAvailable') {
-                        "line $($unit.Line + $call.Extent.StartLineNumber - 1)"
+                        "line $($unit.Line + $call.Extent.StartLineNumber)"
                     }
                 }
             }
@@ -678,12 +685,6 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         # the hashtable that the file assigns to that variable, and is reported when none is found.
         # In a Markdown file each PowerShell sample is read by itself, and a count that stands
         # outside an It block, as in a sample of one line, is not read.
-        $text = [System.IO.File]::ReadAllText($FullPath).Replace("`r`n", "`n")
-        $units = if ($FullPath -like '*.ps1') {
-            [PSCustomObject]@{ Line = 0; Code = $text }
-        } else {
-            & $getCodeFence -Text $text | Where-Object { $_.Language -eq 'powershell' }
-        }
         $isCommand = {
             param($node, $name)
             $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq $name
@@ -694,7 +695,7 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         $isHashtable = { param($node) $node -is [System.Management.Automation.Language.HashtableAst] }
         $names = 'CommandName', 'ModuleName', 'Scope', 'Times', 'Exactly', 'ParameterFilter', 'ExclusiveFilter'
 
-        $alone = foreach ($unit in $units) {
+        $alone = foreach ($unit in & $getCodeUnit -FullPath $FullPath) {
             $ast = [System.Management.Automation.Language.Parser]::ParseInput($unit.Code, [ref]$null, [ref]$null)
             $assignments = $ast.FindAll($isAssignment, $true)
             foreach ($test in $ast.FindAll($isTest, $true)) {
