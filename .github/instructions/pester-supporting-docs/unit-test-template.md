@@ -139,6 +139,7 @@ Describe 'Get-Thing' -Tag 'Unit', 'Public' {
                 ModuleName = 'ModuleName'
                 ParameterFilter = { $Uri.AbsolutePath -eq '/api/things/alpha' }
             }
+            Should-Invoke -CommandName Invoke-RestMethod -ModuleName ModuleName -Times 1 -Exactly
             Should-Invoke @brokenRequest -Times 1 -Exactly
             Should-Invoke @alphaRequest -Times 0 -Exactly
         }
@@ -186,7 +187,7 @@ Describe 'Remove-Thing' -Tag 'Unit', 'Public' {
         $deleteRequest = @{
             CommandName = 'Invoke-RestMethod'
             ModuleName = 'ModuleName'
-            ParameterFilter = { $Method -eq 'Delete' -and $Uri.AbsolutePath -eq '/api/things/alpha' }
+            ExclusiveFilter = { $Method -eq 'Delete' -and $Uri.AbsolutePath -eq '/api/things/alpha' }
         }
         Should-Invoke @deleteRequest -Times 1 -Exactly
     }
