@@ -54,9 +54,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   a bare `throw` passed the failure on. For any other function, Pester 6.3.0 compares the exception
   that the method raised, unless a `throw $_` passed it on.
 - The ERR-11 note says that `-ErrorAction SilentlyContinue` suppresses a `throw` only when no `try`
-  encloses the call or the `throw`. The DOC-03 note says that a `param()` block without an attribute
-  needs a blank line after it when a function follows. Without that line `Get-Help` does not find
-  the help of the script.
+  encloses the call or the `throw`. The DOC-03 note says when a `param()` block between the help and
+  a function keeps the help for the script. It has `[CmdletBinding()]` above it, or a blank line
+  before or after it.
 - The SEC-12 note says what happens when the root is not a full path, such as `.`, `R:`, or `\`: the
   function looks at another folder and can answer `$true` for a link. It also says which error
   preferences let a caller go on after a guard that ends with an error.
