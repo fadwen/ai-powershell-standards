@@ -289,6 +289,8 @@ The words in the left column are wrong with each meaning, so a script can reject
 | --- | --- | --- |
 | Approves "must" only (dictionary) | Keeps `SHOULD`, `SHOULD NOT`, and `MAY` as defined keywords | "Must" would change each default into a requirement |
 | Approves a fixed list of words, each with its meaning and its form (1.1 to 1.6, 1.8, 3.1, 9.2) | Uses the glossary, and common words for all other text | The dictionary has the words of aircraft maintenance |
+| Does not use a technical noun as a verb, or a technical verb as a noun (1.7, 1.13) | Permits both when the glossary has both | "A test", "a call", and "a commit" are the usual terms of the subject |
+| Does not say how to count list items that are full sentences (6.6) | Does not count the items of a list toward the limit of the paragraph | A rule with many conditions is easier to read as a list |
 | Puts a note only in a procedure (5.5) | Uses a note under a rule | A note has the reasons and the evidence of the rule |
 | Gives each safety instruction a label, such as "warning" (7.1) | Has no labels | The text has no risk of injury, and the keywords show the force of a rule |
 
