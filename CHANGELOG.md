@@ -43,7 +43,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   folder, and no agent loads it automatically. An agent that works on a script thus loads about
   7,000 bytes less, and one that works on a test file about 9,000 bytes less. No rule changed. The
   files cover:
-  - seven style rules;
+  - nine style rules;
   - three function rules;
   - five security rules;
   - eight testing rules;
