@@ -37,11 +37,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The full measurements for seven style rules and three function rules are in new files, one for each
-  rule file, under `.github/instructions/powershell-evidence/`. The rule file keeps each conclusion
-  and each caution. It names the rules that have evidence. The installer copies the new folder, and no
-  agent loads it automatically. An agent that works on a script thus loads about 5,700 bytes less.
-  No rule changed.
+- The full measurements for seven style rules, three function rules, and five security rules are in
+  new files, one for each rule file, under `.github/instructions/powershell-evidence/`. The rule file
+  keeps each conclusion and each caution. It names the rules that have evidence. The installer copies
+  the new folder, and no agent loads it automatically. An agent that works on a script thus loads
+  about 7,500 bytes less. No rule changed.
+- The SEC-12 note says that the root of a drive is written with its separator, as in `R:\`. `R:` alone
+  is a relative path, and `Test-PathInRoot` then checks another folder.
 - The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
   PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around
   the call counts some arrays wrongly on one version or the other, with and without parentheses

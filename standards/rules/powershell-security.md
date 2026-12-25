@@ -123,6 +123,10 @@ These rules apply to every `.ps1` and `.psm1` file.
 
 ## Notes and examples
 
+The full measurements for SEC-09, SEC-12, SEC-16, SEC-17, and SEC-54 are in
+`.github/instructions/powershell-evidence/powershell-security.md`. Read that file to check or
+dispute a statement. You do not need it to apply a rule.
+
 **SEC-03.** The attribute lets a caller pass either a `PSCredential` or a user name, and the default
 keeps the parameter optional:
 
@@ -186,8 +190,7 @@ foreach ($key in $context.Keys) {
 }
 ```
 
-**SEC-09.** Measured on PowerShell 7.6.11 and 7.7.1, against a local server that answers as two
-hosts:
+**SEC-09.** On PowerShell 7.6.11 and 7.7.1, the request that follows carries this:
 
 | Where the request goes | `Authorization` header | A key in another header, such as `X-Api-Key` |
 | --- | --- | --- |
@@ -204,10 +207,8 @@ A redirect does the same to any request, paged or not: the cmdlet follows it wit
 `Authorization` header, to the same host as well. The caller gets an error where the address needs
 the credential, and the answer for an anonymous caller, with no error, where it does not. A key in
 another header goes with the redirect to any host. A credential passed as `-Credential` alone was
-not sent to the other host, and that request ended with an error. With `-UseDefaultCredentials`,
-the versions differ. When the other host asked for Windows authentication, PowerShell 7 did not
-answer and ended with an error, and Windows PowerShell 5.1 began to authenticate there as the
-current user. The test server ended that exchange after its first message.
+not sent to the other host. With `-UseDefaultCredentials`, Windows PowerShell 5.1 began to
+authenticate at the other host as the current user, and PowerShell 7 did not.
 
 With `-MaximumRedirection 0`, no request reaches the address that the redirect names, on all three
 versions. PowerShell 7 raises the refused redirect as an error whose exception carries the reply,
@@ -223,13 +224,9 @@ in the standards repository, under `standards/examples`:
 
 <!-- include: standards/examples/Get-PagedResponse.ps1 -->
 
-Run on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1 under strict mode, against the
-same server. Three pages arrived with the credential on each, whether the link was absolute or
-relative, stood among other relations, or came in a header named `link`. Each of these ended the
-function with an error and without a further request: a next link on another host, a next link
-back to the first page, and a redirect, at the first page or at a later one. The function reports
+The function was run on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1. It reports
 the redirect as `PageRedirected` on all three versions, where the errors of the cmdlet differ. A
-body with the content type `application/vnd.api+json` arrived as text, where `Invoke-WebRequest`
+body with the content type `application/vnd.api+json` arrives as text, where `Invoke-WebRequest`
 returns bytes.
 
 **SEC-10.** Arguments passed as an array reach a native executable as separate arguments, so input
@@ -265,19 +262,16 @@ param(
 )
 ```
 
-**SEC-17.** The character check does not see what Windows does with a name afterwards. Measured on
-Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: `dir.`, and
-`file.txt` with a space after it, hold no invalid character, and
-`[System.IO.Path]::GetFullPath()` returned the paths of `dir` and `file.txt` for them, so two
-names address one item. `NUL` under a folder resolved to the device `\\.\NUL`, outside every
-folder. A name with a colon, which would address an alternate data stream, is refused by the
-character check on Windows. The pattern refuses the device names with an extension as well, as in
-`NUL.txt`, which older versions of Windows also read as the device. It also refuses `COM` and
-`LPT` followed by a superscript one, two, or three, written `\u00B9`, `\u00B2`, and `\u00B3` so
-that the source stays ASCII (STY-06): Microsoft's page "Naming Files, Paths, and Namespaces" lists
-those among the reserved names and says that Windows reads the superscript digits as digits. That
-was not measured here. On the test computer, Windows 11, `GetFullPath()` returned an ordinary path
-for them and for `COM1`, and the device path only for `NUL`.
+**SEC-17.** The character check does not see what Windows does with a name afterwards. On Windows,
+`dir.`, and `file.txt` with a space after it, hold no invalid character.
+`[System.IO.Path]::GetFullPath()` returns the paths of `dir` and `file.txt` for them, so two names
+address one item. `NUL` under a folder resolves to the device `\\.\NUL`, outside every folder.
+
+A name with a colon, which would address an alternate data stream, is refused by the character check
+on Windows. The pattern refuses the device names with an extension as well, as in `NUL.txt`, which
+older versions of Windows also read as the device. It also refuses `COM` and `LPT` followed by a
+superscript one, two, or three. The sample writes them `\u00B9`, `\u00B2`, and `\u00B3` so that the
+source stays ASCII (STY-06). Microsoft lists those among the reserved names.
 
 On Linux and macOS a trailing period, a trailing space, and a device name are ordinary names. The
 sample refuses them there too, so that a file it names can be copied to Windows. The character
@@ -285,8 +279,8 @@ check does not go that far: `GetInvalidFileNameChars()` returns the list of the 
 code runs on, as SEC-17 names it, and `a:b` is refused on Windows only. A project that writes
 names on Linux for use on Windows checks the characters against a list of its own.
 
-A path parameter carries no length limit (SEC-16). Measured on PowerShell 7.6.11 and Windows
-PowerShell 5.1: a path of 40,000 characters fails with an error when it is read or written.
+A path parameter carries no length limit (SEC-16). On Windows, a path of 40,000 characters fails
+with an error when it is read or written.
 
 **SEC-11.** The exception for a command line run as given rests on its rights: the user who
 supplies it could run it themselves. A service, a scheduled task, or an endpoint that runs a value
@@ -411,52 +405,43 @@ function Test-PathInRoot {
 }
 ```
 
-`Root` must already be an absolute path, and it may be the root of a drive. The function returns
-`$false` for `..\secret.txt`, for an absolute path outside the root, and for a sibling folder
-whose name starts with the root's name.
+`Root` must already be an absolute path, and it may be the root of a drive, written `R:\`. `R:`
+alone is a relative path. The function returns `$false` for `..\secret.txt`, for an absolute path
+outside the root, and for a sibling folder whose name starts with the root's name.
 
-The comparison of the two texts is not enough. Measured on Windows with PowerShell 7.6.11,
-PowerShell 7.7.1, and Windows PowerShell 5.1: for a junction inside the root that points to a
-folder outside it, the comparison alone answered that `<junction>\a.txt` is inside the root, and a
-file written to that path was created in the other folder. With the loop the function returned
-`$false` for that path, for a junction one folder further down, and for a junction whose target
-no longer exists. It returned `$true` for a path in a folder that exists and for one where
-nothing exists yet. The parts of the root itself are not looked at, so a root that is reached
-through a junction is still a root. A symbolic link to a file could not be made on the test
-computer. The tests of the standards repository make one where the runner allows it, and a
-symbolic link to a folder on Linux and macOS.
+The comparison of the two texts is not enough. Take a junction inside the root that points to a
+folder outside it, on Windows. The comparison alone answers that `<junction>\a.txt` is inside the
+root, and a file written to that path is created in the other folder. With the loop the function
+returns `$false` for each path through a junction, also when the target of the junction no longer
+exists. It returns `$true` for a path where nothing exists yet. The parts of the root itself are not
+looked at, so a root that is reached through a junction is still a root.
 
-The function answers `$false` when it cannot look, and reports why with a non-terminating error.
-Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for a junction whose
-attributes the caller may not read, in a folder that the caller may not list, and for a path that
-holds a null character: `$false` and one error, and `$false` alone with
-`-ErrorAction SilentlyContinue`. Without the outer `try` the failed read ends only its own
-statement, and the function goes on to answer `$true`.
+The function answers `$false` when it cannot look, and reports why with a non-terminating error. It
+does so for a junction whose attributes the caller may not read, and for a path that holds a null
+character. Without the outer `try` the failed read ends only its own statement. For a caller that
+has no `try`, the function then goes on to answer `$true`.
 
 The answer is `$false` and not a terminating error, because the function is a guard, and the
-shortest guard does not stop on one. A terminating error from a command in the condition of an
-`if` ends that `if` statement, and the caller goes on with the next one (ERR-24). Measured on the
-same three versions with the denied junction, a file behind it, and a caller without `try` that
-holds the call in `if (-not (Test-PathInRoot ...)) { return }` and then reads the file:
+shortest guard does not stop on one. A terminating error from a command in the condition of an `if`
+ends that `if` statement, and the caller goes on with the next one (ERR-24).
 
-| The function, when it cannot look | What the caller did |
-| --- | --- |
-| Ends with a terminating error | Read the file behind the junction, also when it was called with `-ErrorAction SilentlyContinue` |
-| Answers `$false` and writes the error | Refused |
-| Answers `$false`, and the call passes `-ErrorAction Stop` or the script sets the preference `Stop` | Read nothing, and the script ended there |
+Take a caller without `try` that holds the call in `if (-not (Test-PathInRoot ...)) { return }` and
+then reads the file. When the function ended with a terminating error, that caller read a file
+behind a junction that the function could not look at. It did so with
+`-ErrorAction SilentlyContinue` as well. When the function answers `$false` and writes the error,
+the caller refuses. With `-ErrorAction Stop` on the call, or the preference `Stop` in the script,
+the script ends there and reads nothing.
 
 The failure is still reported, as ERR-13 has it for an item that fails, and the answer that the
 caller receives is the one that changes nothing (STY-52).
 
 The walk starts at the root as it was resolved, with its separator. On Windows PowerShell 5.1,
 `[System.IO.Path]::Combine('R:', 'out')` is `R:out`, a path relative to the current directory of
-that drive, so a walk that starts at `R:` looks at the wrong folder. Measured on both versions
-with a root that is a drive made by `subst` and the process directory below it: the function
-returned `$false` for the junction and `$true` for a folder beside it.
+that drive, so a walk that starts at `R:` looks at the wrong folder.
 
-A hard link is not seen. It carries no reparse attribute: for a file inside the root that is a
-hard link to a file outside it, the function returned `$true` on both versions, and a write to
-that path changed the content of the other file.
+A hard link is not seen, because it carries no reparse attribute. On Windows, the function returns
+`$true` for a file inside the root that is a hard link to a file outside it. A write to that path
+changes the content of the other file.
 
 The answer is true for the moment of the check: a link that is made between the check and the
 use is not seen. A folder of cloud files can carry the same attribute on every item, and the
@@ -662,19 +647,15 @@ function below does that. It and its tests are files in the standards repository
 
 <!-- include: standards/examples/New-PrivateFile.ps1 -->
 
-Run on Windows with PowerShell 7.6.11 and Windows PowerShell 5.1, and on Linux and macOS with
-PowerShell 7.6: a file made with `Set-Content` alone is open to more than the current user, the
-function leaves the one entry or the mode `600`, and `Export-Clixml`, `Set-Content`, and
+On Windows, Linux, and macOS, a file made with `Set-Content` alone is open to more than the current
+user. The function leaves the one entry or the mode `600`. `Export-Clixml`, `Set-Content`, and
 `[System.IO.File]::WriteAllText()` into the file afterwards keep that.
 
-`Export-Clixml` of a `PSCredential` holds the password encrypted on Windows only. It uses the
-Data Protection API there, so only the same user on the same computer can read the file back: a
-file made on one computer does not open on another. Measured on Windows with both versions, the
-file holds neither the password nor its encoding, and `Import-Clixml` by the same user returns it.
-On Linux and macOS the file holds the password as the hexadecimal digits of its UTF-16
-characters, which is encoded and not encrypted. Microsoft's help for the cmdlet says so, and it
-was measured with PowerShell 7.6 on both. Such a file does not meet SEC-54 there, whatever its
-permissions: use a secret vault.
+`Export-Clixml` of a `PSCredential` holds the password encrypted on Windows only. It uses the Data
+Protection API there, so only the same user on the same computer can read the file back: a file made
+on one computer does not open on another. On Linux and macOS the file holds the password as the
+hexadecimal digits of its UTF-16 characters, which is encoded and not encrypted. Such a file does
+not meet SEC-54 there, whatever its permissions: use a secret vault.
 
 SEC-55 is for a tool that builds a test environment and has to hand a person the passwords of the
 accounts it made. It is the caller's choice in every run, so the parameter has no default that
