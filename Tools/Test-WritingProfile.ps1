@@ -21,12 +21,12 @@ The script compares the counts with a baseline, which has the permitted count fo
 file. It fails when a count is higher than its baseline, and also when a count is lower. The
 baseline thus always states the truth. Update-WritingProfileBaseline.ps1 lowers it.
 
-Words are counted as the profile says under "How to count words". The first three checks read the
-paragraphs and the list items of Markdown. The other four also read headings, table cells, and the
-comments of PowerShell files. No check reads code, quoted text, a block quote, front matter, the
-tables of the profile itself, or the entries of a released version in CHANGELOG.md. Generated files
-and the help Markdown under a docs folder are not read, and neither is another git checkout inside
-the repository.
+Words are counted as the profile says under "How to count words". The two checks of length read the
+paragraphs and the list items of Markdown. The check of semicolons also reads headings and table
+cells. The other four read all of these and the comments of PowerShell files. No check reads code,
+quoted text, a block quote, front matter, the tables of the profile itself, or the entries of a
+released version in CHANGELOG.md. Generated files and the help Markdown under a docs folder are not
+read, and neither is another git checkout inside the repository.
 
 A clean result does not prove that a text follows the profile. The active voice, the tenses, the
 limit of 20 words for an instruction, and one topic for each paragraph need a reader.
@@ -58,7 +58,7 @@ PowerShellStandards.ProseFinding. One object for each finding, with RuleId, Chec
 and Text properties. Count is the number of words or sentences for a check of length, and 1 for
 the others. In Text, the words CODE, QUOTE, and PAREN stand for inline code, quoted text, and text in
 parentheses. Without PassThru, only the findings of a file and a check that are over the baseline
-are returned.
+are returned. The error then also has their lines.
 #>
 [CmdletBinding()]
 [OutputType('PowerShellStandards.ProseFinding')]
@@ -90,7 +90,7 @@ $ruleIds = @{
 $profilePath = 'Documentation/Writing/writing-profile.md'
 
 # These files are generated, or are the output of PlatyPS. A pattern is compared with the path from
-# the root, with forward slashes.
+# the root, with forward slashes. The case has to agree, because a tool always writes the same name.
 $notRead = @(
     '^\.github/(skills/|copilot-instructions\.md$|instructions/powershell-[^/]+\.instructions\.md$)'
     '^AGENTS\.md$'
@@ -100,25 +100,29 @@ $notRead = @(
 # A name of a product or an organization counts as one word.
 $productNames = @(
     'Windows PowerShell', 'PowerShell Gallery', 'GitHub Actions', 'GitHub Copilot', 'Claude Code',
-    'Visual Studio Code', 'VS Code', 'Azure DevOps', 'Azure Key Vault', 'Windows Server',
-    'Smart App Control', 'Active Directory', 'Keep a Changelog'
+    'Visual Studio Code', 'VS Code', 'Azure DevOps', 'Azure Pipelines', 'Azure Key Vault', 'GitLab CI',
+    'Windows Server', 'Smart App Control', 'Active Directory', 'Keep a Changelog'
 )
 $units = @(
     'percent', 'bytes?', 'KB', 'MB', 'GB', 'ms', 'milliseconds?', 'seconds?', 'minutes?', 'hours?',
     'days?', 'weeks?', 'months?', 'years?'
 )
 
-# "Analyses" is not in the list, because it is also the American plural of "analysis".
+# "Analyses" is not in the list, because it is also the American plural of "analysis". The first three
+# groups also find their words after a prefix, as in "denormalise" and "unlabelled".
+$prefix = '(?:de|dis|un|re|pre|mis|non|multi)?'
 $britishStems = @(
-    '(?:behaviour|colour|favour|honour|neighbour|labour|flavour|harbour)\w*'
-    '(?:organ|recogn|normal|initial|serial|real|util|final|custom|optim|minim|maxim|summar|author|' +
-    'categor|character|emphas|general|standard|synchron|token|visual|capital|central|modern|' +
-    'priorit|special|random|sanit|material|apolog|anonym|parameter)is(?:e[ds]?|er|ers|ing|ations?)'
-    '(?:de|un|re)(?:serial|initial|author|organ)is(?:e[ds]?|ing|ations?)'
+    "$prefix(?:behaviour|colour|favour|honour|neighbour|labour|flavour|harbour)\w*"
+    "$prefix(?:organ|recogn|normal|initial|serial|real|util|final|custom|optim|minim|maxim|summar|" +
+    'author|categor|character|emphas|general|standard|synchron|token|visual|capital|central|modern|' +
+    'priorit|special|random|sanit|material|apolog|anonym|parameter|local|parallel|container|modular|' +
+    'stabil|item|formal|global|personal|legal|public)is(?:e[ds]?|ers?|ing|ations?|able)'
+    "$prefix(?:cancel|label|signal|model|travel|total|channel|tunnel|level|marshal|dial|fuel|" +
+    'initial|equal)l(?:ed|ing|ers?)'
     '(?:analys|catalys|paralys)(?:e|ed|er|ers|ing)'
-    '(?:cancel|label|signal|model|travel|total|channel|tunnel|level)l(?:ed|ing|er|ers)'
-    '(?:cent|met|fib|theat)res?', '(?:de|of)fences?', 'licences?', 'catalogues?', 'programmes?'
-    'artefacts?', 'grey(?:ed)?', 'whilst', 'amongst', 'learnt', 'spelt', 'ageing', 'fulfil'
+    '(?:cent|(?:centi|kilo|milli)?met|fib|theat|lit)res?', 'centred', '(?:de|of)fences?', 'licences?'
+    'catalogue[ds]?', 'programmes?', 'artefacts?', 'grey(?:ed)?', 'judgements?', 'practis(?:e[ds]?|ing)'
+    'whilst', 'amongst', 'learnt', 'spelt', 'ageing', 'fulfil(?:s|ment)?', 'enrol(?:s|ment)?'
 )
 
 $singleLine = [System.Text.RegularExpressions.RegexOptions]::Singleline
@@ -159,8 +163,9 @@ $newFinding = {
         Text = $Text
     }
 }
-# A name such as $color or -Via is code, also where nobody marked it as code.
-$wordStart = '(?<![\w$./\\-])'
+# A name such as $color or -Via is code, also where nobody marked it as code. A hyphen inside a word
+# is different: "re-emits" has a word after it.
+$wordStart = '(?<![\w$./\\])(?<!(?<!\w)-)'
 $wordPatterns = [ordered]@{
     Contraction = [regex]::new("\b\w+(?:n['\u2019]t|['\u2019](?:re|ve|ll|d|m))\b|" +
         "\b(?:it|that|there|here|what|who|where|how|let|he|she)['\u2019]s\b", $ignoreCase)
@@ -330,14 +335,21 @@ function Get-MarkdownBlock {
 
         $kind = $null
         $content = $line
-        $itemMatch = [regex]::Match($line, '^(\s*(?:[-*+]|\d+[.)])\s+)(.*)$')
-        if ($trimmed -match '^(`{3,}|~{3,})') {
+        # In the text of a paragraph, only the number 1 starts a list. Another number at the start of a
+        # line is a part of the sentence. A line to the left of the text is not in the paragraph.
+        $textIndent = if ($items.Count -gt 0) { $items[$items.Count - 1]['Indent'] } else { 0 }
+        $number = if ($null -ne $current -and $indent -ge $textIndent) { '1' } else { '\d+' }
+        $itemMatch = [regex]::Match($line, "^(\s*(?:[-*+]|$number[.)])\s+)(.*)`$")
+        # A line that has another backtick after the first ones is inline code and starts no fence.
+        if ($trimmed -match '^(`{3,}(?=[^`]*$)|~{3,})') {
             $fence = $Matches[1]
             $kind = 'Skip'
         } elseif ($trimmed.StartsWith('<!--') -and -not $trimmed.Contains('-->')) {
             $inComment = $true
             $kind = 'Skip'
-        } elseif ($trimmed -eq '' -or $trimmed -match '^(?:>|\[[^\]]+\]:\s|-{3,}$|\*{3,}$)') {
+        } elseif ($trimmed -eq '' -or $trimmed -match '^(?:>|-{3,}$|\*{3,}$)') {
+            $kind = 'Skip'
+        } elseif ($null -eq $current -and $trimmed -match '^\[[^\]]+\]:\s') {
             $kind = 'Skip'
         } elseif ($trimmed -match '^#{1,6}\s') {
             $kind = 'Heading'
@@ -408,7 +420,7 @@ function Get-Sentence {
     .DESCRIPTION
     A sentence ends at a period, a question mark, or an exclamation mark before a space, and at the
     end of the text. Text in parentheses counts as one word of its sentence. It is also returned as a
-    sentence of its own, with IsParenthesis set.
+    sentence of its own, with IsParenthesis set. Parentheses around full sentences only are left out.
 
     .PARAMETER Text
     Text from ConvertTo-PlainProse.
@@ -443,7 +455,15 @@ function Get-Sentence {
 
     $pieces = [System.Collections.Generic.List[hashtable]]::new()
     $innermost = [regex]'\(([^()]*)\)'
+    # The parentheses hold full sentences when they start and end where a sentence does.
+    $fullSentence = [regex]'(?<=(?:\A|[.!?])\s*)\(([^()]*[.!?])\)(?=\s+[^\p{Ll}\s]|\s*\z)'
     while (($match = $innermost.Match($countable)).Success) {
+        $full = $fullSentence.Match($countable, $match.Index)
+        if ($full.Success -and $full.Index -eq $match.Index) {
+            $inner = $match.Groups[1].Value
+            $countable = $countable.Remove($match.Index, $match.Length).Insert($match.Index, $inner)
+            continue
+        }
         $firstLine = $Line + $countable.Substring(0, $match.Index).Split("`n").Count - 1
         $pieces.Add(@{ Text = $match.Groups[1].Value; Line = $firstLine; IsParenthesis = $true })
         $breaks = "`n" * ($match.Value.Split("`n").Count - 1)
@@ -558,9 +578,9 @@ function Get-ProseFinding {
     Checks one block of text and returns its findings.
 
     .DESCRIPTION
-    Applies the checks of words to each block. For a paragraph and a list item, it also applies the
-    checks of the semicolon and of the length of a sentence. The caller gives the sentences, because
-    it also needs them to count the length of a paragraph.
+    Applies the checks of words to each block, and the check of the semicolon to each block that is not
+    a comment. For a paragraph and a list item, it also applies the check of the length of a sentence.
+    The caller gives the sentences, because it also needs them to count the length of a paragraph.
 
     .PARAMETER Block
     A block from Get-MarkdownBlock, or an object with the same properties for a comment. Its Text is
@@ -603,7 +623,7 @@ function Get-ProseFinding {
             & $newFinding -File $File -Check $check -Line $line -Count 1 -Text $match.Value
         }
     }
-    if ($Block.Kind -notin 'Paragraph', 'Item') {
+    if ($Block.Kind -eq 'Comment') {
         return
     }
 
@@ -638,24 +658,26 @@ $nestedPrefixes = @(& $nestedCheckoutScript -Path $rootPath) |
 # The folders .claude and .agents have generated files only. The files of git are no text.
 $rootItems = Get-ChildItem -LiteralPath $rootPath -Force |
     Where-Object { $_.Name -notin '.git', '.claude', '.agents' }
-$sourceFiles = [System.Collections.Generic.SortedDictionary[string, string]]::new([System.StringComparer]::Ordinal)
+$sourceFiles = [System.Collections.Generic.SortedDictionary[string, PSCustomObject]]::new(
+    [System.StringComparer]::Ordinal)
 foreach ($rootItem in $rootItems) {
     foreach ($file in Get-ChildItem -LiteralPath $rootItem.FullName -File -Recurse -Force) {
-        if ($file.Extension -notin '.md', '.ps1', '.psm1', '.psd1') {
+        $isMarkdown = $file.Extension -eq '.md'
+        if (-not $isMarkdown -and $file.Extension -notin '.ps1', '.psm1', '.psd1') {
             continue
         }
         $relativePath = $file.FullName.Substring($rootPath.Length + 1).Replace('\', '/')
         $isNested = $nestedPrefixes.Where({ $file.FullName.StartsWith($_, [System.StringComparison]::Ordinal) })
         if (-not $isNested -and -not $notRead.Where({ $relativePath -cmatch $_ })) {
-            $sourceFiles[$relativePath] = $file.FullName
+            $sourceFiles[$relativePath] = [PSCustomObject]@{ Path = $file.FullName; IsMarkdown = $isMarkdown }
         }
     }
 }
 
 $findings = @(
     foreach ($relativePath in $sourceFiles.Keys) {
-        $text = & $readText -FilePath $sourceFiles[$relativePath]
-        if (-not $relativePath.EndsWith('.md')) {
+        $text = & $readText -FilePath $sourceFiles[$relativePath].Path
+        if (-not $sourceFiles[$relativePath].IsMarkdown) {
             $tokens = $null
             $parseErrors = $null
             $null = [System.Management.Automation.Language.Parser]::ParseInput(
@@ -753,7 +775,7 @@ foreach ($place in $places) {
     $description = '  {0}, {1}: {2}, and the baseline has {3}' -f ($place.Split('|') + $found + $limit)
     if ($found -gt $limit) {
         $findingsByPlace[$place]
-        $higher.Add($description)
+        $higher.Add("$description, on line $($findingsByPlace[$place].Line -join ', ')")
     } elseif ($found -lt $limit) {
         $lower.Add($description)
     }
@@ -761,7 +783,8 @@ foreach ($place in $places) {
 
 $problems = @(
     if ($higher.Count -gt 0) {
-        "The text breaks the writing profile in more places than the baseline permits. Correct the text:"
+        'The text breaks the writing profile in more places than the baseline permits. Correct the text.'
+        './Tools/Test-WritingProfile.ps1 -PassThru returns the text of each finding:'
         $higher
     }
     if ($lower.Count -gt 0) {

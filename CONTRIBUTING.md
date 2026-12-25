@@ -126,10 +126,13 @@ The gate also compares the text of this repository with the writing profile.
 - Semicolons, contractions, and Latin abbreviations.
 - British spelling, and the words that the glossary rejects with each meaning.
 
-In the comments of PowerShell files, it counts only the contractions, the abbreviations, the spelling,
-and the rejected words. `Tools/WritingProfileBaseline.psd1` has the permitted count for each file.
-The gate fails when a count is higher than the baseline. It also fails when a count is lower, because
-the baseline must always state the truth. After you correct a text, lower the baseline:
+The check also reads headings and table cells, but does not count their length. In the comments of
+PowerShell files, it counts only the contractions, the abbreviations, the spelling, and the rejected
+words.
+
+`Tools/WritingProfileBaseline.psd1` has the permitted count for each file. The gate fails when a count
+is higher than the baseline, and names the lines. It also fails when a count is lower, because the
+baseline must always state the truth. After you correct a text, lower the baseline:
 
 ```powershell
 ./Tools/Update-WritingProfileBaseline.ps1
