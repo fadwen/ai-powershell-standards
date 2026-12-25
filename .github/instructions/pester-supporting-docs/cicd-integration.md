@@ -944,7 +944,7 @@ variables:
 #
 # Container images: the mcr.microsoft.com/powershell images are deprecated. PowerShell now ships
 # inside the .NET SDK images: mcr.microsoft.com/dotnet/sdk:10.0 carries PowerShell 7.6 (.NET 10
-# LTS). Microsoft publishes these for development and testing only; build and maintain your own
+# LTS). Microsoft publishes these for development and testing only. Build and maintain your own
 # image for production pipelines.
 test:windows:
   stage: test

@@ -44,7 +44,7 @@ The pipeline unrolls its input, and the two kinds of assertion read the result d
 | `@()` | `$null` | no items |
 | `$null` | `$null` | one item, which is `$null` |
 | `1, 2, 3` | one `[Object[]]`, and the failure message says so | three items |
-| `[int[]](1, 2)` | `[Object[]]`; the element type is lost | two items |
+| `[int[]](1, 2)` | `[Object[]]`. The element type is lost | two items |
 
 Pass the value with `-Actual` when its exact type matters:
 
@@ -62,7 +62,7 @@ the pipeline did and points to `-Actual`.
 | `Should -Be $x` | `Should-Be $x` | |
 | `Should -Not -Be $x` | `Should-NotBe $x` | |
 | `Should -BeExactly $x` | `Should-BeString $x -CaseSensitive` | For strings |
-| `Should -BeOfType [T]` | `Should-HaveType ([T])` | Not with `[PSCustomObject]`; see Types |
+| `Should -BeOfType [T]` | `Should-HaveType ([T])` | Not with `[PSCustomObject]`. See Types |
 | `Should -Not -BeOfType [T]` | `Should-NotHaveType ([T])` | |
 | `Should -Match 'regex'` | `Should-MatchString 'regex'` | |
 | `Should -Not -Match 'regex'` | `Should-NotMatchString 'regex'` | |
@@ -221,7 +221,7 @@ order unless `-IgnoreOrder` is passed, and `Should-All` fails on an empty input.
 | `1, 2, 3 \| Should-BeCollection @(1, 2)` | Fails. The counts differ. |
 | `$null \| Should-BeCollection -Count 0` | Fails. `$null` is one item. Pipe `@()` for an empty collection. |
 | `'a' \| Should-BeCollection -Count 1` | Passes. |
-| `'a', 'b', 'c' \| Should-ContainCollection @('a', 'c')` | Passes. The items must appear in this order; gaps are allowed. |
+| `'a', 'b', 'c' \| Should-ContainCollection @('a', 'c')` | Passes. The items must appear in this order. Gaps are allowed. |
 | `'a', 'b', 'c' \| Should-ContainCollection @('c', 'a')` | Fails. It passes with `-IgnoreOrder`. |
 
 `Should-BeCollection` with the expected items asserts their order (TST-14), and its message names

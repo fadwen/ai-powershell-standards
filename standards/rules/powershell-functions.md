@@ -395,10 +395,10 @@ unless `-OutputType PSObject` is passed. A fixture read back from disk comes thr
 
 | Read | Dictionary | Object |
 | --- | --- | --- |
-| `$data['value']` | The value | `$null`; an error under strict mode |
+| `$data['value']` | The value | `$null`, or a strict-mode error |
 | `$data.value` | The value | The value |
-| `$data.missing` | `$null`; an error under strict mode | `$null`; an error under strict mode |
-| `$data.Count` | The entry named `Count` when there is one, otherwise the number of entries | The property when there is one; otherwise `1` on PowerShell 7, and `$null` or a strict-mode error on 5.1 |
+| `$data.missing` | `$null`, or a strict-mode error | `$null`, or a strict-mode error |
+| `$data.Count` | The entry named `Count` when there is one, otherwise the number of entries | The property when there is one. Otherwise `1` on PowerShell 7, and `$null` or a strict-mode error on 5.1 |
 
 Without strict mode, code written for one shape computes from `$null` when it meets the other, and
 nothing fails. One private accessor removes the difference:

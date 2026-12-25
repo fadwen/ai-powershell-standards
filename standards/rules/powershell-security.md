@@ -471,11 +471,11 @@ $null = $command.Parameters.AddWithValue('@region', $Region)
 
 | Classification | What it means |
 | --- | --- |
-| Public | No restrictions; publicly accessible code |
-| Internal | Internal use only; basic access controls required |
-| Confidential | Sensitive data; enhanced protection required |
-| Restricted | Highly sensitive; strict access controls mandatory |
-| Top Secret | Maximum security; compartmentalized access |
+| Public | No restrictions, publicly accessible code |
+| Internal | Internal use only, basic access controls required |
+| Confidential | Sensitive data, enhanced protection required |
+| Restricted | Highly sensitive, strict access controls mandatory |
+| Top Secret | Maximum security, compartmentalized access |
 
 **SEC-21.** The STRIDE threats and the controls that answer them:
 

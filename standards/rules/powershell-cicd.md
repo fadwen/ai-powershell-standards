@@ -465,7 +465,7 @@ Windows Server 2025, and macOS 15 images on 2026-11-17.
 | --- | --- |
 | Development | Automatic, on commits to a feature branch |
 | Testing | Automatic, on commits to the main branch |
-| Staging | Manual approval; mirrors production |
+| Staging | Manual approval. Mirrors production |
 | Production | Several approvals |
 
 - Blue-green deployment, for a release without downtime: deploy to the inactive environment slot,

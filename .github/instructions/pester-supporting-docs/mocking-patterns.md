@@ -732,7 +732,7 @@ $configuration.Mock.Global = $true
 | | Default | `Mock.Global = $true` |
 | --- | --- | --- |
 | Reach of a mock | The test file, or the module named by `-ModuleName` | Every module and script |
-| `-ModuleName` | Selects the caller that the mock applies to | Still accepted; it no longer limits the mock |
+| `-ModuleName` | Selects the caller that the mock applies to | Still accepted. It no longer limits the mock |
 | A call that matches no filter | Error, as described above | Error, as described above |
 | Lifetime of a mock | Until the declaring block ends | Unchanged |
 | A nested Pester run | Does not get the mock. A call from the scope that holds it fails with `No mock for command ... is defined in this scope` | Does not get the mock, which is tied to the run that created it. The command runs for real |

@@ -94,7 +94,7 @@ alternatives can each replace their counterpart above:
 |   |-- PesterConfiguration.Development.psd1  settings that differ for one environment
 |   `-- PesterConfiguration.CI.psd1
 |-- Tests/
-|   `-- Results/                              reports of a run; not committed
+|   `-- Results/                              reports of a run, not committed
 ```
 
 ### What Goes in One File

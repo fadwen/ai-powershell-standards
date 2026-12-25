@@ -230,9 +230,9 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
   on each path, and only the piped test proves that it collects first (FUN-25).
 - **Per-item failures.** The error stream is merged into the output and the records are counted
   (TST-17). `Should-Throw` would not see this error, because a module function ignores the error
-  preference that `Should-Throw` sets. With `-ErrorAction Stop` in the call, it does. The test
-  between those two also passes `-ErrorAction Continue`, and asserts the order of the things that
-  were still returned and that every name was requested. The test under `Stop` has no return value
+  preference that `Should-Throw` sets. With `-ErrorAction Stop` in the call, `Should-Throw` sees it.
+  The test between those two also passes `-ErrorAction Continue`, and asserts the order of the things
+  that were still returned and that every name was requested. The test under `Stop` has no return value
   to assert, so it asserts the requests: one request in all, for the name that failed, and none for
   the name after it. TST-41 asks for both tests, because the function ends at its report for a
   caller that asked to stop. None of them silences the command under test (TST-19).

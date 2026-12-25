@@ -505,7 +505,7 @@ script has changed to the repository root.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `Run.Path` | `.` | Folders or files to search for tests. Wildcards are allowed. |
-| `Run.ExcludePath` | empty | Folders or files to leave out. Each entry is compared with full paths; see [Pester Test Structure Guide](./test-structure-guide.md#hidden-folders-and-excluded-paths). |
+| `Run.ExcludePath` | empty | Folders or files to leave out. Each entry is compared with full paths. See [Pester Test Structure Guide](./test-structure-guide.md#hidden-folders-and-excluded-paths). |
 | `Run.ScriptBlock` | empty | Script blocks that contain tests. |
 | `Run.Container` | empty | Containers made by `New-PesterContainer`, used to pass data to a test file. It is not a way to run files in parallel. |
 | `Run.TestExtension` | `.Tests.ps1` | Suffix that identifies a test file. |
@@ -515,11 +515,11 @@ script has changed to the repository root.
 | `Run.Exit` | `$false` | End the process with a non-zero exit code when the run fails. |
 | `Run.SkipRemainingOnFailure` | `None` | What to skip after the first failure: `None`, `Block`, `Container`, or `Run`. |
 | `Run.FailOnNullOrEmptyForEach` | `$true` | Fail discovery when `-ForEach` receives `$null` or an empty array. |
-| `Run.RepoRoot` | found when the run starts | Experimental. Where the search for setup files starts; see [Run.RepoRoot](#runreporoot). |
+| `Run.RepoRoot` | found when the run starts | Experimental. Where the search for setup files starts. See [Run.RepoRoot](#runreporoot). |
 | `Run.Parallel` | `$false` | Experimental. Run test files at the same time. |
-| `Run.ParallelThrottleLimit` | `0` | Experimental. Number of files to run at once; `0` uses every processor. |
+| `Run.ParallelThrottleLimit` | `0` | Experimental. Number of files to run at once. `0` uses every processor. |
 | `Run.Shuffle` | `$false` | Experimental. Run files, blocks, and tests in a random order. |
-| `Run.ShuffleSeed` | `0` | Experimental. Seed for the order; `0` picks a new seed for each run. |
+| `Run.ShuffleSeed` | `0` | Experimental. Seed for the order. `0` picks a new seed for each run. |
 
 `Run.Throw` and `Run.Exit` stop the script inside `Invoke-Pester` when the run fails, so the
 statements after it, such as a coverage check, do not run. The CI gate in the testing rules leaves
@@ -557,7 +557,7 @@ them. The reserved value `None` is explained in
 | `CodeCoverage.OutputPath` | `coverage.xml` | Report file. |
 | `CodeCoverage.OutputEncoding` | `UTF8` | Encoding of the report file. |
 | `CodeCoverage.ReportRoot` | not set | Folder that paths in the report are relative to. When not set, `Run.RepoRoot` is used. |
-| `CodeCoverage.UseBreakpoints` | `$false` | `$false` measures with the profiler-based tracer; `$true` sets a breakpoint on every command. |
+| `CodeCoverage.UseBreakpoints` | `$false` | `$false` measures with the profiler-based tracer. `$true` sets a breakpoint on every command. |
 | `CodeCoverage.SingleHitBreakpoints` | `$true` | Remove a breakpoint after its first hit. Applies only to breakpoint mode. |
 
 ### TestResult
@@ -578,8 +578,8 @@ them. The reserved value `None` is explained in
 | `Output.StackTraceVerbosity` | `Filtered` | `None`, `FirstLine`, `Filtered`, or `Full`. `Filtered` hides Pester's own frames. |
 | `Output.CIFormat` | `Auto` | Format of failures in a build log: `None`, `Auto`, `AzureDevops`, or `GithubActions`. |
 | `Output.CILogLevel` | `Error` | Level that failures are logged at in a build log: `Error` or `Warning`. |
-| `Output.CIDebugOutput` | `Auto` | `Auto` shows verbose and debug output when the CI system runs in debug mode; `None` does not. |
-| `Output.RenderMode` | `Auto` | `Auto`, `Ansi`, `ConsoleColor`, or `Plaintext`; see [Render Mode](#render-mode). |
+| `Output.CIDebugOutput` | `Auto` | `Auto` shows verbose and debug output when the CI system runs in debug mode. `None` does not. |
+| `Output.RenderMode` | `Auto` | `Auto`, `Ansi`, `ConsoleColor`, or `Plaintext`. See [Render Mode](#render-mode). |
 | `Output.ShowTags` | `$false` | Add the tags of each block and test to its output line. |
 
 ### Should, Mock, TestDrive, and TestRegistry
@@ -616,7 +616,7 @@ when the configuration is created, and a value from the second table is rejected
 | `CodeCoverage.Threshold` | `CodeCoverage.CoveragePercentTarget`, with the check in the gate script |
 | `CodeCoverage.PerFileThreshold` | No option. Compute it in the gate script from `CodeCoverage.CommandsMissed`. |
 | `CodeCoverage.ExcludePath` | Narrow `CodeCoverage.Path` |
-| `Run.BeforeContainer` | A `Pester.BeforeContainer.ps1` file; see [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files) |
+| `Run.BeforeContainer` | A `Pester.BeforeContainer.ps1` file. See [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files) |
 
 | Not a value | Use instead |
 | --- | --- |
