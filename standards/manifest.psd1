@@ -109,6 +109,7 @@
     # Files that ship unchanged because rule files refer to them.
     Reference = @(
         '.github/instructions/pester-supporting-docs'
+        '.github/instructions/powershell-evidence'
         'PSScriptAnalyzerSettings.psd1'
     )
 }

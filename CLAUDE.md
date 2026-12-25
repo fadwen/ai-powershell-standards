@@ -2,7 +2,8 @@
 
 PowerShell standards shared by GitHub Copilot, Claude Code, and Codex. The rules live once, under
 `standards/`, and `Tools/Build-AgentInstructions.ps1` generates every file that an agent reads.
-Nothing under `.github/`, `.claude/`, or `.agents/` is edited by hand, apart from the Pester guides.
+Nothing under `.github/`, `.claude/`, or `.agents/` is edited by hand, apart from the Pester guides
+and the evidence files.
 
 - Always-on rules: `.claude/rules/powershell-standards/copilot-instructions.md` imports
   `.github/copilot-instructions.md`. A rule with no `paths` loads at launch, like this file.

@@ -1,0 +1,125 @@
+# Evidence for the PowerShell style rules
+
+This file has the measurements behind the notes in
+`.github/instructions/powershell-style.instructions.md`. It contains no rules. Read it to check or
+dispute a statement, or before you measure one again. No agent loads it automatically.
+
+Each heading names the rule. "The sample" is the code under the same rule in that file.
+
+## STY-09
+
+Measured with PSScriptAnalyzer 1.25.0 on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell
+5.1: for a justification made of two strings joined with `+`, the analyzer wrote the error
+`All the arguments of the Suppress Message Attribute should be string constants` and reported the
+finding that the attribute was meant to suppress. One string literal that is continued on the next
+line suppressed the finding, in a file with LF and in one with CRLF line endings. Its text then
+holds the line break and the indentation of the second line, and
+`Invoke-ScriptAnalyzer -SuppressedOnly` shows it that way.
+
+A single-quoted here-string as the justification suppressed the finding too, on the same three
+versions, and its text holds no indentation.
+
+## STY-24
+
+A composed and a decomposed `e` with an acute accent look the same and are different sequences of
+characters, U+00E9 against U+0065 U+0301. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and
+Windows PowerShell 5.1:
+
+| Comparison | The two forms of the letter | `ABC` and `abc` |
+| --- | --- | --- |
+| `-eq` | Equal | Equal |
+| `-ceq` | Equal | Different |
+| `[string]::Equals()` with `Ordinal` | Different | Different |
+| `[string]::Equals()` with `OrdinalIgnoreCase` | Different | Equal |
+| `-in`, `-contains`, a `switch` clause, `Compare-Object`, `Where-Object -EQ` | Equal | Equal |
+| A key of `@{}` or `[ordered]@{}` | One key on 5.1, two on PowerShell 7 | One key |
+| A key of a `Dictionary` or `HashSet` with `OrdinalIgnoreCase` | Two keys | One key |
+
+The language rules also pass over characters. On all three versions `'.ps' + [char]0xAD + '1'`,
+which holds a soft hyphen, was equal to `'.ps1'` for `-eq`, for `-in`, and in a `switch` clause, and
+so was the same text with a null character in that place. With a zero-width space, U+200B, it was
+equal on PowerShell 7 and different on Windows PowerShell 5.1. `[string]::Equals()` with
+`OrdinalIgnoreCase` answered "different" for each of the three.
+
+With the cache of MOD-21 held in a `@{}`, a key with a soft hyphen in it received the result that
+was cached for the key without one on Windows PowerShell 5.1, and its own result on PowerShell
+7.6.11. `Get-PagedResponse` (SEC-09) compares the host of a next link in the same way, by its
+characters, and requests no link whose host differs in any character. No host was found there that
+`-eq` takes for the first one and that leads elsewhere: for a host with a soft hyphen in it,
+`[uri].IdnHost`, the name that is resolved, is the first host.
+
+## STY-32
+
+Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, with the folders `a[1]`
+and `a1` side by side: `New-Item -Path <base>\a[1] -Name 'named.txt'` created the file in `a1`, and
+`New-Item -Path (Join-Path -Path <base>\a[1] -ChildPath 'joined.txt')` created it in `a[1]`. A new
+folder `sub[2]` that was made the second way kept its name. Without the folder `a1` the pattern
+matches nothing, which is the commoner case: the call with `-Name` and `-ErrorAction Stop` then
+returned nothing, raised no error, left `$?` as `$true`, and created no file, on the same three
+versions.
+
+## STY-42
+
+Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, where A is
+`@($json | ConvertFrom-Json).Count` and B is `@(($json | ConvertFrom-Json)).Count`:
+
+| JSON text | A on PowerShell 7 | A on 5.1 | B on PowerShell 7 | B on 5.1 |
+| --- | --- | --- | --- | --- |
+| `[1,2]` | 2 | 1 | 2 | 2 |
+| `[]` | 0 | 1 | 0 | 0 |
+| `[7]` | 1 | 1 | 1 | 1 |
+| `{"a":1}` | 1 | 1 | 1 | 1 |
+| `[[1,2]]` | 1 | 1 | 2 | 1 |
+| `[[]]` | 1 | 1 | 0 | 1 |
+| `[[1,2],[3]]` | 2 | 1 | 2 | 2 |
+
+With `@()` alone, code that runs on 5.1 counts one item for every array and pipes the array on as
+one object. The inner parentheses of B repair that, and break another shape: on PowerShell 7 an
+array whose one element is an array, such as a list of rows with one row, is counted by the elements
+of that row. Assigning the result to a variable and wrapping the variable gave the counts of B.
+Neither form counts every shape on both versions.
+
+With the sample, on all three versions, `$isList` was true for each of the six arrays above and
+false for the object, `$parsed.Count` was the number of elements of each array, 2, 0, 1, 1, 1, and
+2, and `foreach ($element in $parsed)` ran once for each element and once for the object.
+
+## STY-44, STY-45
+
+Measured with 200,000 objects in memory, on PowerShell 7.6 and on Windows PowerShell 5.1: a
+`foreach` statement with `if` filtered them in 0.2 and 0.3 seconds, `Where-Object` in its comparison
+form in 1.1 and 2.0 seconds, and `Where-Object` with a script block in 1.7 and 3.0 seconds. A
+pipeline of `Where-Object` and `ForEach-Object` took 2.5 and 3.6 seconds where one `foreach`
+statement took 0.3 on both.
+
+## STY-52
+
+Measured on Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: with
+`-ErrorAction SilentlyContinue`, `Get-ChildItem` returned nothing for a folder that does not exist,
+and nothing for a folder that holds a file and that the user may not read. No error was shown for
+either. The other ways of discarding the error gave the same two empty answers on the three
+versions: `-ErrorAction Ignore`, `2>$null` on the call, and
+`$ErrorActionPreference = 'SilentlyContinue'` in the scope of the call. A `catch` that returns
+nothing for every failure does the same by its construction. With `-ErrorAction Stop` the first
+folder raised an `ItemNotFoundException` and the second an `UnauthorizedAccessException`, so the
+three outcomes can be told apart.
+
+Measured for `[int]'x'` and for `ConvertFrom-Json` on incomplete JSON: the exception type and the
+error ID were the same on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, and the
+message of each differed between Windows PowerShell and PowerShell 7. With a German UI culture,
+PowerShell 7.6.11 wrote the message of the cast in German.
+
+Run on the same three versions, the sample removed a folder that held only its own file and its own
+subfolder, kept one that held another file, kept one whose own subfolder held another file, kept the
+unreadable one and one with an unreadable subfolder and wrote one error for each, and wrote no error
+for the missing one. It also kept a folder that held a file whose name differs from the name of its
+own file by a soft hyphen. With `-notin` in place of the set, that folder was removed on all three
+versions (STY-24). The paths of what the code made were given as a set, as an array, and as one
+string, with the same results. With `.Contains()` called on what the caller holds, one string is
+searched for the name, and a folder that held only `other.txt` was removed for the string
+`another.txt`. A folder path that ended in `\` or in `/` gave the same result as one without it.
+
+Measured on Windows with the same three versions, for the folder that the user may not read: a
+wildcard in the path, as in `Get-ChildItem -Path <folder>/*.md -ErrorAction Stop`, returned nothing
+and raised no error on all three. `-LiteralPath <folder> -Filter '*.md'` did the same on PowerShell
+7 unless `-Recurse` was passed, and raised an `UnauthorizedAccessException` on Windows PowerShell
+5.1.

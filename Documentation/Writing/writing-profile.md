@@ -216,6 +216,7 @@ with each meaning, so a script can reject it.
 | computer | The physical or virtual system that runs the code. "Virtual machine" is also correct | machine, box |
 | consuming repository | A repository that installs these standards | **consumer**, **downstream repository** |
 | core | `.github/copilot-instructions.md`, and its source `standards/core.md` | |
+| evidence | The measurements that prove a note, in a file in `.github/instructions/powershell-evidence/` | proof |
 | example | A case that shows the reader how to apply something: an `.EXAMPLE` entry in help, a project under `powershell-standards/Examples/`, or a text in a document | example, for a code block |
 | exception, of .NET | An exception object | |
 | exception, to a rule | A case that a rule does not cover. Write "exception to" and name the rule | |

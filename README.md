@@ -29,6 +29,7 @@ each tool that the statements were last measured on.
 | Topic rules | Twelve files, each loaded when an agent works on a matching file: style, functions, error handling, security, help, versions, modules, Pester, PlatyPS, CI, README files, and pull requests. |
 | Skills | Ten procedures for common tasks, such as writing a function with its tests or reviewing code. |
 | Pester guides | [Thirteen longer reference guides](.github/instructions/pester-supporting-docs/) that the Pester rules point to. |
+| Evidence | [The measurements behind the notes](.github/instructions/powershell-evidence/) of the rules, for a reader who checks or disputes a statement. No agent loads them automatically. |
 | Templates | A module to copy that has working code and tests, two reference layouts, a workflow that keeps a project's copy of the standards up to date, and the workflow and scanner configurations of the [credential scan](#scan-for-credentials). |
 | Worked examples | A function, a module with compiled help, and their tests, all passing every check. |
 | Analyzer settings | A PSScriptAnalyzer settings file that checks the layout rules. |
@@ -70,7 +71,7 @@ git clone https://github.com/fadwen/ai-powershell-standards.git
 ./ai-powershell-standards/Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule'
 ```
 
-This installs the files for all three agents. It writes one row for each file, 71 for the command
+This installs the files for all three agents. It writes one row for each file, 72 for the command
 above in a project that has none of them yet. The options below change that number: `-Agent`
 installs fewer files, and each `-Include` option adds its own. The start and the end of the table:
 
@@ -431,6 +432,7 @@ Tools/
 .github/instructions/powershell-*.instructions.md            generated
 .claude/rules/powershell-standards/, and the three skills folders   generated
 .github/instructions/pester-supporting-docs/                 written by hand
+.github/instructions/powershell-evidence/                    written by hand
 ```
 
 To change a rule:

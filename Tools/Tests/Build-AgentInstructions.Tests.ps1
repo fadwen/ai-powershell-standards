@@ -28,6 +28,14 @@ BeforeDiscovery {
         }
     }
 
+    $evidenceFolder = Join-Path -Path $instructionFolder -ChildPath 'powershell-evidence'
+    $evidenceCases = foreach ($file in Get-ChildItem -LiteralPath $evidenceFolder -File -Recurse) {
+        @{
+            RelativePath = $file.FullName.Substring($repositoryRoot.Length + 1).Replace('\', '/')
+            RuleId = $file.BaseName
+        }
+    }
+
     # The samples of the project's own documents are copied as well, the README's first of all, so
     # they are parsed, laid out, and kept ASCII like those of the instruction files. The tests of
     # file names and links stay with the instruction files, because they are about what is
@@ -108,6 +116,15 @@ BeforeAll {
             throw "The access to '$Folder' could not be changed. Exit code $LASTEXITCODE."
         }
         $true
+    }
+
+    # Says whether a path matches a glob of the manifest. '**/' matches any number of folders,
+    # including none, and '*' stays inside one segment.
+    $testGlob = {
+        param([string]$Path, [string]$Glob)
+
+        $escaped = [regex]::Escape($Glob).Replace('\*\*/', '(.*/)?').Replace('\*\*', '.*')
+        $Path -match ('^' + $escaped.Replace('\*', '[^/]*') + '$')
     }
 
     # Reads a file, given its path relative to a root folder.
@@ -288,18 +305,15 @@ Describe 'Generated instruction files' -Tag 'Unit' {
     }
 
     It 'Keep what loads for <SamplePath> within <Budget> bytes' -ForEach @(
-        @{ SamplePath = 'src/Get-Thing.ps1'; Budget = 192000; ExpectedRuleCount = 7 }
-        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 226000; ExpectedRuleCount = 8 }
-        @{ SamplePath = 'Module/Module.psm1'; Budget = 212000; ExpectedRuleCount = 8 }
+        @{ SamplePath = 'src/Get-Thing.ps1'; Budget = 188000; ExpectedRuleCount = 7 }
+        @{ SamplePath = 'Tests/Get-Thing.Tests.ps1'; Budget = 222000; ExpectedRuleCount = 8 }
+        @{ SamplePath = 'Module/Module.psm1'; Budget = 208000; ExpectedRuleCount = 8 }
     ) {
         $loadedPaths = [System.Collections.Generic.List[string]]::new()
         $loadedPaths.Add('.github/copilot-instructions.md')
         foreach ($rule in $manifest.Rules) {
             foreach ($glob in $rule.Globs) {
-                # '**/' matches any number of folders, including none; '*' stays inside one segment.
-                $escaped = [regex]::Escape($glob).Replace('\*\*/', '(.*/)?').Replace('\*\*', '.*')
-                $pattern = '^' + $escaped.Replace('\*', '[^/]*') + '$'
-                if ($SamplePath -match $pattern) {
+                if (& $testGlob -Path $SamplePath -Glob $glob) {
                     $loadedPaths.Add(".github/instructions/$($rule.Id).instructions.md")
                     break
                 }
@@ -336,6 +350,46 @@ Describe 'Generated instruction files' -Tag 'Unit' {
 
         $claudeCopy | Should-BeString $copilotCopy
         $codexCopy | Should-BeString $copilotCopy
+    }
+}
+
+Describe 'Evidence files' -Tag 'Unit' {
+    It 'Has a heading for each rule that <RuleId> lists, and for no other rule' -ForEach $evidenceCases {
+        $evidence = (& $readFile -Root $repositoryRoot -RelativePath $RelativePath).Replace("`r`n", "`n")
+        $source = & $readFile -Root $repositoryRoot -RelativePath "standards/rules/$RuleId.md"
+
+        $headingIds = @([regex]::Matches($evidence, '(?m)^## (?<ids>.+)$') |
+                ForEach-Object { $_.Groups['ids'].Value -split ', ' })
+        $pointer = ('full measurements for (?<ids>[A-Z0-9, and-]+) (is|are) in `' +
+            [regex]::Escape($RelativePath) + '`')
+        $match = [regex]::Match(($source -replace '\s+', ' '), $pointer)
+        $listedIds = @([regex]::Matches($match.Groups['ids'].Value, '[A-Z]{3}-\d{2}') |
+                ForEach-Object { $_.Value })
+        $undefinedIds = @($headingIds | Where-Object { -not $source.Contains("- **$_** ") })
+
+        $headingIds.Count | Should-BeGreaterThan 0
+        $listedIds -join ', ' | Should-BeString ($headingIds -join ', ')
+        $undefinedIds -join ', ' | Should-BeString ''
+    }
+
+    It 'Holds no rule in <RelativePath>' -ForEach $evidenceCases {
+        $evidence = & $readFile -Root $repositoryRoot -RelativePath $RelativePath
+
+        $evidence | Should-NotMatchString '(?m)^- \*\*[A-Z]{3}-\d{2}\*\* '
+    }
+
+    It 'Does not load <RelativePath> automatically' -ForEach $evidenceCases {
+        # A rule whose glob is '**' loads in each session, and not because of the file that is open.
+        $matchingGlobs = @($manifest.Rules.Globs | Where-Object { $_ -ne '**' } |
+                Where-Object { & $testGlob -Path $RelativePath -Glob $_ })
+
+        # GitHub Copilot loads a file with this ending, in subfolders as well.
+        $RelativePath | Should-NotMatchString '\.instructions\.md$'
+        $matchingGlobs -join ', ' | Should-BeString ''
+    }
+
+    It 'Installs the folder of the evidence files' {
+        @($manifest.Reference) -ccontains '.github/instructions/powershell-evidence' | Should-BeTrue
     }
 }
 
