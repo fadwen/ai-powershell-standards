@@ -92,7 +92,9 @@ Each rule is a requirement, unless it says SHOULD.
   (1.11, 9.4).
 - **WRT-21** Use a common word where it has the same meaning as a rare one. Do not use slang or jargon
   (1.1, 1.9, 1.10).
-- **WRT-22** Do not use a noun as a verb, or a verb as a noun, unless the glossary has both (1.7, 1.13).
+- **WRT-22** Do not use a technical noun as a verb, or a technical verb as a noun (1.7, 1.13). The
+  words that the glossary has as both are exceptions. A common word, such as "name" or "change", can
+  be both.
 - **WRT-23** Do not put more than three nouns in a row. Use "of", "for", or "in" to divide them. The
   name of a product or a command counts as one noun (2.1, 2.2).
 - **WRT-24** Use American English spelling (1.14).
@@ -122,10 +124,12 @@ Each rule is a requirement, unless it says SHOULD.
   - The core, and the pointer in `AGENTS.md`.
   - A skill, because its instructions have no rule IDs.
   - A note or a guide that repeats a requirement of a rule and names the rule.
+
+  A text that explains a keyword, such as the README, can name it.
 - **WRT-41** In other text, write "must" for a requirement and "can" for a possibility or a permission.
   Do not write "should", "may", or "shall" in lowercase.
 - **WRT-42** A note gives the reason, the evidence, and the samples of a rule. It can show how to apply
-  the rule. It MUST NOT contain a requirement that is not in a rule (5.5).
+  the rule. A note or a guide MUST NOT contain a requirement that is not in a rule (5.5).
 - **WRT-43** Start a caution with a clear instruction or condition. Then say what goes wrong if the reader
   ignores it (7.2, 7.3).
 
@@ -134,9 +138,9 @@ Each rule is a requirement, unless it says SHOULD.
 - **WRT-50** A rewrite keeps each rule, exception to a rule, caution, measurement, and version. A shorter
   text is not a reason to remove one.
 - **WRT-51** A rewrite MUST NOT change the ID of a rule. It MUST NOT add, remove, or replace a keyword of
-  WRT-40. When a note has a requirement that is not in a rule, move it into a rule with its keyword.
-  When a note repeats a requirement but does not name the rule, add the rule ID. The
-  ledger records both.
+  WRT-40. A rewrite makes these corrections, and the ledger records them:
+  - When a requirement is only in a note or a guide, move it into a rule with its keyword.
+  - When a note or a guide repeats a requirement but does not name the rule, add the rule ID.
 - **WRT-52** The pull request for a rewrite has a ledger that compares the old and the new text. For each
   statement, it says "kept", "changed", or "removed". It gives a reason for each change and each
   removal.
@@ -222,7 +226,7 @@ with each meaning, so a script can reject it.
 | guide | One of the files in `.github/instructions/pester-supporting-docs/` | |
 | issue | An issue on GitHub | issue, for a defect or a finding |
 | native executable | A command that is a program file and not PowerShell code or a cmdlet, such as `git` | **external command**, binary |
-| note | The text under "Notes and examples" in a rule file | |
+| note | The text of a rule file that is not a rule, such as the text under "Notes and examples" | |
 | parameter | An input that a function or a script declares | argument, for the declaration |
 | pipeline | The PowerShell pipeline | |
 | PowerShell 7 | Version 7.0 and later. Name the full version for a measurement | **PowerShell Core**, "pwsh" for the product |
