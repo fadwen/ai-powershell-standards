@@ -472,13 +472,15 @@ the three columns, the commands do this with the name `Price[USD]`:
 
 `$row.$name` and `$row.PSObject.Properties[$name].Value` read the column itself.
 
-The wrong answer does not need a second column that the pattern matches. Without one, `Where-Object`
-with `-EQ` returns no rows, and outside strict mode it writes no error. `Select-Object -Property`
-then returns an object without properties on PowerShell 7, and the `Price[USD]` column on 5.1.
+The wrong answer does not need a second column that the pattern matches. Without one,
+`Select-Object -Property` returns an object without properties on PowerShell 7. On 5.1 the object
+has the column `Price[USD]`, but the column is empty. `Where-Object` with `-EQ` returns no rows, and
+outside strict mode it writes no error.
 
-`[WildcardPattern]::Escape()` does not repair the calls. With the escaped name, `Select-Object`,
-`Measure-Object`, `Group-Object`, `Where-Object`, and `Sort-Object` each gave a wrong result or an
-error. A script block that reads the property gives the right result with each command:
+`[WildcardPattern]::Escape()` does not repair the calls. With the escaped name,
+`Select-Object -Property`, `Measure-Object`, `Sort-Object`, `Group-Object`, `Compare-Object`, and
+`Where-Object` give a wrong result or no result. On PowerShell 7 outside strict mode, none of them
+writes an error. A script block that reads the property gives the right result with each command:
 
 ```powershell
 $getValue = { $_.PSObject.Properties[$name].Value }

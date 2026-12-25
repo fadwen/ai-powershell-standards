@@ -8,10 +8,10 @@ Each heading names the rule. "The sample" is the code under the same rule in tha
 
 ## FUN-07
 
-Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for two calculated
-properties that a loop builds for the columns `A` and `B` of a row with the values 1 and 2, as in
-the first sample. Without `.GetNewClosure()` both properties read column `B` and the result was 2
-and 2. With it the result was 1 and 2.
+Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, with the first sample.
+The loop builds two calculated properties, for the columns `A` and `B` of a row with the values 1
+and 2. Without `.GetNewClosure()` both properties read column `B` and the result was 2 and 2. With
+it the result was 1 and 2.
 
 Measured on the same three versions, for blocks that a function of a module makes in a loop:
 
@@ -39,11 +39,13 @@ object left the caller's object as it was, and the second call gave the same res
 Without the `PSTypeName` key, the copy of an object of the type `Contoso.Record` had only the type
 names of a `PSCustomObject`.
 
-Measured on the same three versions for an input with four properties, whose names are `e` with an
-acute accent as one character and as two, and `ab` with and without a soft hyphen after it: with
-`[ordered]@{}` in place of the dictionary of the first sample, the copy had all four on PowerShell 7
-and only the second of each pair on Windows PowerShell 5.1, with no error. With the comparer it had
-all four on the three versions.
+Measured on the same three versions for an input with four properties. Two of the names are `e` with
+an acute accent, as one character and as two. The other two are `ab` with and without a soft hyphen
+after it.
+
+The test had `[ordered]@{}` in place of the dictionary of the first sample. The copy then had all
+four on PowerShell 7. On Windows PowerShell 5.1 it had only the second of each pair, with no error.
+With the comparer, it had all four on the three versions.
 
 For an input whose `Tags` property holds a `List[string]`, the `Tags` of the copy was the same list.
 With `$copy['Tags'] = [System.Collections.Generic.List[string]]::new([string[]]$item.Tags)`, an
@@ -52,9 +54,9 @@ added tag left the caller's list as it was.
 For `@{ Name = 'n' }` the loop of the first sample copied seven members of the dictionary, such as
 `Keys`, `Values`, and `Count`, and no `Name`.
 
-A source with five keys under an ordinal comparer, the four names above and `AB`, kept all five in
-the copy of the second sample on the three versions. Copied into `[ordered]@{}` it kept four on
-PowerShell 7 and two on Windows PowerShell 5.1.
+Another source had five keys under an ordinal comparer: the four names above and `AB`. The copy of
+the second sample kept all five on the three versions. Copied into `[ordered]@{}`, the source kept
+four on PowerShell 7 and two on Windows PowerShell 5.1.
 
 ## FUN-28
 
@@ -74,18 +76,32 @@ properties `Price[USD]`, `PriceU`, and `PriceS`, where `$name` holds `Price[USD]
 | `ForEach-Object -MemberName $name` | The error `AmbiguousPropertyOrMethodName` for each row |
 | `$row.$name` and `$row.PSObject.Properties[$name].Value` | The value of `Price[USD]` |
 
-The rows were four, and each of the three columns puts them in another order, so the order that
-`Sort-Object` returned could be read: it was that of `PriceS` on all three versions, for three
-orders of the input.
+The results were the same with and without strict mode. The rows were four, and each of the three
+columns puts them in another order, so the order that `Sort-Object` returned could be read: it was
+that of `PriceS` on all three versions, for three orders of the input.
 
-For an object that has `Price[USD]` with the value 3 and no second column that the pattern matches,
-`Where-Object -Property $name -EQ -Value 3` returned no row, and outside strict mode it wrote no
-error. `Select-Object -Property $name` returned an object without properties on PowerShell 7, and
-the `Price[USD]` column on 5.1.
+The calls had other results for an object that has `Price[USD]` with the value 3 and no second
+column that the pattern matches:
 
-With the name that `[WildcardPattern]::Escape()` returned, `Select-Object` returned a property whose
-name holds the backticks, `Measure-Object` ended with an error, `Group-Object` returned one group
-without a name, and `Where-Object` returned no rows. `Sort-Object` did not sort: PowerShell 7
-returned the rows in the order in which they came, and 5.1 in an order that matched no column and
-changed with the input. A script block that reads the property gave the right result with each
-command, on all three versions.
+- `Select-Object -Property $name` returned an object without properties on PowerShell 7. On 5.1 the
+  object had the property `Price[USD]`, and its value was `$null`.
+- `Where-Object -Property $name -EQ -Value 3` returned no row. Outside strict mode it wrote no
+  error, and under strict mode it wrote the error `PropertyNotFound`.
+
+The next table has the results for the name that `[WildcardPattern]::Escape()` returned, for rows
+with the same three properties and on the same three versions:
+
+| Call with the escaped name | Result | Error outside strict mode | Error under strict mode |
+| --- | --- | --- | --- |
+| `Select-Object -Property` | A property whose name holds the backticks, without a value | None | None |
+| `Select-Object -Property * -ExcludeProperty` | Drops `Price[USD]` and keeps the other columns | None | None |
+| `Select-Object -ExpandProperty` | Nothing | `ExpandPropertyNotFound` for each row | The same |
+| `Measure-Object -Sum -Property` | Nothing | None on PowerShell 7, `GenericMeasurePropertyNotFound` on 5.1 | `GenericMeasurePropertyNotFound` |
+| `Sort-Object -Descending -Property` | On PowerShell 7 the order in which the rows came, on 5.1 an order that changed with the input | None | None |
+| `Where-Object -EQ -Value 3 -Property` | No rows | None | `PropertyNotFound` for each row |
+| `Group-Object -Property` | One group without a name | None | None |
+| `Compare-Object -Property` | No difference, for two sets that differ in the column | None | None |
+| `ForEach-Object -MemberName` | An empty value for each row | None | `PropertyOrMethodNotFound` for each row |
+
+`-ExcludeProperty` is the only one that took the escaped name as the column. A script block that
+reads the property gave the right result with each command, on all three versions.
