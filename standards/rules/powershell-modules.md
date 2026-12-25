@@ -52,6 +52,10 @@ These rules apply to `.psm1` and `.psd1` files and to the function files a modul
 
 ## Notes and examples
 
+The full measurements for MOD-10, MOD-11, MOD-12, and MOD-13 are in
+`.github/instructions/powershell-evidence/powershell-modules.md`. Read that file to check or dispute
+a statement. You do not need it to apply a rule.
+
 ### Layout (MOD-01)
 
 ```text
@@ -177,16 +181,14 @@ InModuleScope ModuleName {
 ### Releasing to the PowerShell Gallery (MOD-10 to MOD-15)
 
 A Gallery version is in use from the moment it uploads. Its owner can unlist it but cannot delete
-it, and the `.nupkg` stays downloadable at its direct URL afterwards: on 2026-11-19 four unlisted
-versions each downloaded from that address. Only the Gallery's administrators delete a package, on
-request, for a reason such as sensitive data in it. Each rule here answers a release that passed
-every local check and then shipped the wrong content or failed at the upload.
+it, and the `.nupkg` stays downloadable at its direct URL afterwards. Only the Gallery's
+administrators delete a package, on request, for a reason such as sensitive data in it. Each rule
+here answers a release that passed every local check and then shipped the wrong content or failed at
+the upload.
 
 **MOD-10, MOD-11.** When the repository is the module root, publishing that folder packs the working
-tree. Measured with Microsoft.PowerShell.PSResourceGet 1.2.0 and 1.3.1: the package contains `.git`, the tests,
-and the build scripts. Measured on one module: 313 files and 975 KB, all 213 files of `.git` among
-them, against 46 files and 507 KB for the module itself. A staging folder ships only what the
-allowlist names:
+tree. The package then contains `.git`, the tests, and the build scripts. A staging folder ships
+only what the allowlist names:
 
 ```powershell
 $shipFiles = 'ModuleName.psd1', 'ModuleName.psm1', 'README.md', 'CHANGELOG.md', 'LICENSE'
@@ -230,11 +232,9 @@ the API key from an environment variable that the CI secret store fills (CIC-06)
 
 `-args` belongs to the script block form of `-Command`. Given the command as a string, `pwsh` joins
 the arguments that follow to it, and the child ends with a parse error and exit code 1 for every
-module, so the check blames a module that is sound. Run with PowerShell 7.6.11, PowerShell 7.7.1,
-and Windows PowerShell 5.1 as the caller, on a module under a folder whose name holds a space and
-under one whose name holds an apostrophe: the script block form ended with exit code 0 and
-returned the exported names, as strings, and they matched the manifest. For a root module that
-throws and for a manifest that does not exist it ended with exit code 1 and returned nothing.
+module, so the check blames a module that is sound. The script block form also works for a folder
+whose name holds a space or an apostrophe. It ends with exit code 1 for a root module that throws
+and for a manifest that does not exist.
 
 **MOD-12.** Two manifest fields have limits that are enforced only at upload, so every local check
 passes until the publish step is refused.
@@ -247,16 +247,12 @@ passes until the publish step is refused.
 The Gallery states the first limit when it refuses an upload:
 `A package's ReleaseNotes property extracted from the PowerShell manifest may not be more than 10600 characters long.`
 Two modules built to these standards were refused with it, each after every other check had passed
-and the tag had been pushed. Their release notes had 11,190 and 12,523 characters with LF line
-endings, and 11,319 and 12,699 with CRLF. `ReleaseNotes` grows that far when every release adds a
-paragraph and none removes one. The limit is the Gallery's to change: in April 2023 the same
-refusal named 10,000 characters.
+and the tag had been pushed. `ReleaseNotes` grows that far when every release adds a paragraph and
+none removes one. The limit is the Gallery's to change: in April 2023 the same refusal named 10,000
+characters.
 
 The description limit was not met in a release. Both limits agree with the Gallery's feed as it was
-on 2026-11-19. Of 776,860 package versions, none published after January 2016 has release notes of
-more than 10,600 characters, and one has exactly 10,600. No description is longer than 4,000
-characters when a line break is counted as one character, and one has exactly 4,000. Measure both
-fields in the release script and in a test:
+on 2026-11-19. Measure both fields in the release script and in a test:
 
 ```powershell
 $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath
@@ -277,23 +273,17 @@ foreach ($measurement in $measurements) {
 
 The count depends on the line endings, and which text the Gallery counts was not determined.
 PSResourceGet writes the release notes into the `.nuspec` of the package with the line endings of
-the system that publishes, CRLF on Windows and LF on Linux and macOS, whatever the manifest has.
-The manifest in the package keeps its own. Measured with PSResourceGet 1.2.1 and 1.3.1 on Windows,
-1.2.1 on Linux, and 1.2.0 on macOS.
+the system that publishes, CRLF on Windows and LF on Linux and macOS, whatever the manifest has. The
+manifest in the package keeps its own.
 
-Tags need no measurement. Those versions of PSResourceGet write the manifest's `Tags` and
-`PSModule` into the package, and nothing for the commands. The rest of the list that
-`Find-PSResource` shows is added by the Gallery: `PSEdition_<edition>` for each compatible edition,
-`PSIncludes_Function`, and `PSFunction_<name>` and `PSCommand_<name>` for every exported function.
-A module that exports cmdlets or DSC resources gains further tags of the same kind. That list is
-not limited to 4,000 characters: a module with 100 functions, for which it has 6,709, was accepted,
-and on 2026-11-19 the Gallery served a list of 9,031 characters for a package whose own tags have
-92. A limit on the manifest's own `Tags` was not found either: no version published since 2025 has
-more than 2,500 characters of them.
+Tags need no measurement. PSResourceGet writes the manifest's `Tags` and `PSModule` into the
+package, and nothing for the commands. The Gallery adds the rest of the list that `Find-PSResource`
+shows, such as `PSFunction_<name>` and `PSCommand_<name>` for every exported function. That list is
+not limited to 4,000 characters. A limit on the manifest's own `Tags` was not found either.
 
-**MOD-13.** `IconUri = ''` is not "no icon". Measured with PSResourceGet 1.2.0 and 1.3.1, the pack fails with
-`IconUrl cannot be empty`, and the message names neither the manifest nor the key. `ProjectUri = ''`
-and `LicenseUri = ''` fail the same way. Have the rehearsal check for an empty URI key:
+**MOD-13.** `IconUri = ''` is not "no icon". The pack fails with `IconUrl cannot be empty`, and the
+message names neither the manifest nor the key. `ProjectUri = ''` and `LicenseUri = ''` fail the
+same way. Have the rehearsal check for an empty URI key:
 
 ```powershell
 $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath
@@ -314,8 +304,7 @@ if ($emptyKeys.Count -gt 0) {
 ```
 
 Setting `IconUri` has no visible effect on the Gallery in any case: the package page renders the
-Gallery's default icon and does not refer to the address in the key. That was the state of the
-pages of two modules that set the key, on 2026-11-19.
+Gallery's default icon and does not refer to the address in the key.
 
 **MOD-14.** `-WhatIf` sets `$WhatIfPreference`, and every cmdlet and script that the release script
 calls inherits it (FUN-33). Unless the other steps are pinned, a rehearsal copies nothing and builds
