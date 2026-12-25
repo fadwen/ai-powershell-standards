@@ -47,7 +47,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - three function rules;
   - five security rules;
   - eight testing rules;
-  - four module rules.
+  - four module rules;
+  - three CI rules.
 - The testing notes say which exception `Should-Throw -ExceptionType` compares for a failed .NET
   method call in a function. For an advanced function it is the `MethodInvocationException`, unless
   a bare `throw` passed the failure on. For any other function, Pester 6.3.0 compares the exception
