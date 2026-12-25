@@ -41,7 +41,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   new files, one for each rule file, under `.github/instructions/powershell-evidence/`. The rule file
   keeps each conclusion and each caution. It names the rules that have evidence. The installer copies
   the new folder, and no agent loads it automatically. An agent that works on a script thus loads
-  about 7,500 bytes less. No rule changed.
+  about 7,000 bytes less. No rule changed.
 - The SEC-12 note says what happens when the root is not a full path, such as `.`, `R:`, or `\`: the
   function looks at another folder and can answer `$true` for a link. It also says which error
   preferences let a caller go on after a guard that ends with an error.
