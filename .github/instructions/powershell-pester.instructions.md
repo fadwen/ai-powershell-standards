@@ -114,6 +114,10 @@ specific topics are listed at the end.
 
 ## Notes and examples
 
+The full measurements for TST-05, TST-14, TST-15, TST-18, TST-19, TST-22, TST-40, and TST-46 are in
+`.github/instructions/powershell-evidence/powershell-pester.md`. Read that file to check or dispute
+a statement. You do not need it to apply a rule.
+
 ### A complete test file
 
 The function under test is the template in the core instructions.
@@ -244,35 +248,20 @@ A mock of a native executable reports its exit code with `$global:LASTEXITCODE =
 to `$LASTEXITCODE` without the scope creates a local variable that the code under test never reads.
 
 **TST-05.** Self-contained does not mean imported again. `Import-Module -Force` in every `BeforeAll`
-and `Remove-Module` in every `AfterAll` reloads the module once for each file; one suite of 111 files
-spent 21 seconds of an 80-second run doing only that. Measured on one module, `Import-Module -Force`
-cost about 190 ms warm and 800 ms cold, and importing a module that is already loaded cost about
-9 ms. The contract test, which asserts what a newly imported module looks like, is the one file
-that passes `-Force`. Two consequences follow. State that one file leaves in module scope is
-visible to the next, which is what the shuffled run in TST-46 exists to catch. And an interactive
-session keeps the code it loaded, so after editing the module, import it once with `-Force` or run
-the tests in a new process, as CI does.
+and `Remove-Module` in every `AfterAll` reloads the module once for each file. In one suite that
+took a quarter of the run. The contract test, which asserts what a newly imported module looks like,
+is the one file that passes `-Force`. Two consequences follow. State that one file leaves in module
+scope is visible to the next, which is what the shuffled run in TST-46 exists to catch. And an
+interactive session keeps the code it loaded, so after editing the module, import it once with
+`-Force` or run the tests in a new process, as CI does.
 
-The guard asks two things: that one copy is loaded, and that its `ModuleBase`, the folder it
-came from, is the folder under test. A test of the name alone,
-`if (-not (Get-Module -Name ModuleName))`, is satisfied by any copy: with an installed release of
-the module loaded in the session, it skipped the import, the tests ran the installed code, and
-`InModuleScope` reached that copy. A guard that only looks for the source among the loaded copies
-is satisfied while a second copy is loaded beside it. Four tests of one module, run with each
-guard, on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, in a
-folder whose name holds a space:
-
-| Loaded before the run | By name | Source among the copies | The guard above |
-| --- | --- | --- | --- |
-| Nothing | 4 passed | 4 passed | 4 passed |
-| The installed copy | 2 passed | 4 passed | 4 passed |
-| The source | 4 passed | 4 passed | 4 passed |
-| The source, then the installed copy | 0 passed | 0 passed | 4 passed |
-| The installed copy, then the source | 1 passed | 1 passed | 4 passed |
-
-With two copies loaded, `Mock -ModuleName` and `InModuleScope` end with an error that says so, and
-the exported command is that of the copy that was imported last. The guard above left one copy
-loaded in every row. It cost less than 0.1 ms for a copy that was already the only one.
+The guard asks two things: that one copy is loaded, and that its `ModuleBase`, the folder it came
+from, is the folder under test. A test of the name alone, `if (-not (Get-Module -Name ModuleName))`,
+is satisfied by any copy. With an installed release of the module loaded in the session, the tests
+then run the installed code. A guard that only looks for the source among the loaded copies is
+satisfied while a second copy is loaded beside it. With two copies loaded, `Mock -ModuleName` and
+`InModuleScope` end with an error that says so. The guard above leaves one copy loaded in each of
+these cases.
 
 The guard makes a test file run the copy beside it, whatever was imported before the run. A
 pipeline that imports a staged or built copy and then runs these tests therefore tests the source:
@@ -281,11 +270,11 @@ the import in a new process of MOD-11. A project whose tests are meant to run th
 `$moduleRoot` to that folder in the test files, for example from an environment variable that the
 pipeline sets, so that the choice is written where the tests are.
 
-**TST-22.** `-ParameterFilter` counts the calls that match it and passes over the rest. Measured on
-the same three versions, for a function that calls `Remove-PartialAccount` for the failed name and
-for one other name: `Should-Invoke -Times 1 -Exactly -ParameterFilter { $Name -eq 'beta' }` passed.
-With `-ExclusiveFilter` in its place the assertion failed and named the one call that did not
-match. The sample under TST-19 counts that way.
+**TST-22.** `-ParameterFilter` counts the calls that match it and passes over the rest. Take a
+function that calls `Remove-PartialAccount` for the failed name and for one other name.
+`Should-Invoke -Times 1 -Exactly -ParameterFilter { $Name -eq 'beta' }` passes. With
+`-ExclusiveFilter` in its place the assertion fails and names the call that did not match. The
+sample under TST-19 counts that way.
 
 **TST-23.** A `BeforeAll` in a `Context` runs before any `BeforeEach`, so a mock defined in the
 parent's `BeforeEach` is not active while it runs, and the command it calls runs for real.
@@ -335,9 +324,8 @@ Each statement was verified on Pester 6.3.0.
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage 'b'` | Fails. The pattern must match the whole message. |
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage '*b*'` | Passes. |
 
-Pin the Pester version in CI. On Pester 6.2.0 the first `Should-BeCollection` row above passes,
-because that version does not check order, and it has no `-IgnoreOrder` parameter. An unpinned
-install can change what a test means in this way.
+Pin the Pester version in CI. On Pester 6.2.0 the first `Should-BeCollection` row above passes
+(TST-14). An unpinned install can change what a test means in this way.
 
 For a typed array, pass the value with `-Actual` so that the pipeline does not unroll it:
 
@@ -353,11 +341,11 @@ the outcome depends on `$ErrorActionPreference` in the session that runs the tes
 sets that to `Stop` for `pwsh` steps, which turns the error into a terminating one, so the test fails
 in CI and passes on a developer's computer.
 
-`Should-Throw -ExceptionType` compares the outer exception. A failure inside a .NET method call
-in the code under test arrives wrapped in a `MethodInvocationException`, so assert that type, or
-assert the message or the error ID instead. A method call that is written in the script block of
-`Should-Throw` itself is the exception: Pester 6.3.0 compares the exception that the method raised
-there, and Pester 6.2.0 the wrapper.
+`Should-Throw -ExceptionType` compares the outer exception. When an advanced function lets a failed
+.NET method call through, the exception arrives wrapped in a `MethodInvocationException`. Assert
+that type, or assert the message or the error ID instead. A method call in the script block of
+`Should-Throw` itself, or in a function without `[CmdletBinding()]`, is the exception. There Pester
+6.3.0 compares the exception that the method raised, and Pester 6.2.0 the wrapper.
 
 `Should-Throw -FullyQualifiedErrorId` compares the whole ID with `-like`. The ID that a function gives
 its `ErrorRecord` is followed by a comma and the command name, so write
@@ -374,11 +362,9 @@ script block. With `-AllowNonTerminatingError`, only a terminating error passes.
 
 A test for a fix is written when the code is already right, so it has only ever been seen to pass.
 What usually keeps it from failing is a mock, a preference, or an argument on the call, which stops
-the guarded path from running. Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1,
-and Windows PowerShell 5.1: a test named for a function that turns strict mode off passed with that
-line removed, because Pester runs a test file without strict mode unless the file sets it. With
-`Set-StrictMode -Version Latest` in the `BeforeAll` of the test file, the same run failed with
-`The variable '$bonus' cannot be retrieved because it has not been set`.
+the guarded path from running. For example, a test named for a function that turns strict mode off
+passed with that line removed. Pester runs a test file without strict mode unless the file sets it.
+With `Set-StrictMode -Version Latest` in the `BeforeAll` of the test file, the same run failed.
 
 ```powershell
 $sourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Public/Get-Total.ps1'
@@ -404,30 +390,25 @@ try {
 ```
 
 The restore is in `finally`, because a failing run can throw before a restore that is written after
-it. The file is changed and restored as bytes, so the copy that the test runs has the encoding, the
-byte order mark, and the line endings of the original, and so has the restored file. A file read as
-text and written back without its byte order mark is read in the ANSI code page by Windows
-PowerShell 5.1 (STY-06), and the test can then fail for a reason that is not the missing line. The
-text that is taken out has to be ASCII, and the file UTF-8 or a single-byte code page; change a
-UTF-16 file in a separate worktree. That is the alternative for any file: make the change there, run
-the test, and remove the worktree.
+it. The file is changed and restored as bytes, so both files keep the encoding, the byte order mark,
+and the line endings. A file read as text and written back without its byte order mark is read in
+the ANSI code page by Windows PowerShell 5.1 (STY-06), and the test can then fail for a reason that
+is not the missing line. The text that is taken out has to be ASCII, and the file UTF-8 or a
+single-byte code page; change a UTF-16 file in a separate worktree. That is the alternative for any
+file: make the change there, run the test, and remove the worktree.
 
-Run on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, where the child is
-`powershell`, with the files under a folder whose name holds an apostrophe and a space and a source
-file saved as UTF-8 with a byte order mark: the changed copy kept the mark, the test failed with the
-message above, and the file was restored byte for byte. With the path written into the text of the
-command, an apostrophe in it ends the child with a parse error and no test runs.
+With the path written into the text of the command, an apostrophe in it ends the child with a parse
+error and no test runs.
 
 Make the run on a PowerShell version that the project's CI runs. A test that can fail only on a
 version that no job runs guards nothing there. When the guarded behaviour differs between the
 versions that the project declares, make the run on each of them.
 
-Read the output of the run. The test has to fail, and with a message that the missing line
-explains. A run that fails for another reason, or that runs no test, shows nothing about the test.
-The exit code does not settle it: in both measurements, the `pwsh -Command` call ended with exit
-code 0 after the failed test, on all three versions. Inside the child `$LASTEXITCODE` was 1, the
-number of failed tests, but `-Command` ends with the success of its last statement, and
-`Invoke-Pester` had returned without an error.
+Read the output of the run. The test has to fail, and with a message that the missing line explains.
+A run that fails for another reason, or that runs no test, shows nothing about the test. The exit
+code does not settle it: the `pwsh -Command` call ends with exit code 0 after a failed test.
+`-Command` ends with the success of its last statement, and `Invoke-Pester` returns without an
+error.
 
 For a contract test, which holds a rule with several parts, make one change for each part. A part
 that can be deleted without a failure has no case.
@@ -477,10 +458,8 @@ Under `Stop` the call throws, so there is no return value to assert. The asserti
 mocks and on the state that the function keeps, and they include that the next item was not
 started.
 
-Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1. Both
-tests passed for the function as described. For a copy that reports the error before it calls
-`Remove-PartialAccount`, the first test still passed, and so did a third test that made the call
-with `-ErrorAction SilentlyContinue` and asserted the removal. Only the test under `Stop` failed.
+For a function that reports the error before it calls `Remove-PartialAccount`, only the test under
+`Stop` fails. A test that makes the call with `-ErrorAction SilentlyContinue` passes.
 
 The one test that passes `SilentlyContinue` on purpose asserts what a caller who asked for silence
 receives. It records that above the statement that makes the call, in the form of DOC-22, and a
@@ -496,12 +475,9 @@ It 'Gives a caller who asked for silence nothing on any stream' {
 }
 ```
 
-`Tools/Test-StandardsCompliance.ps1` reports a silent call of the command or script that a test
-file is named after, and lists a recorded one with its reason. It reads the call as it is written:
-`-ErrorAction`, a prefix of it from `-ErrorA` on, `-ea`, a hashtable that the test splats, and a
-value in quotes, as a member of the enumeration, or as a number. A call through a wrapper function,
-a test file with another name, a preference taken from a variable or from `-ForEach` data, and
-`$ErrorActionPreference` set in the test are left to a reader.
+`Tools/Test-StandardsCompliance.ps1` reports a silent call of the command or script that a test file
+is named after, and lists a recorded one with its reason. It reads the call as it is written. A call
+through a wrapper function, or a preference that is not written on the call, is left to a reader.
 
 ### Pipeline input and documented examples (TST-44, TST-45)
 
@@ -586,10 +562,10 @@ why the script tests for `$null` first.
 `CoveragePercent` is the share of commands that ran, not of lines. A line that holds several
 commands counts once for each of them.
 
-Every entry of `CodeCoverage.Path` must point at something that exists. Measured on Pester 6.3.0:
-with `'./Public/*.ps1', './Classes/*.ps1'` and no `Classes` folder, Pester analysed 0 commands in 0
-files and reported 0 percent, and the result was still `Passed`. A project without a coverage gate
-would not notice.
+Every entry of `CodeCoverage.Path` must point at something that exists. With
+`'./Public/*.ps1', './Classes/*.ps1'` and no `Classes` folder, Pester 6.3.0 writes an error that
+names the path. It then analyzes 0 commands in 0 files and reports 0 percent, and the result is
+still `Passed`. A project without a coverage gate can miss it.
 
 ### Pester 6 specifics
 
@@ -605,10 +581,9 @@ would not notice.
   `.github/instructions/pester-supporting-docs/cicd-integration.md`: it runs the unit tests in
   parallel without coverage, and a second, sequential job holds the coverage gate.
 - `Run.Shuffle` is marked experimental too, and is the exception (TST-46). It randomizes the order
-  of files, blocks, and tests, which exposes a test that passes only after another one has run. Leave
-  `Run.ShuffleSeed` at `0` for a new seed on each run, and replay a failure by setting it to the seed
-  in the message. A file opts out with a `#pester:no-shuffle` comment. In one suite it found three
-  tests that passed only because an earlier test had created their folder.
+  of files, blocks, and tests, which exposes a test that passes only after another one has run.
+  Leave `Run.ShuffleSeed` at `0` for a new seed on each run, and replay a failure by setting it to
+  the seed in the message. A file opts out with a `#pester:no-shuffle` comment.
 - `Run.Parallel`, `Run.Shuffle`, and `Mock.Global` are set for a whole run, not for one file. The
   only per-file controls are the `#pester:no-parallel` and `#pester:no-shuffle` comments.
 - Do not set `Should.DisableV5` while any test file still uses the `Should -Be` style.
