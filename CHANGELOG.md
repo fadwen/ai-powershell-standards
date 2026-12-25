@@ -46,6 +46,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The testing notes say which exception `Should-Throw -ExceptionType` compares for a failed .NET
   method call in a function. For an advanced function it is the `MethodInvocationException`. For a
   function without `[CmdletBinding()]`, Pester 6.3.0 compares the exception that the method raised.
+- The ERR-11 note says that `-ErrorAction SilentlyContinue` suppresses a `throw` only when no `try`
+  encloses the call or the `throw`. The DOC-03 note says that a `param()` block without an attribute
+  needs a blank line after it when a function follows. Without that line `Get-Help` does not find
+  the help of the script.
 - The SEC-12 note says what happens when the root is not a full path, such as `.`, `R:`, or `\`: the
   function looks at another folder and can answer `$true` for a link. It also says which error
   preferences let a caller go on after a guard that ends with an error.
