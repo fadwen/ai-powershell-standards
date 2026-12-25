@@ -70,6 +70,7 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             @{ RelativePath = '.claude/rules/powershell-standards/copilot-instructions.md' }
             @{ RelativePath = '.github/instructions/powershell-style.instructions.md' }
             @{ RelativePath = '.github/instructions/pester-supporting-docs/assertion-guide.md' }
+            @{ RelativePath = '.github/instructions/powershell-evidence/powershell-style.md' }
             @{ RelativePath = '.claude/rules/powershell-standards/powershell-style.md' }
             @{ RelativePath = '.github/skills/powershell-review/SKILL.md' }
             @{ RelativePath = '.claude/skills/powershell-review/SKILL.md' }

@@ -38,8 +38,9 @@ sources under `standards/`. With `-Check` it writes nothing.
 `-WhatIf`:
 
 - It replaces the files that the standards own: `.github/instructions/powershell-*.instructions.md`,
-  the Pester guides beside them, `.claude/rules/powershell-standards/`, and the skills whose names
-  start with `powershell-`. It removes files in those locations that it no longer installs.
+  the Pester guides and the evidence files beside them, `.claude/rules/powershell-standards/`, and
+  the skills whose names start with `powershell-`. It removes files in those locations that it no
+  longer installs.
 - It writes `.github/copilot-instructions.md` and `AGENTS.md` only when the project has none or an
   earlier installation wrote them. `-Force` replaces a file the project wrote itself.
 - It never touches the project's `CLAUDE.md`.

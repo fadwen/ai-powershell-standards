@@ -10,8 +10,9 @@ Run it again to update a project: files that the standards own are replaced, and
 standards no longer produce are removed.
 
 Files the standards own are always replaced. They are the topic rules
-(.github/instructions/powershell-*.instructions.md), the Pester guides beside them, the Claude Code
-rules (.claude/rules/powershell-standards), and the skills whose names start with 'powershell-'.
+(.github/instructions/powershell-*.instructions.md), the Pester guides and the evidence files beside
+them, the Claude Code rules (.claude/rules/powershell-standards), and the skills whose names start
+with 'powershell-'.
 
 Files a project may already have are never replaced unless they were installed by this script or
 -Force is given. They are .github/copilot-instructions.md, AGENTS.md, PSScriptAnalyzerSettings.psd1,

@@ -41,7 +41,7 @@ once the file is on the default branch.
 
 | Path | Behaviour |
 | --- | --- |
-| `.github/instructions/powershell-*.instructions.md` and `.github/instructions/pester-supporting-docs/` | Replaced. Files that the standards no longer contain are removed. |
+| `.github/instructions/powershell-*.instructions.md`, `.github/instructions/pester-supporting-docs/`, and `.github/instructions/powershell-evidence/` | Replaced. Files that the standards no longer contain are removed. |
 | `.claude/rules/powershell-standards/` | Replaced, when Claude Code is selected. |
 | Skills whose names start with `powershell-` | Replaced, in the skill folder of each selected agent. |
 | `.github/copilot-instructions.md`, `AGENTS.md` | Replaced only if an earlier installation wrote them. A file the project wrote itself is left alone. |

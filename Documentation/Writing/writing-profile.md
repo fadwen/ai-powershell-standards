@@ -128,8 +128,10 @@ Each rule is a requirement, unless it says SHOULD.
   A text that explains a keyword, such as the README, can name it.
 - **WRT-41** In other text, write "must" for a requirement and "can" for a possibility or a permission.
   Do not write "should", "may", or "shall" in lowercase.
-- **WRT-42** A note gives the reason, the evidence, and the samples of a rule. It can show how to apply
-  the rule. A note or a guide MUST NOT contain a requirement that is not in a rule (5.5).
+- **WRT-42** A note gives the reason and the samples of a rule, and the conclusion of each measurement. It
+  can show how to apply the rule, and it can have a short measurement. Put a long measurement in an
+  evidence file. A note, a guide, or an evidence file MUST NOT contain a requirement that is not in a
+  rule (5.5).
 - **WRT-43** Start a caution with a clear instruction or condition. Then say what goes wrong if the reader
   ignores it (7.2, 7.3).
 
@@ -216,6 +218,8 @@ with each meaning, so a script can reject it.
 | computer | The physical or virtual system that runs the code. "Virtual machine" is also correct | machine, box |
 | consuming repository | A repository that installs these standards | **consumer**, **downstream repository** |
 | core | `.github/copilot-instructions.md`, and its source `standards/core.md` | |
+| evidence | The measurements that prove the statements of a note | proof |
+| evidence file | One of the files in `.github/instructions/powershell-evidence/`. It has the long measurements for the notes of one rule file | |
 | example | A case that shows the reader how to apply something: an `.EXAMPLE` entry in help, a project under `powershell-standards/Examples/`, or a text in a document | example, for a code block |
 | exception, of .NET | An exception object | |
 | exception, to a rule | A case that a rule does not cover. Write "exception to" and name the rule | |
@@ -295,7 +299,7 @@ The words in the left column are wrong with each meaning, so a script can reject
 | Approves a fixed list of words, each with its meaning and its form (1.1 to 1.6, 1.8, 3.1, 9.2) | Uses the glossary, and common words for all other text | The dictionary has the words of aircraft maintenance |
 | Does not use a technical noun as a verb, or a technical verb as a noun (1.7, 1.13) | Permits both when the glossary has both | "A test", "a call", and "a commit" are the usual terms of the subject |
 | Does not say how to count list items that are full sentences (6.6) | Does not count the items of a list toward the limit of the paragraph | A rule with many conditions is easier to read as a list |
-| Puts a note only in a procedure (5.5) | Uses a note under a rule | A note has the reasons and the evidence of the rule |
+| Puts a note only in a procedure (5.5) | Uses a note under a rule | A note has the reasons of the rule and the conclusions of the measurements |
 | Gives each safety instruction a label, such as "warning" (7.1) | Has no labels | The text has no risk of injury, and the keywords show the force of a rule |
 
 The word counts of STE rules 8.4 to 8.7 are under [How to count words](#how-to-count-words). Rules
