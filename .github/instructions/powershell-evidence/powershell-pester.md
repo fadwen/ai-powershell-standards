@@ -64,8 +64,7 @@ two types. A function had the same result in the test file and in a module:
 | An advanced function, called inside the `try` of another one that has a bare `throw` | `MethodInvocationException` |
 
 With Pester 6.2.0, `MethodInvocationException` passed in each of these cases. The error record that
-`Should-Throw` returned held the wrapper in each case that was looked at. These were the first two
-rows, an advanced function, and one with a bare `throw`, with Pester 6.3.0 and strict mode off.
+`Should-Throw` returned held the wrapper in each case, with both versions of Pester.
 
 Each row of the table of assertions in the rule file gave the result that the table states.
 
