@@ -885,6 +885,29 @@ BeforeAll {
         $filePath
     }
 
+    # Takes away, or gives back, the right to list a folder. Its files can still be opened by
+    # name, so only a listing fails. Returns $false where no such folder can be made: for root on
+    # Linux and macOS, which no file mode stops.
+    $setListAccess = {
+        param([string]$Folder, [switch]$Deny)
+
+        if ($IsWindows) {
+            $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            $change = if ($Deny) { @('/deny', "${user}:(RD)") } else { @('/remove:d', $user) }
+            $null = & icacls $Folder @change
+        } else {
+            if ((& id -u) -eq '0') {
+                return $false
+            }
+            $mode = if ($Deny) { '300' } else { '755' }
+            $null = & chmod $mode $Folder
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "The access to '$Folder' could not be changed. Exit code $LASTEXITCODE."
+        }
+        $true
+    }
+
     # A line that breaks VER-06, for tests that only need some finding.
     $eventLogCode = 'Get-EventLog -LogName Application -Newest 1'
 
@@ -983,6 +1006,81 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
             $findings = @(& $complianceScript -Path $templatePath -PassThru)
 
             $findings.Count | Should-Be 0
+        }
+    }
+
+    Context 'When another checkout is inside the folder' {
+        BeforeEach {
+            $rootPath = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            $worktreePath = Join-Path -Path $rootPath -ChildPath 'work'
+            $similarPath = Join-Path -Path $rootPath -ChildPath 'work-notes'
+            $null = New-Item -Path $worktreePath, $similarPath -ItemType Directory
+            foreach ($checkoutPath in $rootPath, $worktreePath) {
+                $null = New-Item -Path (Join-Path -Path $checkoutPath -ChildPath '.git') -ItemType File
+            }
+            $worktreeFile = Join-Path -Path $worktreePath -ChildPath 'Old.ps1'
+            $similarFile = Join-Path -Path $similarPath -ChildPath 'New.ps1'
+            Set-Content -LiteralPath $worktreeFile, $similarFile -Value $eventLogCode -Encoding ascii
+        }
+
+        It 'Leaves the checkout out and names it in a warning' {
+            $output = @(& $complianceScript -Path $rootPath -PassThru 3>&1)
+            $warnings = @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+            $findings = @($output | Where-Object { $_ -isnot [System.Management.Automation.WarningRecord] })
+
+            $findings.Count | Should-BeGreaterThan 0
+            @($findings.File | Select-Object -Unique) -join '; ' | Should-BeString $similarFile
+            $warnings | Should-BeCollection -Count 1
+            $warnings[0].Message.Contains("'$worktreePath'") | Should-BeTrue
+        }
+
+        It 'Names the checkout in the error when nothing else is there to check' {
+            Remove-Item -LiteralPath $similarFile
+            $message = $null
+
+            try {
+                & $complianceScript -Path $rootPath -WarningAction SilentlyContinue
+            } catch {
+                $message = $_.Exception.Message
+            }
+
+            $message | Should-MatchString 'Nothing was checked'
+            $message.Contains("'$worktreePath'") | Should-BeTrue
+        }
+
+        It 'Checks the checkout, without a warning, when it is the folder' {
+            $output = @(& $complianceScript -Path $worktreePath -PassThru 3>&1)
+
+            $output.Count | Should-BeGreaterThan 0
+            @($output.File | Select-Object -Unique) -join '; ' | Should-BeString $worktreeFile
+        }
+
+        It 'Checks every clone in a folder that is not in a checkout, without a warning' {
+            Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git')
+
+            $output = @(& $complianceScript -Path $rootPath -PassThru 3>&1)
+
+            @($output.File | Sort-Object -Unique) -join '; ' | Should-BeString "$similarFile; $worktreeFile"
+        }
+
+        It 'Goes on when a hidden folder cannot be listed' {
+            $hiddenPath = Join-Path -Path $rootPath -ChildPath '.cache'
+            $null = New-Item -Path $hiddenPath -ItemType Directory
+            if ($IsWindows) {
+                (Get-Item -LiteralPath $hiddenPath).Attributes = 'Directory, Hidden'
+            }
+            if (-not (& $setListAccess -Folder $hiddenPath -Deny)) {
+                Set-ItResult -Skipped -Because 'this user can list every folder'
+                return
+            }
+
+            try {
+                $findings = @(& $complianceScript -Path $rootPath -PassThru -WarningAction SilentlyContinue)
+            } finally {
+                $null = & $setListAccess -Folder $hiddenPath
+            }
+
+            @($findings.File | Select-Object -Unique) -join '; ' | Should-BeString $similarFile
         }
     }
 
@@ -1279,26 +1377,6 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
 
             $ruleIds -contains 'VER-06' | Should-BeTrue
             $ruleIds -contains 'ERR-02' | Should-BeTrue
-        }
-
-        It 'Leaves out a worktree inside the folder, and checks it when it is the folder' {
-            $cleanPath = & $newFixtureFile -Code "'text'" -FileName 'Clean.ps1'
-            $folder = Split-Path -Path $cleanPath -Parent
-            $worktreePath = Join-Path -Path $folder -ChildPath 'work'
-            $similarPath = Join-Path -Path $folder -ChildPath 'work-notes'
-            $null = New-Item -Path $worktreePath, $similarPath -ItemType Directory
-            $null = New-Item -Path (Join-Path -Path $worktreePath -ChildPath '.git') -ItemType File
-            $worktreeFile = Join-Path -Path $worktreePath -ChildPath 'Old.ps1'
-            $similarFile = Join-Path -Path $similarPath -ChildPath 'New.ps1'
-            Set-Content -LiteralPath $worktreeFile, $similarFile -Value $eventLogCode -Encoding ascii
-
-            $fromFolder = @(& $complianceScript -Path $folder -PassThru | Where-Object { $_.RuleId -eq 'VER-06' })
-            $fromWorktree = @(& $complianceScript -Path $worktreePath -PassThru |
-                    Where-Object { $_.RuleId -eq 'VER-06' })
-
-            $fromFolder.Count | Should-BeGreaterThan 0
-            @($fromFolder.File | Select-Object -Unique) -join '; ' | Should-BeString $similarFile
-            $fromWorktree.Count | Should-BeGreaterThan 0
         }
 
         It 'Leaves out test files when -ExcludeTests is given' {

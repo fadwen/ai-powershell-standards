@@ -39,11 +39,14 @@ comment that names a security rule (SEC) excuses nothing: the finding keeps its 
 comment is a finding as well. A finding of PSScriptAnalyzer is not excused by the comment;
 suppress it with PSScriptAnalyzer's own attribute.
 
+When Path is in a git checkout, a worktree, a clone, or a submodule inside Path is another checkout.
+Its files are not checked, and a warning names its folder. Give that folder as Path to check it.
+
 A clean result does not prove that code follows every rule. Many rules need a reader.
 
 .PARAMETER Path
-File or folder to check. A folder is searched recursively for .ps1, .psm1, and .psd1 files. A git
-worktree, a clone, or a submodule inside the folder is another checkout and is left out.
+File or folder to check. A folder is searched recursively for .ps1, .psm1, and .psd1 files, but
+not in another git checkout inside it.
 
 .PARAMETER SettingsPath
 PSScriptAnalyzer settings file. The default is PSScriptAnalyzerSettings.psd1 in the repository
@@ -166,12 +169,14 @@ $listAdvice = 'ArrayList is used. Use [System.Collections.Generic.List[T]].'
 
 $resolvedPath = Convert-Path -LiteralPath $Path
 $separator = [System.IO.Path]::DirectorySeparatorChar
+$nestedCheckouts = @()
 $files = @(
     if (Test-Path -LiteralPath $resolvedPath -PathType Leaf) {
         Get-Item -LiteralPath $resolvedPath
     } else {
         $nestedCheckoutScript = Join-Path -Path $PSScriptRoot -ChildPath 'Get-NestedCheckout.ps1'
-        $nestedPrefixes = @(& $nestedCheckoutScript -Path $resolvedPath | ForEach-Object { $_ + $separator })
+        $nestedCheckouts = @(& $nestedCheckoutScript -Path $resolvedPath)
+        $nestedPrefixes = @($nestedCheckouts | ForEach-Object { $_ + $separator })
         Get-ChildItem -LiteralPath $resolvedPath -Include '*.ps1', '*.psm1', '*.psd1' -File -Recurse |
             Where-Object { $_.FullName -notlike "*${separator}.git${separator}*" } |
             Where-Object {
@@ -190,8 +195,14 @@ if ($ExcludeTests) {
     $files = @($files | Where-Object { -not (& $isTestFile -File $_) })
 }
 
+$leftOutText = ''
+if ($nestedCheckouts.Count -gt 0) {
+    $leftOutText = "The files of another git checkout are not checked: '$($nestedCheckouts -join "', '")'."
+    Write-Warning $leftOutText
+}
+
 if ($files.Count -eq 0) {
-    throw "No PowerShell files were found under '$resolvedPath'. Nothing was checked."
+    throw "No PowerShell files were found under '$resolvedPath'. Nothing was checked. $leftOutText".TrimEnd()
 }
 
 $blockingFindingCount = 0

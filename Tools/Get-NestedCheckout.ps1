@@ -2,16 +2,20 @@
 
 <#
 .SYNOPSIS
-Lists the git checkouts that are inside a folder.
+Lists the other git checkouts that are inside a checkout.
 
 .DESCRIPTION
 Returns the full path of each folder below Path that has a .git item of its own: a worktree, a
 clone, or a submodule. The code in such a folder belongs to another checkout, so a tool that reads
-all of Path leaves it out. Path itself is not returned, also when it is a worktree.
+all of Path can leave it out. Path itself is not returned, also when it is a worktree. A checkout
+inside one that is returned is not returned separately.
 
-The script looks for the .git item and does not call git. It therefore gives the same answer where
-git is not installed and where Path is not in a repository. A folder that cannot be listed is a
-terminating error.
+When neither Path nor a folder above it has a .git item, Path is not part of a checkout. A clone
+below it is then not another checkout, and nothing is returned.
+
+The script looks for the .git item and does not call git. It does not follow a symbolic link or a
+junction. A folder below Path that cannot be listed gives a warning, and the search goes on with
+the other folders.
 
 .PARAMETER Path
 Folder to search. Wildcard characters are not expanded.
@@ -37,14 +41,47 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$rootPath = Convert-Path -LiteralPath $Path
+$rootFolder = Get-Item -LiteralPath (Convert-Path -LiteralPath $Path) -Force
 
-# A worktree and a submodule have a file named .git, and a clone has a folder. -Force also lists the
-# hidden folders. On Linux and macOS those are all the folders whose name starts with a period, such
-# as .claude, and Pester searches them too.
-foreach ($folder in Get-ChildItem -LiteralPath $rootPath -Directory -Recurse -Force) {
-    $gitPath = Join-Path -Path $folder.FullName -ChildPath '.git'
-    if (Test-Path -LiteralPath $gitPath) {
-        $folder.FullName
+# A worktree and a submodule have a file named .git, and a clone has a folder.
+$testCheckout = {
+    param([System.IO.DirectoryInfo]$Folder)
+    Test-Path -LiteralPath (Join-Path -Path $Folder.FullName -ChildPath '.git')
+}
+
+$ancestor = $rootFolder
+while ($null -ne $ancestor -and -not (& $testCheckout -Folder $ancestor)) {
+    $ancestor = $ancestor.Parent
+}
+if ($null -eq $ancestor) {
+    return
+}
+
+$pendingFolders = [System.Collections.Generic.Stack[System.IO.DirectoryInfo]]::new()
+$pendingFolders.Push($rootFolder)
+while ($pendingFolders.Count -gt 0) {
+    $currentFolder = $pendingFolders.Pop()
+    try {
+        # -Force lists the hidden folders too, because Pester searches them. On Linux and macOS
+        # those are all the folders whose name starts with a period, such as .claude.
+        $childFolders = @(Get-ChildItem -LiteralPath $currentFolder.FullName -Directory -Force -ErrorAction Stop)
+    } catch {
+        # The caller may not read this folder at all, so it must not stop the caller. A checkout
+        # below it is not known, and the caller does not leave it out.
+        $folderPath = $currentFolder.FullName
+        Write-Warning "The folder '$folderPath' was not searched for checkouts. $($_.Exception.Message)"
+        continue
+    }
+
+    foreach ($childFolder in $childFolders) {
+        if ($childFolder.Name -eq '.git') {
+            continue
+        }
+
+        if (& $testCheckout -Folder $childFolder) {
+            $childFolder.FullName
+        } elseif (-not $childFolder.LinkType) {
+            $pendingFolders.Push($childFolder)
+        }
     }
 }

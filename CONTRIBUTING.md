@@ -75,12 +75,15 @@ trufflehog run in CI as well. On your own computer they run only when the enviro
 `CREDENTIAL_SCAN_INTEGRATION` is `1`. Markdown is checked separately:
 
 ```bash
-markdownlint-cli2 "**/*.md" "!**/docs/*/*.md" "!.claude/worktrees"    # uses .markdownlint.json
+markdownlint-cli2 "**/*.md" "!**/docs/*/*.md" "!.claude/worktrees"
 ```
 
-The gate leaves out each worktree or clone inside the repository folder, because that is another
-checkout. The last pattern of the Markdown command does the same for the worktrees that Claude Code
-makes. Add a pattern for a worktree that you keep in another place inside the folder.
+The command uses `.markdownlint.json`, which limits a line to 120 columns.
+
+The gate does not run the tests of a worktree or a clone inside the repository folder, because that
+is another checkout, and a warning names the folder. The last pattern of the Markdown command does
+the same for the worktrees that Claude Code makes. Add a pattern for a worktree that you keep in
+another place inside the folder.
 
 CI runs the gate on Windows, Linux, and macOS, lints the Markdown, and scans the repository for
 credentials. Four of the five checks are required for `main`: a pull request cannot be merged

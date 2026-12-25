@@ -18,6 +18,29 @@ BeforeAll {
         (Get-Item -LiteralPath $folder -Force).FullName
     }
 
+    # Takes away, or gives back, the right to list a folder. Its files can still be opened by
+    # name, so only a listing fails. Returns $false where no such folder can be made: for root on
+    # Linux and macOS, which no file mode stops.
+    $setListAccess = {
+        param([string]$Folder, [switch]$Deny)
+
+        if ($IsWindows) {
+            $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            $change = if ($Deny) { @('/deny', "${user}:(RD)") } else { @('/remove:d', $user) }
+            $null = & icacls $Folder @change
+        } else {
+            if ((& id -u) -eq '0') {
+                return $false
+            }
+            $mode = if ($Deny) { '300' } else { '755' }
+            $null = & chmod $mode $Folder
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "The access to '$Folder' could not be changed. Exit code $LASTEXITCODE."
+        }
+        $true
+    }
+
     # Runs git and fails the test when git reports an error.
     $invokeGit = {
         param([string[]]$Argument)
@@ -31,7 +54,7 @@ BeforeAll {
 Describe 'Get-NestedCheckout.ps1' -Tag 'Unit' {
     BeforeEach {
         $rootPath = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
-        $null = New-Item -Path $rootPath -ItemType Directory
+        $null = New-Item -Path (Join-Path -Path $rootPath -ChildPath '.git') -ItemType File -Force
     }
 
     It 'Returns a folder whose .git item is a <ItemType>, at the path <ChildPath>' -ForEach @(
@@ -60,10 +83,79 @@ Describe 'Get-NestedCheckout.ps1' -Tag 'Unit' {
     }
 
     It 'Does not return the folder itself when it is a checkout' {
-        $null = New-Item -Path (Join-Path -Path $rootPath -ChildPath '.git') -ItemType File
         $null = New-Item -Path (Join-Path -Path $rootPath -ChildPath 'src') -ItemType Directory
 
         @(& $nestedCheckoutScript -Path $rootPath).Count | Should-Be 0
+    }
+
+    It 'Returns a checkout below a folder of a checkout' {
+        $expected = & $newCheckout -Root $rootPath -ChildPath 'src/clone' -ItemType Directory
+        $sourcePath = Join-Path -Path $rootPath -ChildPath 'src'
+
+        @(& $nestedCheckoutScript -Path $sourcePath) -join '; ' | Should-BeString $expected
+    }
+
+    It 'Returns nothing for a folder of clones that is not in a checkout' {
+        Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git')
+        $null = & $newCheckout -Root $rootPath -ChildPath 'first' -ItemType Directory
+        $null = & $newCheckout -Root $rootPath -ChildPath 'second' -ItemType Directory
+
+        @(& $nestedCheckoutScript -Path $rootPath).Count | Should-Be 0
+    }
+
+    It 'Does not return a checkout inside another one that it returns' {
+        $expected = & $newCheckout -Root $rootPath -ChildPath 'outer' -ItemType Directory
+        $null = & $newCheckout -Root $rootPath -ChildPath 'outer/inner' -ItemType Directory
+
+        @(& $nestedCheckoutScript -Path $rootPath) -join '; ' | Should-BeString $expected
+    }
+
+    It 'Does not search the .git folder' {
+        Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git')
+        $null = & $newCheckout -Root $rootPath -ChildPath '.git/modules/one' -ItemType File
+
+        @(& $nestedCheckoutScript -Path $rootPath).Count | Should-Be 0
+    }
+
+    It 'Does not follow a link to a folder' {
+        $targetPath = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+        $null = & $newCheckout -Root $targetPath -ChildPath 'one' -ItemType File
+        $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+        $linkPath = Join-Path -Path $rootPath -ChildPath 'link'
+        $link = New-Item -Path $linkPath -ItemType $linkType -Value $targetPath
+
+        try {
+            $result = @(& $nestedCheckoutScript -Path $rootPath)
+            # The checkout can be reached through the link, so an empty result is not an accident.
+            $viaLink = Test-Path -LiteralPath (Join-Path -Path $linkPath -ChildPath 'one/.git')
+        } finally {
+            $link.Delete()
+        }
+
+        $viaLink | Should-BeTrue
+        $result.Count | Should-Be 0
+    }
+
+    It 'Warns about a folder that cannot be listed, and goes on' {
+        $expected = & $newCheckout -Root $rootPath -ChildPath 'work' -ItemType File
+        $lockedPath = Join-Path -Path $rootPath -ChildPath 'locked'
+        $null = New-Item -Path $lockedPath -ItemType Directory
+        if (-not (& $setListAccess -Folder $lockedPath -Deny)) {
+            Set-ItResult -Skipped -Because 'this user can list every folder'
+            return
+        }
+
+        try {
+            $output = @(& $nestedCheckoutScript -Path $rootPath 3>&1)
+        } finally {
+            $null = & $setListAccess -Folder $lockedPath
+        }
+        $warnings = @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+        $checkouts = @($output | Where-Object { $_ -is [string] })
+
+        $checkouts -join '; ' | Should-BeString $expected
+        $warnings | Should-BeCollection -Count 1
+        $warnings[0].Message.Contains("'$lockedPath'") | Should-BeTrue
     }
 
     It 'Throws when the folder does not exist' {

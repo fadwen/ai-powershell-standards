@@ -75,21 +75,30 @@ Describe 'Invoke-QualityGate.ps1' -Tag 'Integration' {
         @($run.Output | Where-Object { $_ -like 'GATE-RESULT Passed 2 100*' }) | Should-BeCollection -Count 1
     }
 
-    It 'Does not run the tests of a worktree inside the folder' {
+    It 'Does not run the tests of the worktree <WorktreeName>, and names it' -ForEach @(
+        @{ WorktreeName = '.claude/worktrees/one' }
+        @{ WorktreeName = '.claude/worktrees/one [1]' }
+    ) {
         $testBody = @'
     It 'Returns 42' { Get-Answer | Should-Be 42 }
     It 'Returns 84 when doubled' { Get-Answer -Double | Should-Be 84 }
 '@
         & $newFixtureProject -Root $projectPath -TestBody $testBody
-        $worktreePath = Join-Path -Path $projectPath -ChildPath '.claude/worktrees/one'
+        $worktreePath = Join-Path -Path $projectPath -ChildPath $WorktreeName
         & $newFixtureProject -Root $worktreePath -TestBody "    It 'Returns 43' { Get-Answer | Should-Be 43 }"
-        # The .git file is what makes the folder a worktree for git.
-        $null = New-Item -Path (Join-Path -Path $worktreePath -ChildPath '.git') -ItemType File
+        # The .git file is what makes a folder a worktree for git.
+        foreach ($checkoutPath in $projectPath, $worktreePath) {
+            $null = New-Item -Path (Join-Path -Path $checkoutPath -ChildPath '.git') -ItemType File
+        }
 
         $run = & $invokeGate -Root $projectPath
 
         $run.ExitCode | Should-Be 0
         @($run.Output | Where-Object { $_ -like 'GATE-RESULT Passed 2 100*' }) | Should-BeCollection -Count 1
+        # The console can wrap the warning inside the path, so the line breaks are taken out.
+        $text = $run.Output -join ''
+        $text.Contains('The tests of another git checkout are not run:') | Should-BeTrue
+        $text.Contains((Split-Path -Path $WorktreeName -Leaf) + "'.") | Should-BeTrue
     }
 
     It 'Runs the tests of the folder when the folder is a worktree itself' {
