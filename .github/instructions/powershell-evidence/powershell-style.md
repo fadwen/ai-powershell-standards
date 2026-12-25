@@ -19,6 +19,36 @@ holds the line break and the indentation of the second line, and
 A single-quoted here-string as the justification suppressed the finding too, on the same three
 versions, and its text holds no indentation.
 
+## STY-22
+
+Measured on Windows, with strict mode off and with `Set-StrictMode -Version Latest`. Each
+concatenation added one line of about 45 characters. The times are in milliseconds, as the lowest
+and the highest of the two modes:
+
+| PowerShell | Concatenations | `+=` | `StringBuilder` | `-join` |
+| --- | --- | --- | --- | --- |
+| 7.7.1 | 100 | 0.25 to 0.30 | 0.44 to 0.49 | 0.08 |
+| 7.6.11 | 100 | 0.23 to 0.29 | 0.45 to 0.47 | 0.07 to 0.18 |
+| 5.1 | 100 | 0.40 to 0.44 | 0.15 to 0.18 | 0.25 to 0.27 |
+| 7.7.1 | 10,000 | 749 to 794 | 43 to 49 | 6 |
+| 7.6.11 | 10,000 | 774 to 793 | 45 | 6 |
+| 5.1 | 10,000 | 2,273 to 2,499 | 4 | 12 to 13 |
+
+The cost of `+=` grows with the length of the string so far. For 10,000 concatenations of a shorter
+text, in milliseconds:
+
+| PowerShell | Characters added each time | `+=` | `StringBuilder` | `-join` |
+| --- | --- | --- | --- | --- |
+| 7.7.1 | 1 | 7 | 19 | 5 |
+| 7.6.11 | 1 | 8 to 10 | 18 to 21 | 5 |
+| 5.1 | 1 | 8 | 3 | 10 |
+| 7.7.1 | 10 | 111 to 136 | 23 to 28 | 4 to 9 |
+| 7.6.11 | 10 | 112 to 119 | 22 | 4 to 5 |
+| 5.1 | 10 | 340 to 341 | 3 | 8 |
+
+An earlier measurement for 10,000 had 0.8 seconds with `+=` on PowerShell 7.6 and 2.8 seconds on
+Windows PowerShell 5.1. `StringBuilder` and `-join` took less than 0.1 seconds on both.
+
 ## STY-24
 
 A composed and a decomposed `e` with an acute accent look the same and are different sequences of
@@ -90,6 +120,28 @@ Measured with 200,000 objects in memory, on PowerShell 7.6 and on Windows PowerS
 form in 1.1 and 2.0 seconds, and `Where-Object` with a script block in 1.7 and 3.0 seconds. A
 pipeline of `Where-Object` and `ForEach-Object` took 2.5 and 3.6 seconds where one `foreach`
 statement took 0.3 on both.
+
+## STY-50
+
+Measured on Windows, with strict mode off and with `Set-StrictMode -Version Latest`. The code
+created 20,000 `StringBuilder` objects. The times are in milliseconds:
+
+| PowerShell | `New-Object` | `::new()` |
+| --- | --- | --- |
+| 7.7.1 | 189 to 193 | 26 to 28 |
+| 7.6.11 | 170 to 178 | 26 to 27 |
+| 5.1 | 557 to 623 | 2 |
+
+For 20,000 `PSCredential` objects, whose constructor does more work:
+
+| PowerShell | `New-Object` | `::new()` |
+| --- | --- | --- |
+| 7.7.1 | 186 to 204 | 79 to 80 |
+| 7.6.11 | 178 to 180 | 79 to 82 |
+| 5.1 | 573 to 578 | 6 |
+
+An earlier measurement had 0.36 seconds against 0.07 on PowerShell 7.6, and 2.1 seconds against 0.01
+on Windows PowerShell 5.1.
 
 ## STY-52
 

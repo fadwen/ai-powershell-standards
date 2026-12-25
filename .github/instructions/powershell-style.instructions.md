@@ -136,9 +136,9 @@ change. Do not reformat code that the task does not otherwise touch.
 
 ## Notes and examples
 
-The full measurements for STY-09, STY-24, STY-32, STY-42, STY-44, STY-45, and STY-52 are in
-`.github/instructions/powershell-evidence/powershell-style.md`. Read that file to check or dispute a
-statement. You do not need it to apply a rule.
+The full measurements for STY-09, STY-22, STY-24, STY-32, STY-42, STY-44, STY-45, STY-50, and STY-52
+are in `.github/instructions/powershell-evidence/powershell-style.md`. Read that file to check or
+dispute a statement. You do not need it to apply a rule.
 
 Compliant layout (STY-02, STY-03, STY-04). Put an expression broken after an operator or a comma
 in parentheses, and indent its next line. Splatting replaces a long line and needs no backticks:
@@ -230,9 +230,9 @@ reference. `"$state.Attempt"` parses but expands only `$state`, followed by the 
 Write-Verbose "${computer}: retry $($state.Attempt) of $maximumAttempts"
 ```
 
-**STY-22.** Measured on PowerShell 7.6 and Windows PowerShell 5.1: 100 concatenations take less
-than a millisecond with `+=` and with `StringBuilder`. For 10,000, `+=` took 0.8 seconds on 7.6 and
-2.8 seconds on 5.1, against less than 0.1 seconds for `StringBuilder` or `-join` on both.
+**STY-22.** 100 concatenations take less than a millisecond with `+=` and with `StringBuilder`. For
+10,000 lines of about 45 characters, `+=` takes at least ten times as long as `StringBuilder` or
+`-join`. The cost grows with the length of the string.
 
 **STY-23.** Measured on PowerShell 7.6 and Windows PowerShell 5.1:
 `Write-Output ('{0} items' + ' found') -f 5` emits three objects, the unformatted text, `-f`, and
@@ -452,9 +452,8 @@ whole in memory.
 The comparison form of `Where-Object` is for a property name that the code writes. A name that
 comes from data is read as a pattern there, and the filter then returns no rows (FUN-28).
 
-**STY-50.** `::new()` is available from PowerShell 5.0. Measured for 20,000 objects: `New-Object`
-took 0.36 seconds against 0.07 on PowerShell 7.6, and 2.1 seconds against 0.01 on Windows
-PowerShell 5.1.
+**STY-50.** `::new()` is available from PowerShell 5.0. It is faster than `New-Object`, most of all
+for a type with a cheap constructor.
 
 **STY-51.** A null test is enough when only the presence matters:
 
