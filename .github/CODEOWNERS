@@ -7,7 +7,7 @@
 # Rule sources. Everything agents read is generated from here.
 /standards/ @fadwen
 
-# Generated agent files, workflows, and the Pester guides
+# Generated agent files, workflows, the Pester guides, and the evidence files
 /.github/ @fadwen
 /.claude/ @fadwen
 /.agents/ @fadwen

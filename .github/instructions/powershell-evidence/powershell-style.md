@@ -43,20 +43,20 @@ equal on PowerShell 7 and different on Windows PowerShell 5.1. `[string]::Equals
 
 With the cache of MOD-21 held in a `@{}`, a key with a soft hyphen in it received the result that
 was cached for the key without one on Windows PowerShell 5.1, and its own result on PowerShell
-7.6.11. `Get-PagedResponse` (SEC-09) compares the host of a next link in the same way, by its
-characters, and requests no link whose host differs in any character. No host was found there that
-`-eq` takes for the first one and that leads elsewhere: for a host with a soft hyphen in it,
-`[uri].IdnHost`, the name that is resolved, is the first host.
+7.6.11. `Get-PagedResponse` (SEC-09) compares the host of a next link with an ordinal comparison,
+and requests no link whose host differs in any character. No host was found there that `-eq` takes
+for the first one and that leads elsewhere: for a host with a soft hyphen in it, `[uri].IdnHost`,
+the name that is resolved, is the first host.
 
 ## STY-32
 
 Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, with the folders `a[1]`
 and `a1` side by side: `New-Item -Path <base>\a[1] -Name 'named.txt'` created the file in `a1`, and
 `New-Item -Path (Join-Path -Path <base>\a[1] -ChildPath 'joined.txt')` created it in `a[1]`. A new
-folder `sub[2]` that was made the second way kept its name. Without the folder `a1` the pattern
-matches nothing, which is the commoner case: the call with `-Name` and `-ErrorAction Stop` then
-returned nothing, raised no error, left `$?` as `$true`, and created no file, on the same three
-versions.
+folder `sub[2]` that was made the second way kept its name. With `-Name`, the path is a pattern.
+Without the folder `a1` the pattern matches nothing, which is the commoner case: the call with
+`-Name` and `-ErrorAction Stop` then returned nothing, raised no error, left `$?` as `$true`, and
+created no file, on the same three versions.
 
 ## STY-42
 

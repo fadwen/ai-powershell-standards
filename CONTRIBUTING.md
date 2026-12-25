@@ -47,12 +47,12 @@ that the agents read from them.
 - **Test a claim before writing it down.** Run a statement about how PowerShell, Pester, or a tool
   behaves on PowerShell 7.6 and Windows PowerShell 5.1 first, and say in the rule what was measured.
   Run a statement about PowerShell 7.7 on PowerShell 7.7 as well.
-- **Put a long measurement in an evidence file.** An agent loads a rule file with each matching file,
-  so a note there has the conclusion and the cautions. A table of results, or the steps of a
-  measurement, goes into the file of the same name in `.github/instructions/powershell-evidence/`,
-  under a heading with the rule ID. The rule file lists each ID that has evidence, and a test
-  compares the list with the headings. When it is not clear if a text is evidence, keep it in the
-  note.
+- **Put a long measurement in an evidence file.** An agent loads a rule file with each matching
+  file, so a note there has the conclusion and the cautions. A table of results, or the steps of a
+  measurement, goes into an evidence file, under a heading with the rule ID. The evidence file is in
+  `.github/instructions/powershell-evidence/` and has the name of the rule file. The rule file lists
+  each ID that has evidence, and a test compares the list with the headings. When it is not clear if
+  a text is evidence, keep it in the note.
 - **Keep samples honest.** Every PowerShell sample must parse, pass the layout rules of
   `PSScriptAnalyzerSettings.psd1`, and be ASCII. That holds for the instruction files, the guides,
   and the skills, and for `README.md`, this file, and the READMEs under `Templates` and

@@ -40,7 +40,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The full measurements for seven style rules are in a new file,
   `.github/instructions/powershell-evidence/powershell-style.md`. The rule file keeps each conclusion
   and each caution. It names the rules that have evidence. The installer copies the new folder, and no
-  agent loads it automatically. An agent that works on a script thus loads about 3,900 bytes less.
+  agent loads it automatically. An agent that works on a script thus loads about 3,600 bytes less.
   No rule changed.
 - The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
   PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around

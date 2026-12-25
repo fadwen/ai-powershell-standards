@@ -182,9 +182,9 @@ $message = ("Configuration value '$item' was not found in '$fullPath'. " +
 ```
 
 The `Justification` of a `SuppressMessageAttribute` cannot be built that way. It must be one string
-literal. For two strings joined with `+`, the analyzer writes an error, and it reports the finding
-that the attribute is there to suppress. Continue the literal on the next line. Its text then has
-the line break and the indentation of that line:
+literal. For two strings joined with `+`, PSScriptAnalyzer 1.25.0 writes an error, and it reports
+the finding that the attribute is there to suppress. Continue the literal on the next line. Its text
+then has the line break and the indentation of that line:
 
 ```powershell
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
@@ -290,11 +290,12 @@ $fullPath = Convert-Path -LiteralPath $Path -ErrorAction Stop
 
 **STY-32.** `-Path` treats `[`, `]`, `*`, and `?` as wildcard characters, so
 `Get-Content -Path 'report[1].txt'` finds nothing. `New-Item` and `Join-Path` have no `-LiteralPath`
-parameter; their `-Path` is correct. For `New-Item` that holds only when the whole path of the new
-item is in `-Path`. With `-Name`, the path is a pattern:
-`New-Item -Path <base>\a[1] -Name 'named.txt'` creates the file in the folder `a1`, when there is
-one. Usually the pattern matches no folder. The command then creates no file and raises no error,
-also with `-ErrorAction Stop`. Write
+parameter; their `-Path` is correct.
+
+For `New-Item`, `-Path` is correct only when it has the whole path of the new item. With `-Name`,
+the path is a pattern: `New-Item -Path <base>\a[1] -Name 'named.txt'` creates the file in the folder
+`a1`, when there is one. Usually the pattern matches no folder. The command then creates no file and
+raises no error, also with `-ErrorAction Stop`. Write
 `New-Item -Path (Join-Path -Path <base>\a[1] -ChildPath 'named.txt')`.
 
 **STY-33.** `-Encoding utf8` writes a byte order mark on Windows PowerShell 5.1 and none on
@@ -434,10 +435,11 @@ On each version, `$isList` is `$true` for an array and `$false` for an object. `
 the number of elements of the array. `foreach ($element in $parsed)` runs once for each element, and
 once for an object.
 
-**STY-44, STY-45.** For objects in memory, a `foreach` statement with `if` was at least five times
-faster than `Where-Object` in its comparison form. That form was faster than a script block. The
-pipeline earns its place when the data is streamed from its source and is never held whole in
-memory.
+**STY-44, STY-45.** For 200,000 objects in memory, a `foreach` statement with `if` was at least five
+times faster than `Where-Object` in its comparison form. That form was faster than a script block. A
+pipeline of `Where-Object` and `ForEach-Object` took at least eight times as long as one `foreach`
+statement. The pipeline earns its place when the data is streamed from its source and is never held
+whole in memory.
 
 The comparison form of `Where-Object` is for a property name that the code writes. A name that
 comes from data is read as a pattern there, and the filter then returns no rows (FUN-28).
@@ -458,15 +460,19 @@ if ($null -eq $service) {
 `-ErrorAction SilentlyContinue` silences a non-terminating error only. A command that raises a
 terminating error, as `ConvertFrom-Json` does for invalid text, still needs `try` (ERR-20).
 
-**STY-52.** The null test gives one answer for "it is not there" and for "the lookup failed". With
-`-ErrorAction SilentlyContinue`, `Get-ChildItem` returns nothing for a folder that does not exist.
-It also returns nothing, and shows no error, for a folder with files that the user cannot list. Code
-that removes a folder when the listing is empty removes the second one. The other ways to discard
-the error give the same answer: `-ErrorAction Ignore`, `2>$null`, a silent `$ErrorActionPreference`,
-and a `catch` that returns nothing for every failure.
+**STY-52.** The null test gives one answer for "it is not there" and for "the lookup failed". On
+Windows, `Get-ChildItem` with `-ErrorAction SilentlyContinue` returns nothing for a folder that does
+not exist. It also returns nothing, and shows no error, for a folder with files that the user cannot
+list. Code that removes a folder when the listing is empty removes the second one. These other ways
+to discard the error give the same answer:
 
-With `-ErrorAction Stop`, the first folder raises an `ItemNotFoundException` and the second an
-`UnauthorizedAccessException`. The code can then tell the three outcomes apart:
+- `-ErrorAction Ignore`.
+- `2>$null` on the call.
+- `$ErrorActionPreference = 'SilentlyContinue'` in the scope of the call.
+- A `catch` that returns nothing for every failure.
+
+On Windows with `-ErrorAction Stop`, the first folder raises an `ItemNotFoundException` and the
+second an `UnauthorizedAccessException`. The code can then tell the three outcomes apart:
 
 ```powershell
 $canRemove = $false
@@ -510,9 +516,10 @@ in place of the set, the code removes a folder whose file differs from its own o
 (STY-24). The check has to cover what the removal covers. A listing of one level does not show a
 file in a subfolder, and the removal with `-Recurse` takes it.
 
-`-ErrorAction Stop` does not make every form of the listing report the failure. For a folder that
-the user cannot list, a wildcard in the path, as in `Get-ChildItem -Path <folder>/*.md`, returns
-nothing and raises no error. `-LiteralPath <folder> -Filter '*.md'` does the same on PowerShell 7,
-unless the call passes `-Recurse`. List the folder by `-LiteralPath` without `-Filter`, as the
-sample does, and match the names in the code. A listing of the items to remove is covered too: when
-it fails without a word, nothing is removed and nothing is reported.
+`-ErrorAction Stop` does not make every form of the listing report the failure. For a folder on
+Windows that the user cannot list, a wildcard in the path, as in
+`Get-ChildItem -Path <folder>/*.md`, returns nothing and raises no error.
+`-LiteralPath <folder> -Filter '*.md'` does the same on PowerShell 7, unless the call passes
+`-Recurse`. List the folder by `-LiteralPath` without `-Filter`, as the sample does, and match the
+names in the code. A listing of the items to remove is covered too: when it fails without a word,
+nothing is removed and nothing is reported.
