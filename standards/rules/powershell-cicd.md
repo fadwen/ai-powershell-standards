@@ -72,6 +72,10 @@ repository that contains PowerShell code.
 
 ## Notes and examples
 
+The full measurements for CIC-01, CIC-02, and CIC-23 are in
+`.github/instructions/powershell-evidence/powershell-cicd.md`. Read that file to check or dispute a
+statement. You do not need it to apply a rule.
+
 ### Pull request workflow (CIC-01 to CIC-05, CIC-07)
 
 ```yaml
@@ -120,16 +124,13 @@ called without parameters.
 
 **CIC-01.** PSScriptAnalyzer reports a file that does not parse with a severity of its own,
 `ParseError`, and a severity list of `Error` and `Warning` leaves that out. The list can stand in
-two places: after the `-Severity` parameter, and under the `Severity` key of a settings file or of
-a hashtable that is passed to `-Settings`. It filters the same way in both. Measured with
-PSScriptAnalyzer 1.25.0 on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for a
-file whose braces are not closed: with that list in either place the call returned nothing and
-raised no error, and the step passed. The parameter with that list did the same beside the
-settings file below. With `ParseError` in the list, in either place, the call returned both
-findings. A call that gives no severity list returned them too: with no filter at all, with the
-`PSGallery` and `ScriptSecurity` presets, with `-IncludeRule` or `-ExcludeRule`, and with the
-settings file below, which has no `Severity` key. Moving a list from the call into the settings
-file therefore changes nothing: the key needs `ParseError` as the parameter does.
+two places: after the `-Severity` parameter, and under the `Severity` key of a settings file or of a
+hashtable that is passed to `-Settings`. It filters the same way in both. For a file whose braces
+are not closed, a call with that list returns nothing and raises no error, and the step passes. With
+`ParseError` in the list, or with no severity list at all, the call returns the findings.
+
+Moving a list from the call into the settings file therefore changes nothing: the key needs
+`ParseError` as the parameter does.
 
 The runner and the Pester settings files are kept in the `Tests` folder. A `build` folder beside
 `Tests` is the alternative; both are one level below the repository root, so the scripts are the
@@ -138,8 +139,9 @@ same in either.
 **CIC-02.** The pin also avoids a known failure: Pester 6.0.0, 6.0.1, and 6.1.0 do not import on
 PowerShell 7.4.0 to 7.4.4, which bites self-hosted agents and pinned container images. The error is
 `Cannot convert the "PesterConfigurationDeserializer" value of type "System.String" to type "System.Type"`.
-Pester 6.2.0 imports on every 7.4 release. Measured on Linux, macOS, and Windows with PowerShell
-7.4.0 to 7.4.7 and 7.4.22. Pester 6.3.0 was imported, and ran a test, on PowerShell 7.4.0 on Windows.
+Pester 6.2.0 imports on each 7.4 release that was measured, 7.4.0 to 7.4.7 and 7.4.22. Pester 6.3.0
+imports on PowerShell 7.4.0 on Windows. Other 7.4 releases and other systems were not measured with
+it.
 
 A commit ID is the stricter choice for CIC-09, because a tag can be moved. Write the tag after it in a
 comment, as in `actions/checkout@<commit ID> # v7.0.1`, and look the ID up; do not invent one.
@@ -269,13 +271,10 @@ with betterleaks 2.0.3, gitleaks 8.30.1, and trufflehog 3.100.1 on Linux, macOS,
   1, and a configuration can leave out more than was meant. The job therefore first has to find a
   value in the form of a key that it makes outside the repository, put together from parts so
   that no file holds it.
-- A scanner does not report every value that has the form of a key. In four runs on Linux, macOS,
-  and Windows, trufflehog left out 2 to 7 of 1,500 random values in the form of a Stripe key and 1
-  to 4 of 1,500 in the form of a GitHub token, and reported each of them with
-  `filtered_unverified` among its `--results`. Such a value
-  holds a word: with `code`, `user`, or `hash` in it, in any letter case, none of 100 values was
-  reported, and each of 3,000 values in which no three letters stand together was. The job
-  therefore makes several values of each form, and a rule has to report one of them.
+- A scanner does not report every value that has the form of a key. trufflehog left out a few of
+  1,500 random values in the form of a Stripe key or of a GitHub token. Such a value holds a word,
+  for example `code`, `user`, or `hash`, in any letter case. The job therefore makes several values
+  of each form, and a rule has to report one of them.
 - An exception is not the only setting that leaves a value out. In a configuration of betterleaks
   or gitleaks, `disabledRules` switches a built-in rule off, a rule that the file defines
   replaces the built-in rule of the same name, and a file that it extends brings exceptions of
