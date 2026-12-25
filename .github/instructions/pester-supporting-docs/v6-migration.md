@@ -520,9 +520,10 @@ Windows PowerShell 5.1.
   calls it fails; remove the call. See
   [Pester Configuration Guide](./pester-configuration.md#checking-what-was-loaded).
 - `Should-Throw -ExceptionType` and `-ExceptionMessage` compare the exception that a .NET method
-  raised when the method call is in the script block itself, or in a function without
-  `[CmdletBinding()]`. 6.2.0 compared the `MethodInvocationException` around it. A method call
-  inside an advanced function still arrives wrapped on both versions.
+  raised when the method call is in the script block itself. 6.2.0 compared the
+  `MethodInvocationException` around it. A failure that comes through an advanced function still
+  arrives wrapped on both versions, unless a bare `throw` passed it on. The other cases are under
+  [Errors](./assertion-guide.md#errors).
 - `Should-All` and `Should-Any` fail for an empty filter and judge the result of the filter as
   PowerShell judges a condition, so `{ 0 }` and `{ '' }` fail. `Should-HaveType` and
   `Should-NotHaveType` reject an expected value that is neither a type nor a type name.

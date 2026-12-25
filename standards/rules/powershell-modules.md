@@ -277,9 +277,9 @@ the system that publishes, CRLF on Windows and LF on Linux and macOS, whatever t
 manifest in the package keeps its own.
 
 Tags need no measurement. PSResourceGet writes the manifest's `Tags` and `PSModule` into the
-package. The Gallery adds the rest of the list that `Find-PSResource` shows, such as
-`PSFunction_<name>` and `PSCommand_<name>` for every exported function. That list is not limited to
-4,000 characters. A limit on the manifest's own `Tags` was not found either.
+package, and nothing for the commands. The Gallery adds the rest of the list that `Find-PSResource`
+shows, such as `PSFunction_<name>` and `PSCommand_<name>` for every exported function. That list is
+not limited to 4,000 characters. A limit on the manifest's own `Tags` was not found either.
 
 **MOD-13.** `IconUri = ''` is not "no icon". The pack fails with `IconUrl cannot be empty`, and the
 message names neither the manifest nor the key. `ProjectUri = ''` and `LicenseUri = ''` fail the

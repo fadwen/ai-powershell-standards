@@ -31,8 +31,8 @@ on Windows. Strict mode was not compared.
 ## CIC-23
 
 The versions of the scanners and the operating systems are those of the note. trufflehog ran four
-times, on Linux, macOS, and Windows, over 1,500 random values in the form of a Stripe key and 1,500
-in the form of a GitHub token:
+times, on Linux, macOS, and Windows. It read 1,500 random values in the form of a Stripe key and
+1,500 in the form of a GitHub token:
 
 - It left out 2 to 7 of the first and 1 to 4 of the second. It reported each of them with
   `filtered_unverified` among its `--results`.

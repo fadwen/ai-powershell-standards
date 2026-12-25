@@ -11,13 +11,17 @@ Unless a paragraph says otherwise, a measurement ran on Windows with PowerShell 
 `Set-StrictMode -Version Latest`, and the two modes gave the same results. The error preference was
 `Continue` where a paragraph does not name another one.
 
+The packages of MOD-10, MOD-12, and MOD-13 were made on PowerShell 7 only: with PSResourceGet 1.2.1
+on PowerShell 7.6.11, and with 1.3.1 on PowerShell 7.7.1. Packing was not measured on Windows
+PowerShell 5.1.
+
 ## MOD-10
 
 On 2026-11-19, four unlisted versions each downloaded from their direct URL.
 
 A small module that is the root of its own git repository was packed with `Compress-PSResource`. The
-package contained `.git`, the tests, and the build scripts. PSResourceGet 1.2.1 on PowerShell 7.6.11
-and 1.3.1 on PowerShell 7.7.1 gave the same result, and version 1.2.0 did so before.
+package contained `.git`, the tests, and the build scripts. Both versions gave the same result, and
+version 1.2.0 did so before.
 
 An earlier measurement counted the files of one real module. The package of the repository root had
 313 files and 975 KB, all 213 files of `.git` among them. The module itself has 46 files and 507 KB.
@@ -36,7 +40,8 @@ name holds an apostrophe:
 
 ## MOD-12
 
-Nothing in this section was measured with strict mode off and on, except the line endings.
+Nothing in this section was measured with strict mode off and on, except the line endings and the
+tags in the package.
 
 Two modules built to these standards were refused for their release notes:
 
@@ -51,8 +56,11 @@ description is longer than 4,000 characters when a line break is counted as one 
 has exactly 4,000.
 
 For a manifest saved with LF and for one saved with CRLF, the release notes in the `.nuspec` had
-CRLF on Windows. The manifest in the package kept its own line endings. PSResourceGet 1.2.1 and
-1.3.1 gave the same result. On Linux, version 1.2.1 wrote LF, and on macOS version 1.2.0 did.
+CRLF on Windows. The manifest in the package kept its own line endings. Both versions gave the same
+result. On Linux, version 1.2.1 wrote LF, and on macOS version 1.2.0 did.
+
+PSResourceGet wrote the manifest's `Tags` and `PSModule` into the package, and nothing for the
+commands. That was so with versions 1.2.1 and 1.3.1 on Windows, 1.2.1 on Linux, and 1.2.0 on macOS.
 
 The tags that the Gallery adds are `PSEdition_<edition>` for each compatible edition,
 `PSIncludes_Function`, and `PSFunction_<name>` and `PSCommand_<name>` for every exported function. A
@@ -65,8 +73,8 @@ published since 2025 has more than 2,500 characters of its own tags.
 ## MOD-13
 
 `IconUri = ''` failed the pack with `IconUrl cannot be empty`, `ProjectUri = ''` with
-`ProjectUrl cannot be empty`, and `LicenseUri = ''` with `LicenseUrl cannot be empty`. PSResourceGet
-1.2.1 and 1.3.1 gave the same result, and version 1.2.0 did so before.
+`ProjectUrl cannot be empty`, and `LicenseUri = ''` with `LicenseUrl cannot be empty`. Both versions
+gave the same result, and version 1.2.0 did so before.
 
 The pages of two modules that set `IconUri` were read on 2026-11-19. Each showed the default icon of
 the Gallery and did not refer to the address in the key.

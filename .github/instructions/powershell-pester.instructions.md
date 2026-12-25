@@ -248,12 +248,12 @@ A mock of a native executable reports its exit code with `$global:LASTEXITCODE =
 to `$LASTEXITCODE` without the scope creates a local variable that the code under test never reads.
 
 **TST-05.** Self-contained does not mean imported again. `Import-Module -Force` in every `BeforeAll`
-and `Remove-Module` in every `AfterAll` reloads the module once for each file. In one suite that
-took a quarter of the run. The contract test, which asserts what a newly imported module looks like,
-is the one file that passes `-Force`. Two consequences follow. State that one file leaves in module
-scope is visible to the next, which is what the shuffled run in TST-46 exists to catch. And an
-interactive session keeps the code it loaded, so after editing the module, import it once with
-`-Force` or run the tests in a new process, as CI does.
+and `Remove-Module` in every `AfterAll` reloads the module once for each file. The contract test,
+which asserts what a newly imported module looks like, is the one file that passes `-Force`. Two
+consequences follow. State that one file leaves in module scope is visible to the next, which is
+what the shuffled run in TST-46 exists to catch. And an interactive session keeps the code it
+loaded, so after editing the module, import it once with `-Force` or run the tests in a new process,
+as CI does.
 
 The guard asks two things: that one copy is loaded, and that its `ModuleBase`, the folder it came
 from, is the folder under test. A test of the name alone, `if (-not (Get-Module -Name ModuleName))`,
@@ -341,11 +341,11 @@ the outcome depends on `$ErrorActionPreference` in the session that runs the tes
 sets that to `Stop` for `pwsh` steps, which turns the error into a terminating one, so the test fails
 in CI and passes on a developer's computer.
 
-`Should-Throw -ExceptionType` compares the outer exception. When an advanced function lets a failed
-.NET method call through, the exception arrives wrapped in a `MethodInvocationException`. Assert
-that type, or assert the message or the error ID instead. A method call in the script block of
-`Should-Throw` itself, or in a function without `[CmdletBinding()]`, is the exception. There Pester
-6.3.0 compares the exception that the method raised, and Pester 6.2.0 the wrapper.
+`Should-Throw -ExceptionType` compares the outer exception, and PowerShell wraps the failure of a
+.NET method call in a `MethodInvocationException`. Assert that type when the failure comes through
+an advanced function or a `throw $_`. A `[Parameter()]` attribute makes a function advanced too.
+Otherwise, and after a bare `throw` in the `catch` around the call, Pester 6.3.0 compares the
+exception that the method raised. When the path is not certain, assert the message or the error ID.
 
 `Should-Throw -FullyQualifiedErrorId` compares the whole ID with `-like`. The ID that a function gives
 its `ErrorRecord` is followed by a comma and the command name, so write
@@ -390,12 +390,12 @@ try {
 ```
 
 The restore is in `finally`, because a failing run can throw before a restore that is written after
-it. The file is changed and restored as bytes, so both files keep the encoding, the byte order mark,
-and the line endings. A file read as text and written back without its byte order mark is read in
-the ANSI code page by Windows PowerShell 5.1 (STY-06), and the test can then fail for a reason that
-is not the missing line. The text that is taken out has to be ASCII, and the file UTF-8 or a
-single-byte code page; change a UTF-16 file in a separate worktree. That is the alternative for any
-file: make the change there, run the test, and remove the worktree.
+it. The file is changed and restored as bytes. The changed copy and the restored file thus keep the
+encoding, the byte order mark, and the line endings. A file read as text and written back without
+its byte order mark is read in the ANSI code page by Windows PowerShell 5.1 (STY-06), and the test
+can then fail for a reason that is not the missing line. The text that is taken out has to be ASCII,
+and the file UTF-8 or a single-byte code page; change a UTF-16 file in a separate worktree. That is
+the alternative for any file: make the change there, run the test, and remove the worktree.
 
 With the path written into the text of the command, an apostrophe in it ends the child with a parse
 error and no test runs.
