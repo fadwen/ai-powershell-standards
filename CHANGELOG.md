@@ -32,6 +32,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   based on ASD-STE100 Simplified Technical English, issue 9. It has limits for sentences and
   paragraphs, and a glossary with one term for each thing. The installer does not copy it, and it does
   not apply to consuming repositories.
+- The quality gate of this repository compares its text with the writing profile. A baseline has the
+  permitted number of findings for each file. The gate fails when a number rises, and also when it
+  falls and the baseline stays the same. `CONTRIBUTING.md` has the procedure.
 - The core gives the meaning of `SHOULD NOT`, which STY-03 and STY-22 use, and of `MAY`, which SEC-55
   uses. `SHOULD NOT` is a default, as `SHOULD` is, and `MAY` is a permission.
 

@@ -424,8 +424,10 @@ Tools/
     Build-AgentInstructions.ps1    generates the files below from standards/
     Install-CopilotStandards.ps1   installs the generated files into a project
     Test-StandardsCompliance.ps1   checks code against the rules
+    Test-WritingProfile.ps1        checks the text of this repository against its writing profile
+    Update-WritingProfileBaseline.ps1   lowers the permitted counts of that check
     Invoke-QualityGate.ps1         runs the tests and the coverage gate
-    Get-NestedCheckout.ps1         lists the worktrees inside a folder, which the two above leave out
+    Get-NestedCheckout.ps1         lists the worktrees inside a folder, which the checks above leave out
     Invoke-CredentialScan.ps1      the credential scan that a project can have installed
     Find-DependencyUpdate.ps1      lists the pins in Dependencies.psd1 that have a newer release
 .github/copilot-instructions.md, AGENTS.md                   generated
@@ -448,7 +450,8 @@ layout rules of `PSScriptAnalyzerSettings.psd1`, and is ASCII, that every file t
 mention exists, and that the repository's own PowerShell passes
 `Test-StandardsCompliance.ps1`. When a rule states how PowerShell or Pester behaves, test the
 statement on PowerShell 7.6 and Windows PowerShell 5.1 before writing it down, and on PowerShell
-7.7 as well when the statement is about 7.7.
+7.7 as well when the statement is about 7.7. The gate also compares the text with a writing profile.
+"The writing profile check" in CONTRIBUTING.md says how.
 
 The worked examples under [powershell-standards/Examples](powershell-standards/Examples/README.md) follow the rules
 and have tests.

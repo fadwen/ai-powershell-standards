@@ -55,6 +55,10 @@ The profile does not apply to generated files. Change their sources.
 
 Each rule is a requirement, unless it says SHOULD.
 
+`Tools/Test-WritingProfile.ps1` checks WRT-01, WRT-07, WRT-11, WRT-24, and WRT-25, the contractions of
+WRT-06, and the words that the glossary rejects with each meaning (WRT-20). The other rules need a
+reader. `CONTRIBUTING.md` has the procedure.
+
 ### Sentences
 
 - **WRT-01** A sentence has at most 25 words (4.1, 6.3).

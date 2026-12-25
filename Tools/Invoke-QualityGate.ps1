@@ -13,8 +13,9 @@ MinimumCoverage. CI runs this script, and it can be run locally to get the same 
 When RepositoryRoot is in a git checkout, a worktree, a clone, or a submodule inside it is another
 checkout. The tests of that checkout are not run, and a warning names its folder.
 
-The tests include the check that generated instruction files match their sources and the
-compliance check of the repository's own PowerShell files, so this one script is the whole gate.
+The tests include the check that generated instruction files match their sources, the compliance
+check of the repository's own PowerShell files, and the check of its text against the writing
+profile, so this one script is the whole gate.
 
 .PARAMETER RepositoryRoot
 Folder whose tests are run. The default is the repository that contains this script.
