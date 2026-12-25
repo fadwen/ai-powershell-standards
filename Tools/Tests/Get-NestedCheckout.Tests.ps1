@@ -178,6 +178,21 @@ Describe 'Get-NestedCheckout.ps1' -Tag 'Unit' {
         $warnings[0].Message.Contains("'$lockedPath'") | Should-BeTrue
     }
 
+    It 'Adds nothing to $Error for the folders that have no .git item' {
+        $null = New-Item -Path (Join-Path -Path $rootPath -ChildPath 'src/one') -ItemType Directory -Force
+        $expected = & $newCheckout -Root $rootPath -ChildPath 'work' -ItemType File
+        # $Error holds a limited number of records, so its count can stay the same when one is added.
+        # The newest record shows an addition also when the list is full.
+        $lastMessage = 'The last error before the search.'
+        try { throw $lastMessage } catch { $null = $_ }
+
+        $result = @(& $nestedCheckoutScript -Path $rootPath)
+        $newestMessage = $global:Error[0].Exception.Message
+
+        $result -join '; ' | Should-BeString $expected
+        $newestMessage | Should-BeString $lastMessage
+    }
+
     It 'Throws when the folder does not exist' {
         $missingPath = Join-Path -Path $rootPath -ChildPath 'absent'
 

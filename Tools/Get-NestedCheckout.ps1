@@ -43,18 +43,13 @@ $ErrorActionPreference = 'Stop'
 
 $rootFolder = Get-Item -LiteralPath (Convert-Path -LiteralPath $Path) -Force
 
-# A worktree and a submodule have a file named .git, and a clone has a folder. Test-Path is not used,
-# because it writes an error of its own for a folder that the user may not enter. Here "not found"
-# is an answer, and each other failure goes to the code that asked.
+# A worktree and a submodule have a file named .git, and a clone has a folder. A folder without one
+# gives $false, and no exception: PowerShell adds each caught exception to $Error, and most folders
+# have no .git item. With -ErrorAction Stop, a lookup that is refused goes to the try of the search and
+# does not read as "not found".
 $testCheckout = {
     param([System.IO.DirectoryInfo]$Folder)
-    try {
-        $null = [System.IO.File]::GetAttributes((Join-Path -Path $Folder.FullName -ChildPath '.git'))
-        $true
-    } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
-        # Most folders have no .git item.
-        $false
-    }
+    Test-Path -LiteralPath (Join-Path -Path $Folder.FullName -ChildPath '.git') -ErrorAction Stop
 }
 
 $ancestor = $rootFolder
