@@ -885,22 +885,35 @@ BeforeAll {
         $filePath
     }
 
-    # Takes away, or gives back, the right to list a folder. Its files can still be opened by
-    # name, so only a listing fails. Returns $false where no such folder can be made: for root on
-    # Linux and macOS, which no file mode stops.
+    # Takes away, or gives back, the access to a folder. Mode is what is left on Linux and macOS:
+    # 300 refuses a listing, 600 refuses a lookup of an item by its name, and 000 refuses both. For
+    # 000 the folder must have a .git item. Returns $false where no such folder can be made: for
+    # root on Linux and macOS, which no file mode stops, and for 600 on Windows.
     $setListAccess = {
-        param([string]$Folder, [switch]$Deny)
+        param([string]$Folder, [switch]$Deny, [string]$Mode = '300')
 
         if ($IsWindows) {
+            if ($Mode -eq '600') {
+                return $false
+            }
             $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
             $change = if ($Deny) { @('/deny', "${user}:(RD)") } else { @('/remove:d', $user) }
+            $attributeChange = if ($Deny) { @('/deny', "${user}:(RA)") } else { $change }
+            $gitPath = Join-Path -Path $Folder -ChildPath '.git'
+            # Windows lets a user pass through a folder, so the right to read the item goes too.
+            if ($Mode -eq '000' -and $Deny) {
+                $null = & icacls $gitPath @attributeChange
+            }
             $null = & icacls $Folder @change
+            if ($Mode -eq '000' -and -not $Deny) {
+                $null = & icacls $gitPath @attributeChange
+            }
         } else {
             if ((& id -u) -eq '0') {
                 return $false
             }
-            $mode = if ($Deny) { '300' } else { '755' }
-            $null = & chmod $mode $Folder
+            $newMode = if ($Deny) { $Mode } else { '755' }
+            $null = & chmod $newMode $Folder
         }
         if ($LASTEXITCODE -ne 0) {
             throw "The access to '$Folder' could not be changed. Exit code $LASTEXITCODE."
@@ -1056,28 +1069,35 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
         }
 
         It 'Checks every clone in a folder that is not in a checkout, without a warning' {
-            Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git')
+            Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git') -Force -ErrorAction Stop
 
             $output = @(& $complianceScript -Path $rootPath -PassThru 3>&1)
 
             @($output.File | Sort-Object -Unique) -join '; ' | Should-BeString "$similarFile; $worktreeFile"
         }
 
-        It 'Goes on when a hidden folder cannot be listed' {
+        It 'Goes on when a hidden folder cannot be <Refused>' -ForEach @(
+            @{ Refused = 'listed'; Mode = '300' }
+            @{ Refused = 'entered'; Mode = '600' }
+            @{ Refused = 'listed or entered'; Mode = '000' }
+        ) {
             $hiddenPath = Join-Path -Path $rootPath -ChildPath '.cache'
             $null = New-Item -Path $hiddenPath -ItemType Directory
+            if ($Mode -ne '300') {
+                $null = New-Item -Path (Join-Path -Path $hiddenPath -ChildPath '.git') -ItemType File
+            }
             if ($IsWindows) {
                 (Get-Item -LiteralPath $hiddenPath).Attributes = 'Directory, Hidden'
             }
-            if (-not (& $setListAccess -Folder $hiddenPath -Deny)) {
-                Set-ItResult -Skipped -Because 'this user can list every folder'
+            if (-not (& $setListAccess -Folder $hiddenPath -Deny -Mode $Mode)) {
+                Set-ItResult -Skipped -Because 'this user or system cannot have such a folder'
                 return
             }
 
             try {
                 $findings = @(& $complianceScript -Path $rootPath -PassThru -WarningAction SilentlyContinue)
             } finally {
-                $null = & $setListAccess -Folder $hiddenPath
+                $null = & $setListAccess -Folder $hiddenPath -Mode $Mode
             }
 
             @($findings.File | Select-Object -Unique) -join '; ' | Should-BeString $similarFile

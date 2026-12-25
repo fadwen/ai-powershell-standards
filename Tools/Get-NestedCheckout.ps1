@@ -14,8 +14,8 @@ When neither Path nor a folder above it has a .git item, Path is not part of a c
 below it is then not another checkout, and nothing is returned.
 
 The script looks for the .git item and does not call git. It does not follow a symbolic link or a
-junction. A folder below Path that cannot be listed gives a warning, and the search goes on with
-the other folders.
+junction. A folder below Path that the user may not enter or list gives a warning, and the search
+goes on with the other folders.
 
 .PARAMETER Path
 Folder to search. Wildcard characters are not expanded.
@@ -43,10 +43,18 @@ $ErrorActionPreference = 'Stop'
 
 $rootFolder = Get-Item -LiteralPath (Convert-Path -LiteralPath $Path) -Force
 
-# A worktree and a submodule have a file named .git, and a clone has a folder.
+# A worktree and a submodule have a file named .git, and a clone has a folder. Test-Path is not used,
+# because it writes an error of its own for a folder that the user may not enter. Here "not found"
+# is an answer, and each other failure goes to the code that asked.
 $testCheckout = {
     param([System.IO.DirectoryInfo]$Folder)
-    Test-Path -LiteralPath (Join-Path -Path $Folder.FullName -ChildPath '.git')
+    try {
+        $null = [System.IO.File]::GetAttributes((Join-Path -Path $Folder.FullName -ChildPath '.git'))
+        $true
+    } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
+        # Most folders have no .git item.
+        $false
+    }
 }
 
 $ancestor = $rootFolder
@@ -57,31 +65,35 @@ if ($null -eq $ancestor) {
     return
 }
 
-$pendingFolders = [System.Collections.Generic.Stack[System.IO.DirectoryInfo]]::new()
-$pendingFolders.Push($rootFolder)
+$pendingFolders = [System.Collections.Generic.Queue[System.IO.DirectoryInfo]]::new()
+$pendingFolders.Enqueue($rootFolder)
 while ($pendingFolders.Count -gt 0) {
-    $currentFolder = $pendingFolders.Pop()
+    $currentFolder = $pendingFolders.Dequeue()
+    $folderPath = $currentFolder.FullName
+    $isRoot = [string]::Equals($folderPath, $rootFolder.FullName, [System.StringComparison]::Ordinal)
+    $childFolders = @()
     try {
-        # -Force lists the hidden folders too, because Pester searches them. On Linux and macOS
-        # those are all the folders whose name starts with a period, such as .claude.
-        $childFolders = @(Get-ChildItem -LiteralPath $currentFolder.FullName -Directory -Force -ErrorAction Stop)
+        $isNested = -not $isRoot -and (& $testCheckout -Folder $currentFolder)
+        if (-not $isNested -and ($isRoot -or -not $currentFolder.LinkType)) {
+            # -Force lists the hidden folders too, because Pester searches them. On Linux and macOS
+            # those are all the folders whose name starts with a period, such as .claude.
+            $childFolders = @(Get-ChildItem -LiteralPath $folderPath -Directory -Force -ErrorAction Stop)
+        }
     } catch {
-        # The caller may not read this folder at all, so it must not stop the caller. A checkout
-        # below it is not known, and the caller does not leave it out.
-        $folderPath = $currentFolder.FullName
-        Write-Warning "The folder '$folderPath' was not searched for checkouts. $($_.Exception.Message)"
+        # The user may not enter this folder, or may not list it, so it must not stop the caller. A
+        # checkout at or below it is not known, and the caller does not leave it out.
+        $reason = $_.Exception.GetBaseException().Message
+        Write-Warning "The folder '$folderPath' was not searched for checkouts. $reason"
         continue
     }
 
-    foreach ($childFolder in $childFolders) {
-        if ($childFolder.Name -eq '.git') {
-            continue
-        }
+    if ($isNested) {
+        $folderPath
+    }
 
-        if (& $testCheckout -Folder $childFolder) {
-            $childFolder.FullName
-        } elseif (-not $childFolder.LinkType) {
-            $pendingFolders.Push($childFolder)
+    foreach ($childFolder in $childFolders) {
+        if ($childFolder.Name -ne '.git') {
+            $pendingFolders.Enqueue($childFolder)
         }
     }
 }

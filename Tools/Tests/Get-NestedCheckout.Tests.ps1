@@ -18,22 +18,35 @@ BeforeAll {
         (Get-Item -LiteralPath $folder -Force).FullName
     }
 
-    # Takes away, or gives back, the right to list a folder. Its files can still be opened by
-    # name, so only a listing fails. Returns $false where no such folder can be made: for root on
-    # Linux and macOS, which no file mode stops.
+    # Takes away, or gives back, the access to a folder. Mode is what is left on Linux and macOS:
+    # 300 refuses a listing, 600 refuses a lookup of an item by its name, and 000 refuses both. For
+    # 000 the folder must have a .git item. Returns $false where no such folder can be made: for
+    # root on Linux and macOS, which no file mode stops, and for 600 on Windows.
     $setListAccess = {
-        param([string]$Folder, [switch]$Deny)
+        param([string]$Folder, [switch]$Deny, [string]$Mode = '300')
 
         if ($IsWindows) {
+            if ($Mode -eq '600') {
+                return $false
+            }
             $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
             $change = if ($Deny) { @('/deny', "${user}:(RD)") } else { @('/remove:d', $user) }
+            $attributeChange = if ($Deny) { @('/deny', "${user}:(RA)") } else { $change }
+            $gitPath = Join-Path -Path $Folder -ChildPath '.git'
+            # Windows lets a user pass through a folder, so the right to read the item goes too.
+            if ($Mode -eq '000' -and $Deny) {
+                $null = & icacls $gitPath @attributeChange
+            }
             $null = & icacls $Folder @change
+            if ($Mode -eq '000' -and -not $Deny) {
+                $null = & icacls $gitPath @attributeChange
+            }
         } else {
             if ((& id -u) -eq '0') {
                 return $false
             }
-            $mode = if ($Deny) { '300' } else { '755' }
-            $null = & chmod $mode $Folder
+            $newMode = if ($Deny) { $Mode } else { '755' }
+            $null = & chmod $newMode $Folder
         }
         if ($LASTEXITCODE -ne 0) {
             throw "The access to '$Folder' could not be changed. Exit code $LASTEXITCODE."
@@ -96,7 +109,7 @@ Describe 'Get-NestedCheckout.ps1' -Tag 'Unit' {
     }
 
     It 'Returns nothing for a folder of clones that is not in a checkout' {
-        Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git')
+        Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git') -Force -ErrorAction Stop
         $null = & $newCheckout -Root $rootPath -ChildPath 'first' -ItemType Directory
         $null = & $newCheckout -Root $rootPath -ChildPath 'second' -ItemType Directory
 
@@ -111,7 +124,7 @@ Describe 'Get-NestedCheckout.ps1' -Tag 'Unit' {
     }
 
     It 'Does not search the .git folder' {
-        Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git')
+        Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git') -Force -ErrorAction Stop
         $null = & $newCheckout -Root $rootPath -ChildPath '.git/modules/one' -ItemType File
 
         @(& $nestedCheckoutScript -Path $rootPath).Count | Should-Be 0
@@ -136,19 +149,26 @@ Describe 'Get-NestedCheckout.ps1' -Tag 'Unit' {
         $result.Count | Should-Be 0
     }
 
-    It 'Warns about a folder that cannot be listed, and goes on' {
+    It 'Warns about a folder that cannot be <Refused>, and goes on' -ForEach @(
+        @{ Refused = 'listed'; Mode = '300' }
+        @{ Refused = 'entered'; Mode = '600' }
+        @{ Refused = 'listed or entered'; Mode = '000' }
+    ) {
         $expected = & $newCheckout -Root $rootPath -ChildPath 'work' -ItemType File
         $lockedPath = Join-Path -Path $rootPath -ChildPath 'locked'
         $null = New-Item -Path $lockedPath -ItemType Directory
-        if (-not (& $setListAccess -Folder $lockedPath -Deny)) {
-            Set-ItResult -Skipped -Because 'this user can list every folder'
+        if ($Mode -ne '300') {
+            $null = New-Item -Path (Join-Path -Path $lockedPath -ChildPath '.git') -ItemType File
+        }
+        if (-not (& $setListAccess -Folder $lockedPath -Deny -Mode $Mode)) {
+            Set-ItResult -Skipped -Because 'this user or system cannot have such a folder'
             return
         }
 
         try {
             $output = @(& $nestedCheckoutScript -Path $rootPath 3>&1)
         } finally {
-            $null = & $setListAccess -Folder $lockedPath
+            $null = & $setListAccess -Folder $lockedPath -Mode $Mode
         }
         $warnings = @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
         $checkouts = @($output | Where-Object { $_ -is [string] })
