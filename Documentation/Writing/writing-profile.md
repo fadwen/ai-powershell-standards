@@ -1,12 +1,15 @@
 # Writing profile
 
-This document says how to write the text of this repository. It has three goals:
+This document says how to write the text of this repository. It has two goals:
 
 - The reader understands each sentence the first time.
 - Each contributor writes the same thing in the same way.
-- The files that an agent loads stay in their size budgets.
 
-It is for contributors. The installer does not copy it to a consuming repository, and its rules do
+The profile does not make a text smaller. The files that an agent loads have size budgets, and a
+rewrite must stay in them. To make room, move evidence to a file that an agent opens only when it
+needs it. Do not remove content (WRT-50).
+
+The profile is for contributors. The installer does not copy it to a consuming repository, and its rules do
 not apply to the text there.
 
 ## Contents
@@ -41,9 +44,9 @@ STE has different limits for an instruction and for a description. This table sa
 | Note, reason, or measurement | Description | WRT-42 says what a note can contain |
 | Changelog entry | Description | Entries of a released version stay as they are |
 | Comment-based help, code comment | Description | The DOC rules also apply |
-| Error message | Description, then an instruction | Say what is wrong, and then what to do |
+| Error message | Description, then an instruction | Say what is wrong. Then say what to do |
 | Pull request, issue, commit message | Description | The PRQ rules also apply |
-| Heading, table cell | Neither | No limit. Use the glossary, and keep the text short |
+| Heading, table cell | Neither | No limit. Use the glossary. Keep the text short |
 | Code, output, quoted text | Neither | Do not change it to agree with this profile |
 
 The profile does not apply to generated files. Change their sources.
@@ -58,7 +61,8 @@ Each rule is a requirement, unless it says SHOULD.
 - **WRT-02** A sentence that gives an instruction has at most 20 words (5.1).
 - **WRT-03** Write one instruction in each sentence. Put two in one sentence only when the reader does
   them at the same time (5.2).
-- **WRT-04** Write an instruction as a command: "Pass the path", not "The path is to be passed" (5.3).
+- **WRT-04** Write an instruction in the imperative: "Pass the path", not "The path is to be passed"
+  (5.3).
 - **WRT-05** When an instruction has a condition, put the condition first. End the condition with a
   comma (5.4).
 - **WRT-06** Do not remove words to make a sentence shorter. Keep the subject, the verb, the article,
@@ -70,8 +74,9 @@ Each rule is a requirement, unless it says SHOULD.
 ### Paragraphs and lists
 
 - **WRT-10** A paragraph has one topic (6.4, 6.5).
-- **WRT-11** A paragraph has at most six sentences (6.6). A rule bullet is a paragraph.
-- **WRT-12** Start with what the reader knows, and then add what is new (6.1, 6.2).
+- **WRT-11** A paragraph has at most six sentences (6.6). A rule bullet is a paragraph. The items of
+  a vertical list do not count toward this limit.
+- **WRT-12** Start with what the reader knows. Then add what is new (6.1, 6.2).
 - **WRT-13** Use a vertical list for three or more conditions, items, or actions that are not single
   words (4.3).
 - **WRT-14** Write a vertical list in this form (4.3):
@@ -83,7 +88,7 @@ Each rule is a requirement, unless it says SHOULD.
 
 ### Words
 
-- **WRT-20** Use one term for one thing, and use it each time. The glossary decides which term
+- **WRT-20** Use the same term for the same thing each time. The glossary decides which term
   (1.11, 9.4).
 - **WRT-21** Use a common word where it has the same meaning as a rare one. Do not use slang or jargon
   (1.1, 1.9, 1.10).
@@ -112,20 +117,26 @@ Each rule is a requirement, unless it says SHOULD.
 ### Force and cautions
 
 - **WRT-40** The uppercase keywords `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, and `MAY` have the
-  meaning that the core gives them. Use them in a rule only.
+  meaning that the core gives them. Use them only in these places:
+  - A rule bullet.
+  - The core, and the pointer in `AGENTS.md`.
+  - A skill, because its instructions have no rule IDs.
+  - A note or a guide that repeats a requirement of a rule and names the rule.
 - **WRT-41** In other text, write "must" for a requirement and "can" for a possibility or a permission.
   Do not write "should", "may", or "shall" in lowercase.
 - **WRT-42** A note gives the reason, the evidence, and the samples of a rule. It can show how to apply
-  the rule. It MUST NOT contain a requirement that is not in the rule (5.5).
-- **WRT-43** Start a caution with a clear command or condition. Then say what goes wrong if the reader
+  the rule. It MUST NOT contain a requirement that is not in a rule (5.5).
+- **WRT-43** Start a caution with a clear instruction or condition. Then say what goes wrong if the reader
   ignores it (7.2, 7.3).
 
 ### Changes to existing text
 
-- **WRT-50** A rewrite keeps each rule, caution, exception, measurement, and version. A shorter text is
-  not a reason to remove one.
+- **WRT-50** A rewrite keeps each rule, exception to a rule, caution, measurement, and version. A shorter
+  text is not a reason to remove one.
 - **WRT-51** A rewrite MUST NOT change the ID of a rule. It MUST NOT add, remove, or replace a keyword of
-  WRT-40.
+  WRT-40. When a note has a requirement that is not in a rule, move it into a rule with its keyword.
+  When a note repeats a requirement but does not name the rule, add the rule ID. The
+  ledger records both.
 - **WRT-52** The pull request for a rewrite has a ledger that compares the old and the new text. For each
   statement, it says "kept", "changed", or "removed". It gives a reason for each change and each
   removal.
@@ -142,7 +153,10 @@ These counts follow section 8 of STE:
 - A word with hyphens counts as one word.
 - Text in parentheses counts as one word of its sentence. Count the words in the parentheses as a
   different sentence.
-- The colon before a vertical list ends a sentence. Each item of the list is a new sentence.
+- The colon before a vertical list ends a sentence. Each item of the list is a new sentence, with the
+  limit of WRT-01 or WRT-02.
+- To count the sentences of a paragraph, count the text before and after its vertical list. Do not
+  count the items.
 
 ## Examples
 
@@ -153,7 +167,7 @@ The left column has sentences from the rules as they were before this profile.
 | Open the pull request as a draft when a check fails and cannot be fixed, and name the check in the body. | When a check fails and you cannot correct it, open the pull request as a draft. Name the check in the body. | WRT-03, WRT-05, WRT-30 |
 | Help written as consecutive `#` lines is equally valid; do not convert it, and keep a blank line between it and any comment above it. | Help that uses consecutive `#` lines is equally valid. Do not convert it. Keep a blank line between the help and a comment above it. | WRT-03, WRT-07, WRT-26 |
 | `$args` MUST NOT be used. | Code MUST NOT use `$args`. | WRT-30 |
-| Not found is an answer. Any other failure is reported, and the code takes the branch that changes nothing. | "Not found" is an answer. Report each other failure, and use the branch that changes nothing. | WRT-04, WRT-30 |
+| Not found is an answer. Any other failure is reported, and the code takes the branch that changes nothing. | "Not found" is an answer. Report each other failure. Then use the branch that changes nothing. | WRT-04, WRT-30 |
 
 A sentence with many conditions becomes a vertical list. This is the text of SEC-55 before the
 profile:
@@ -173,12 +187,16 @@ With the profile, the same rule has this form:
 > - Only the current user has access to the file.
 > - The help says what the file contains.
 >
-> Code MUST NOT write the credential of an account that it did not create this way.
+> When the code did not create the account, it MUST NOT write the credential as plain text.
 
 ## Glossary
 
 The glossary has the terms that overlap or that have a special meaning here. A term of PowerShell,
 Pester, or git that is not in the glossary keeps the meaning that its own documentation gives it.
+
+The column "Do not use" has the synonyms of a term. Each synonym is wrong only for the meaning in its
+row. For example, "exit code" and "the output of a program" are correct. A synonym in bold is wrong
+with each meaning, so a script can reject it.
 
 ### Nouns
 
@@ -190,31 +208,33 @@ Pester, or git that is not in the glossary keeps the meaning that its own docume
 | check | One condition that a script or a reviewer examines | |
 | CI pipeline | The automated jobs that build, test, and publish | pipeline, alone |
 | cmdlet | A compiled command only | |
-| command | A thing that PowerShell can run by name: a cmdlet, a function, a script, or a native executable | |
+| command | A thing that PowerShell can run by name: a cmdlet, a function, a script, or a native executable | command, for an instruction in a text |
 | computer | The physical or virtual system that runs the code. "Virtual machine" is also correct | machine, box |
-| consuming repository | A repository that installs these standards | consumer, downstream repository |
+| consuming repository | A repository that installs these standards | **consumer**, **downstream repository** |
 | core | `.github/copilot-instructions.md`, and its source `standards/core.md` | |
-| example | An `.EXAMPLE` entry in help, or a project under `powershell-standards/Examples/` | |
-| exception | A .NET exception object | |
+| example | A case that shows the reader how to apply something: an `.EXAMPLE` entry in help, a project under `powershell-standards/Examples/`, or a text in a document | example, for a code block |
+| exception, of .NET | An exception object | |
+| exception, to a rule | A case that a rule does not cover. Write "exception to" and name the rule | |
 | finding | One result of a review, an analyzer, or a scan | violation, hit |
 | folder | A place for files. "Working directory" and "Active Directory" are names, and stay | directory |
 | function | A command that PowerShell code defines | cmdlet |
 | gate | The set of checks that a pull request must pass | |
 | guide | One of the files in `.github/instructions/pester-supporting-docs/` | |
 | issue | An issue on GitHub | issue, for a defect or a finding |
-| native executable | A program that is not a PowerShell command, such as `git` | external command, binary |
+| native executable | A command that is a program file and not PowerShell code or a cmdlet, such as `git` | **external command**, binary |
 | note | The text under "Notes and examples" in a rule file | |
 | parameter | An input that a function or a script declares | argument, for the declaration |
 | pipeline | The PowerShell pipeline | |
-| PowerShell 7 | Version 7.0 and later. Name the full version for a measurement | PowerShell Core, pwsh |
-| pull request | A pull request on GitHub | PR |
-| recorded exception | A departure from a rule that a code comment records (DOC-22) | exception, alone |
+| PowerShell 7 | Version 7.0 and later. Name the full version for a measurement | **PowerShell Core**, "pwsh" for the product |
+| pull request | A pull request on GitHub | **PR** |
+| recorded exception | A departure from a rule that a code comment records (DOC-22) | |
 | rule | One bullet with an ID, such as STY-02 | |
-| sample | A code block in a document | snippet |
+| sample | A code block in a document | **snippet** |
 | script block | Code in braces that is a value, such as `{ $_.Name }`. "Block" is for a named block, such as `process` or `try` | block, alone |
 | skill | A `SKILL.md` file with a procedure for an agent | |
 | standards | All the rules, guides, and skills together | |
 | template | A file that a reader copies and completes | |
+| test | An `It` block of Pester, or a run of one: "The test passes" | check, for an `It` block |
 | user | The person who gives an agent a task, or who runs a script | caller, for a person |
 | Windows PowerShell 5.1 | The version that Windows includes. In the same paragraph, "5.1" is sufficient after the full name | Windows PowerShell, for all versions |
 | workflow | A GitHub Actions file | pipeline, for the file |
@@ -231,7 +251,7 @@ in meaning, and some common verbs that need one meaning here.
 | fail | To end with an error or a wrong result | |
 | pass, with an object | To give an argument to a parameter: "Pass the path to `-LiteralPath`" | supply, hand over |
 | pass, without an object | To end with the correct result: "The test passes" | succeed |
-| return | To give a value to the caller | yield |
+| return | To give a result to the caller. Use it for the output of a function: "The function returns one object for each name" | yield |
 | run | To start code, or to operate as a process: "Run the gate", "The script runs in CI" | execute |
 | test | To run code and learn if its result is correct. For a condition, use "check" | |
 | end | To run no more code: "The function ends" | terminate, abort, exit |
@@ -240,13 +260,18 @@ in meaning, and some common verbs that need one meaning here.
 | remove | To make an item not exist, or to move it out of its place. "Delete" is correct for git and HTTP | delete, drop |
 | report | To tell the caller or the reader about a failure or a finding. The code then continues, unless the caller asked to stop | |
 | throw | To raise a terminating error with `throw`, or an exception from a .NET method | |
-| write | To put an object in a stream, or text in a file | emit, output |
+| write | To put text in a file, or an object in a stream. For the output of a function, use it only when the text is about the stream or the time: "Write each object to the pipeline when it is ready" | **emit**, output |
 
 These technical verbs have their usual meaning for code: bind, compile, declare, encode, encrypt,
 expand, filter, import, load, mock, parse, sort, and splat. These have it for a repository or a
 release: build, commit, install, merge, publish, push, and sign.
 
+These verbs are also correct as nouns, with their usual meaning: build, call, commit, filter, import,
+merge, mock, report, and run. "Release" is also correct as a verb.
+
 ### Words to replace
+
+The words in the left column are wrong with each meaning, so a script can reject them.
 
 | Do not write | Write |
 | --- | --- |

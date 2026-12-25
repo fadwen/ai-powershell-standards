@@ -42,7 +42,7 @@ that the agents read from them.
 - **Follow the writing profile.** New and changed text follows
   [the writing profile](Documentation/Writing/writing-profile.md), which is based on ASD-STE100. It
   has the limits for a sentence and a paragraph, and the glossary. Existing text changes in its own
-  pull requests, one file at a time.
+  pull requests ([#142](https://github.com/fadwen/ai-powershell-standards/issues/142)).
 - **Test a claim before writing it down.** Run a statement about how PowerShell, Pester, or a tool
   behaves on PowerShell 7.6 and Windows PowerShell 5.1 first, and say in the rule what was measured.
   Run a statement about PowerShell 7.7 on PowerShell 7.7 as well.

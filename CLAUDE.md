@@ -21,8 +21,8 @@ Nothing under `.github/`, `.claude/`, or `.agents/` is edited by hand, apart fro
 - Change a rule in `standards/rules/`, then run `./Tools/Build-AgentInstructions.ps1` and commit the
   sources and the generated files together.
 - Before you write or change text in this repository, read
-  `Documentation/Writing/writing-profile.md` and follow it. The sentence limit is 25 words, and 20 for
-  an instruction. Use the terms of its glossary.
+  `Documentation/Writing/writing-profile.md`. Follow its rules. The sentence limit is 25 words, and 20
+  for an instruction. Use the terms of its glossary.
 - Test a claim about PowerShell, Pester, or a tool on PowerShell 7.6 and Windows PowerShell 5.1
   before writing it into a rule, and say what was measured. Test a claim about PowerShell 7.7 on
   PowerShell 7.7 as well.

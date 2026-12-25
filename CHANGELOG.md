@@ -32,7 +32,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   based on ASD-STE100 Simplified Technical English, issue 9. It has limits for sentences and
   paragraphs, and a glossary with one term for each thing. The installer does not copy it, and it does
   not apply to consuming repositories.
-- The core gives the meaning of `MAY`, which SEC-55 uses: it is a permission.
+- The core gives the meaning of `SHOULD NOT`, which STY-03 and STY-22 use, and of `MAY`, which SEC-55
+  uses. `SHOULD NOT` is a default, as `SHOULD` is, and `MAY` is a permission.
 
 ### Changed
 
