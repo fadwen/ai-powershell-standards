@@ -257,11 +257,10 @@ as CI does.
 
 The guard asks two things: that one copy is loaded, and that its `ModuleBase`, the folder it came
 from, is the folder under test. A test of the name alone, `if (-not (Get-Module -Name ModuleName))`,
-is satisfied by any copy. With an installed release of the module loaded in the session, the tests
-then run the installed code. A guard that only looks for the source among the loaded copies is
-satisfied while a second copy is loaded beside it. With two copies loaded, `Mock -ModuleName` and
-`InModuleScope` end with an error that says so. The guard above leaves one copy loaded in each of
-these cases.
+is satisfied by any copy. With an installed release of the module loaded, the tests then run the
+installed code. A guard that only looks for the source among the loaded copies is satisfied while a
+second copy is loaded beside it. With two copies loaded, `Mock -ModuleName` and `InModuleScope` end
+with an error that says so. The guard above leaves one copy loaded in each of these cases.
 
 The guard makes a test file run the copy beside it, whatever was imported before the run. A
 pipeline that imports a staged or built copy and then runs these tests therefore tests the source:
@@ -325,7 +324,7 @@ Each statement was verified on Pester 6.3.0.
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage '*b*'` | Passes. |
 
 Pin the Pester version in CI. On Pester 6.2.0 the first `Should-BeCollection` row above passes
-(TST-14). An unpinned install can change what a test means in this way.
+(TST-14). An unpinned install can thus change what a test means.
 
 For a typed array, pass the value with `-Actual` so that the pipeline does not unroll it:
 
