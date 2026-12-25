@@ -37,7 +37,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The full measurements for seven style rules, three function rules, five security rules, eight
+- The full measurements for nine style rules, three function rules, five security rules, eight
   testing rules, four module rules, and three CI rules are in new files, one for each rule file,
   under `.github/instructions/powershell-evidence/`. The rule file keeps each conclusion and each
   caution. It names the rules that have evidence. The installer copies the new folder, and no agent
