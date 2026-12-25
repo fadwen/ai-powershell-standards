@@ -81,6 +81,7 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             @{ Description = 'a word with hyphens'; Construct = 'one-to-one' }
             @{ Description = 'a rule ID'; Construct = 'SEC-10' }
             @{ Description = 'the name of a product'; Construct = 'Visual Studio Code' }
+            @{ Description = 'the name of a CI system'; Construct = 'Azure Pipelines' }
             @{ Description = 'text in parentheses'; Construct = '(three more words)' }
             @{ Description = 'parentheses in parentheses'; Construct = '(three (or four) more)' }
             @{ Description = 'an address'; Construct = '<https://example.com/a/b?c=d>' }
@@ -112,6 +113,7 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             @{ Description = 'a question mark'; End = '?' }
             @{ Description = 'an exclamation mark'; End = '!' }
             @{ Description = 'a period inside the quotation marks'; End = ' "quoted."' }
+            @{ Description = 'a period inside the parentheses'; End = '. (This is a note.)' }
             @{ Description = 'the colon before a list'; End = ":`n`n-" }
             @{ Description = 'the end of a list item'; End = "`n-" }
             @{ Description = 'an empty line'; End = "`n`n" }
@@ -119,6 +121,34 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             $text = "$(& $newWords 20)$End Next $(& $newWords 20).`n"
 
             @(& $getFinding -Text $text).Count | Should-Be 0
+        }
+
+        It 'Does not count a full sentence in parentheses as a word of the next one' {
+            @(& $getFinding -Text "(This is a note.) One $(& $newWords 24).`n").Count | Should-Be 0
+        }
+
+        It 'Counts a full sentence in parentheses' {
+            $findings = @(& $getFinding -Text "One.`n($(& $newWords 26).) Two.`n")
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Count | Should-Be 26
+            $findings[0].Line | Should-Be 2
+        }
+
+        It 'Does not end a sentence at a line that starts with <Start>' -ForEach @(
+            @{ Start = '7)' }
+            @{ Start = '[one]: ' }
+        ) {
+            $findings = @(& $getFinding -Text "$(& $newWords 21)`n$Start $(& $newWords 20).`n")
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Count | Should-Be 42
+        }
+
+        It 'Ends a sentence at the next item of a list with numbers' {
+            $words = & $newWords 20
+
+            @(& $getFinding -Text "1) $words`n2) $words`n`n   $words`n3) $words`n").Count | Should-Be 0
         }
 
         It 'Does not end a sentence at an abbreviation' {
@@ -137,6 +167,25 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             $findings[0].Check | Should-Be 'ParagraphLength'
             $findings[0].Count | Should-Be 7
             $findings[0].Line | Should-Be 3
+        }
+
+        It 'Does not count text in parentheses as a sentence' {
+            @(& $getFinding -Text "One (a note). $('One. ' * 5)`n").Count | Should-Be 0
+        }
+
+        It 'Counts each full sentence in parentheses' {
+            $findings = @(& $getFinding -Text "$('(One.) ' * 7)`n")
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Check | Should-Be 'ParagraphLength'
+            $findings[0].Count | Should-Be 7
+        }
+
+        It 'Reads on at a line that starts with a number and a period' {
+            $findings = @(& $getFinding -Text "One. Two. Three. This is version`n7. Five. Six. Seven.`n")
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Count | Should-Be 7
         }
 
         It 'Does not count the items of a list' {
@@ -172,6 +221,13 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             @{ Check = 'BritishSpelling'; RuleId = 'WRT-24'; Text = 'It is Labelled.'; Match = 'Labelled' }
             @{ Check = 'BritishSpelling'; RuleId = 'WRT-24'; Text = 'The _colour_.'; Match = 'colour' }
             @{ Check = 'BritishSpelling'; RuleId = 'WRT-24'; Text = 'We normalise it.'; Match = 'normalise' }
+            @{ Check = 'BritishSpelling'; RuleId = 'WRT-24'; Text = 'A re-organised one.'; Match = 'organised' }
+            @{ Check = 'BritishSpelling'; RuleId = 'WRT-24'; Text = 'Denormalise it.'; Match = 'Denormalise' }
+            @{ Check = 'BritishSpelling'; RuleId = 'WRT-24'; Text = 'Is unlabelled.'; Match = 'unlabelled' }
+            @{ Check = 'BritishSpelling'; RuleId = 'WRT-24'; Text = 'Multicoloured.'; Match = 'Multicoloured' }
+            @{ Check = 'BritishSpelling'; RuleId = 'WRT-24'; Text = 'It fulfils it.'; Match = 'fulfils' }
+            @{ Check = 'LatinAbbreviation'; RuleId = 'WRT-25'; Text = 'Is non-viz here.'; Match = 'viz' }
+            @{ Check = 'RejectedWord'; RuleId = 'WRT-20'; Text = 'It re-emits one.'; Match = 'emits' }
             @{ Check = 'RejectedWord'; RuleId = 'WRT-20'; Text = 'It ensures this.'; Match = 'ensures' }
             @{ Check = 'RejectedWord'; RuleId = 'WRT-20'; Text = 'It emitted one.'; Match = 'emitted' }
             @{ Check = 'RejectedWord'; RuleId = 'WRT-20'; Text = 'Each consumer.'; Match = 'consumer' }
@@ -201,12 +257,14 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             @{ Description = 'a block quote'; Text = '> The behaviour; ensure.' }
             @{ Description = 'front matter'; Text = "---`ndescription: the behaviour; ensure`n---`n`nText." }
             @{ Description = 'an HTML comment'; Text = "<!-- behaviour;`nensure; -->`n`nText." }
+            @{ Description = 'a long HTML comment'; Text = "<!-- one`nbehaviour;`nensure -->`n`nText." }
             @{ Description = 'an HTML comment in a line'; Text = 'One <!-- behaviour; --> word.' }
             @{ Description = 'an HTML tag'; Text = 'Press <kbd class=behaviour>Enter</kbd>.' }
             @{ Description = 'an address'; Text = 'Read https://example.com/ensure;behaviour here.' }
             @{ Description = 'the path of a link'; Text = 'Read [it](docs/one;ensure.md).' }
             @{ Description = 'an HTML entity'; Text = 'One&nbsp;word.' }
-            @{ Description = 'a variable or a parameter'; Text = 'Pass -Via or $ensure.' }
+            @{ Description = 'a variable or a parameter'; Text = 'Pass -Via, --ensure, or $ensure.' }
+            @{ Description = 'a link definition'; Text = '[behaviour]: https://example.com' }
             @{ Description = 'the name VS Code'; Text = 'Open VS Code.' }
             @{ Description = 'a term in another case'; Text = 'The command gh pr view.' }
             @{ Description = 'an American plural'; Text = 'Two analyses, a color, and a possessive: the file''s.' }
@@ -216,7 +274,14 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             @(& $getFinding -Text "$Text`n").Count | Should-Be 0
         }
 
-        It 'Reads the words of a <Description>, but not its length or its semicolons' -ForEach @(
+        It 'Reads the text after a line that starts with code in three backticks' {
+            $findings = @(& $getFinding -Text "``````code`````` is code.`n`nThe behaviour.`n")
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Line | Should-Be 3
+        }
+
+        It 'Reads the words and the semicolons of a <Description>, but not its length' -ForEach @(
             @{ Description = 'heading'; Prefix = '## '; Suffix = '' }
             @{ Description = 'table row'; Prefix = '| '; Suffix = ' |' }
         ) {
@@ -224,8 +289,7 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
 
             $findings = @(& $getFinding -Text $text)
 
-            $findings | Should-BeCollection -Count 1
-            $findings[0].Check | Should-Be 'BritishSpelling'
+            $findings.Check | Should-BeCollection @('BritishSpelling', 'Semicolon')
         }
 
         It 'Takes the rejected words from the glossary of the real profile' {
@@ -263,15 +327,14 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
                 "$(& $newWords 40)"
                 'It ensures something.'
                 '#>'
+                '# A downstream'
+                '# repository.'
             ) -join "`n"
 
             $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
 
-            $findings | Should-BeCollection -Count 2
-            $findings[0].Check | Should-Be 'BritishSpelling'
-            $findings[0].Line | Should-Be 2
-            $findings[1].Check | Should-Be 'RejectedWord'
-            $findings[1].Line | Should-Be 6
+            $findings.Check | Should-BeCollection @('BritishSpelling', 'RejectedWord', 'RejectedWord')
+            $findings.Line | Should-BeCollection @(2, 6, 8)
         }
     }
 
@@ -279,6 +342,7 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
         It 'Reads <File>' -ForEach @(
             @{ File = 'README.md' }
             @{ File = 'standards/core.md' }
+            @{ File = 'NOTES.MD' }
             @{ File = '.github/instructions/pester-supporting-docs/guide.md' }
             @{ File = '.github/instructions/powershell-evidence/powershell-style.md' }
             @{ File = 'Documentation/Writing/writing-profile-notes.md' }
@@ -382,8 +446,9 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             $root = & $newBaselineRepository -Text "Behaviour; `nbehaviour." -Baseline $baseline
             $findings = [System.Collections.Generic.List[object]]::new()
 
+            $message = '*more places*-PassThru*README.md, BritishSpelling: 2, and the baseline has 1, on line 1, 2'
             { & $profileScript -RepositoryRoot $root | ForEach-Object { $findings.Add($_) } } |
-                Should-Throw -ExceptionMessage '*more places*README.md, BritishSpelling: 2, and the baseline has 1'
+                Should-Throw -ExceptionMessage $message
 
             $findings | Should-BeCollection -Count 2
             $findings | Should-All { $_.Check -eq 'BritishSpelling' }
@@ -394,7 +459,7 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             $root = & $newBaselineRepository -Text 'Behaviour.' -Baseline '@{}'
 
             { & $profileScript -RepositoryRoot $root } |
-                Should-Throw -ExceptionMessage '*README.md, BritishSpelling: 1, and the baseline has 0'
+                Should-Throw -ExceptionMessage '*README.md, BritishSpelling: 1, and the baseline has 0, on line 1'
         }
 
         It 'Fails for a lower count and names the script that lowers the baseline' {
@@ -423,7 +488,7 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
 
 Describe 'The text of this repository' -Tag 'Integration', 'Tools' {
     It 'Has the counts of the baseline' {
-        # The exception names each file and check whose count differs.
+        # The exception names each file and check whose count differs, and the lines of a higher count.
         $findings = @(& $profileScript -RepositoryRoot $repositoryRoot)
 
         $findings.Count | Should-Be 0

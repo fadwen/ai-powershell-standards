@@ -3,7 +3,7 @@
 @{
     '.github/instructions/pester-supporting-docs/assertion-guide.md' = @{
         BritishSpelling = 3
-        Semicolon = 3
+        Semicolon = 6
         SentenceLength = 7
     }
     '.github/instructions/pester-supporting-docs/cicd-integration.md' = @{
@@ -24,7 +24,7 @@
     }
     '.github/instructions/pester-supporting-docs/mocking-patterns.md' = @{
         BritishSpelling = 2
-        Semicolon = 6
+        Semicolon = 7
         SentenceLength = 13
     }
     '.github/instructions/pester-supporting-docs/performance-test-template.md' = @{
@@ -34,7 +34,7 @@
     }
     '.github/instructions/pester-supporting-docs/pester-configuration.md' = @{
         BritishSpelling = 6
-        Semicolon = 11
+        Semicolon = 19
         SentenceLength = 25
     }
     '.github/instructions/pester-supporting-docs/security-test-template.md' = @{
@@ -167,7 +167,7 @@
     }
     'standards/rules/powershell-cicd.md' = @{
         ParagraphLength = 1
-        Semicolon = 3
+        Semicolon = 4
         SentenceLength = 31
     }
     'standards/rules/powershell-error-handling.md' = @{
@@ -177,7 +177,7 @@
     }
     'standards/rules/powershell-functions.md' = @{
         RejectedWord = 4
-        Semicolon = 4
+        Semicolon = 8
         SentenceLength = 15
     }
     'standards/rules/powershell-help.md' = @{
@@ -209,7 +209,7 @@
     }
     'standards/rules/powershell-security.md' = @{
         ParagraphLength = 1
-        Semicolon = 8
+        Semicolon = 13
         SentenceLength = 24
     }
     'standards/rules/powershell-style.md' = @{
@@ -219,7 +219,7 @@
     }
     'standards/rules/powershell-version.md' = @{
         BritishSpelling = 7
-        Semicolon = 4
+        Semicolon = 9
         SentenceLength = 10
     }
     'standards/skills/powershell-ci-pipeline/SKILL.md' = @{
