@@ -885,6 +885,42 @@ BeforeAll {
         $filePath
     }
 
+    # Takes away, or gives back, the access to a folder. Mode is what is left on Linux and macOS:
+    # 300 refuses a listing, 600 refuses a lookup of an item by its name, and 000 refuses both. For
+    # 000 the folder must have a .git item. Returns $false where no such folder can be made: for
+    # root on Linux and macOS, which no file mode stops, and for 600 on Windows.
+    $setListAccess = {
+        param([string]$Folder, [switch]$Deny, [string]$Mode = '300')
+
+        if ($IsWindows) {
+            if ($Mode -eq '600') {
+                return $false
+            }
+            $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            $change = if ($Deny) { @('/deny', "${user}:(RD)") } else { @('/remove:d', $user) }
+            $attributeChange = if ($Deny) { @('/deny', "${user}:(RA)") } else { $change }
+            $gitPath = Join-Path -Path $Folder -ChildPath '.git'
+            # Windows lets a user pass through a folder, so the right to read the item goes too.
+            if ($Mode -eq '000' -and $Deny) {
+                $null = & icacls $gitPath @attributeChange
+            }
+            $null = & icacls $Folder @change
+            if ($Mode -eq '000' -and -not $Deny) {
+                $null = & icacls $gitPath @attributeChange
+            }
+        } else {
+            if ((& id -u) -eq '0') {
+                return $false
+            }
+            $newMode = if ($Deny) { $Mode } else { '755' }
+            $null = & chmod $newMode $Folder
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "The access to '$Folder' could not be changed. Exit code $LASTEXITCODE."
+        }
+        $true
+    }
+
     # A line that breaks VER-06, for tests that only need some finding.
     $eventLogCode = 'Get-EventLog -LogName Application -Newest 1'
 
@@ -983,6 +1019,88 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
             $findings = @(& $complianceScript -Path $templatePath -PassThru)
 
             $findings.Count | Should-Be 0
+        }
+    }
+
+    Context 'When another checkout is inside the folder' {
+        BeforeEach {
+            $rootPath = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            $worktreePath = Join-Path -Path $rootPath -ChildPath 'work'
+            $similarPath = Join-Path -Path $rootPath -ChildPath 'work-notes'
+            $null = New-Item -Path $worktreePath, $similarPath -ItemType Directory
+            foreach ($checkoutPath in $rootPath, $worktreePath) {
+                $null = New-Item -Path (Join-Path -Path $checkoutPath -ChildPath '.git') -ItemType File
+            }
+            $worktreeFile = Join-Path -Path $worktreePath -ChildPath 'Old.ps1'
+            $similarFile = Join-Path -Path $similarPath -ChildPath 'New.ps1'
+            Set-Content -LiteralPath $worktreeFile, $similarFile -Value $eventLogCode -Encoding ascii
+        }
+
+        It 'Leaves the checkout out and names it in a warning' {
+            $output = @(& $complianceScript -Path $rootPath -PassThru 3>&1)
+            $warnings = @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+            $findings = @($output | Where-Object { $_ -isnot [System.Management.Automation.WarningRecord] })
+
+            $findings.Count | Should-BeGreaterThan 0
+            @($findings.File | Select-Object -Unique) -join '; ' | Should-BeString $similarFile
+            $warnings | Should-BeCollection -Count 1
+            $warnings[0].Message.Contains("'$worktreePath'") | Should-BeTrue
+        }
+
+        It 'Names the checkout in the error when nothing else is there to check' {
+            Remove-Item -LiteralPath $similarFile
+            $message = $null
+
+            try {
+                & $complianceScript -Path $rootPath -WarningAction SilentlyContinue
+            } catch {
+                $message = $_.Exception.Message
+            }
+
+            $message | Should-MatchString 'Nothing was checked'
+            $message.Contains("'$worktreePath'") | Should-BeTrue
+        }
+
+        It 'Checks the checkout, without a warning, when it is the folder' {
+            $output = @(& $complianceScript -Path $worktreePath -PassThru 3>&1)
+
+            $output.Count | Should-BeGreaterThan 0
+            @($output.File | Select-Object -Unique) -join '; ' | Should-BeString $worktreeFile
+        }
+
+        It 'Checks every clone in a folder that is not in a checkout, without a warning' {
+            Remove-Item -LiteralPath (Join-Path -Path $rootPath -ChildPath '.git') -Force -ErrorAction Stop
+
+            $output = @(& $complianceScript -Path $rootPath -PassThru 3>&1)
+
+            @($output.File | Sort-Object -Unique) -join '; ' | Should-BeString "$similarFile; $worktreeFile"
+        }
+
+        It 'Goes on when a hidden folder cannot be <Refused>' -ForEach @(
+            @{ Refused = 'listed'; Mode = '300' }
+            @{ Refused = 'entered'; Mode = '600' }
+            @{ Refused = 'listed or entered'; Mode = '000' }
+        ) {
+            $hiddenPath = Join-Path -Path $rootPath -ChildPath '.cache'
+            $null = New-Item -Path $hiddenPath -ItemType Directory
+            if ($Mode -ne '300') {
+                $null = New-Item -Path (Join-Path -Path $hiddenPath -ChildPath '.git') -ItemType File
+            }
+            if ($IsWindows) {
+                (Get-Item -LiteralPath $hiddenPath).Attributes = 'Directory, Hidden'
+            }
+            if (-not (& $setListAccess -Folder $hiddenPath -Deny -Mode $Mode)) {
+                Set-ItResult -Skipped -Because 'this user or system cannot have such a folder'
+                return
+            }
+
+            try {
+                $findings = @(& $complianceScript -Path $rootPath -PassThru -WarningAction SilentlyContinue)
+            } finally {
+                $null = & $setListAccess -Folder $hiddenPath -Mode $Mode
+            }
+
+            @($findings.File | Select-Object -Unique) -join '; ' | Should-BeString $similarFile
         }
     }
 

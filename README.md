@@ -343,6 +343,10 @@ The script runs PSScriptAnalyzer with the settings file and adds checks that PSS
 not have, such as `throw` in an advanced function. Each finding names the rule it breaks. A clean
 result does not prove that code follows every rule; many rules need a reader.
 
+The script does not check the files of another git checkout inside the folder: a worktree, a clone,
+or a submodule. A warning names each one. To check it, give its own folder as `-Path`. In a folder
+that is not in a checkout itself, such as a folder of clones, the script checks everything.
+
 A project that departs from a rule on purpose records that in a comment directly above the
 statement, `# Exception to ERR-11: <reason>` (DOC-22). The script then reports the finding with the
 severity Information and does not fail on it. A security rule (SEC) cannot be excused this way: the
@@ -419,6 +423,7 @@ Tools/
     Install-CopilotStandards.ps1   installs the generated files into a project
     Test-StandardsCompliance.ps1   checks code against the rules
     Invoke-QualityGate.ps1         runs the tests and the coverage gate
+    Get-NestedCheckout.ps1         lists the worktrees inside a folder, which the two above leave out
     Invoke-CredentialScan.ps1      the credential scan that a project can have installed
     Find-DependencyUpdate.ps1      lists the pins in Dependencies.psd1 that have a newer release
 .github/copilot-instructions.md, AGENTS.md                   generated

@@ -10,6 +10,9 @@ Runs every Pester test under RepositoryRoot, measures code coverage of the files
 and fails when the Pester result is not 'Passed', when no tests ran, or when coverage is below
 MinimumCoverage. CI runs this script, and it can be run locally to get the same answer.
 
+When RepositoryRoot is in a git checkout, a worktree, a clone, or a submodule inside it is another
+checkout. The tests of that checkout are not run, and a warning names its folder.
+
 The tests include the check that generated instruction files match their sources and the
 compliance check of the repository's own PowerShell files, so this one script is the whole gate.
 
@@ -75,6 +78,24 @@ if (-not $CoveragePath) {
 
 $configuration = New-PesterConfiguration
 $configuration.Run.Path = $rootPath
+# A checkout inside the repository, such as a worktree under .claude/worktrees, holds a second copy
+# of each test and each module, and Pester cannot mock in a module that is loaded twice.
+$nestedCheckoutScript = Join-Path -Path $PSScriptRoot -ChildPath 'Get-NestedCheckout.ps1'
+$nestedCheckouts = @(& $nestedCheckoutScript -Path $rootPath)
+if ($nestedCheckouts.Count -gt 0) {
+    Write-Warning "The tests of another git checkout are not run: '$($nestedCheckouts -join "', '")'."
+}
+$configuration.Run.ExcludePath = @(
+    foreach ($checkoutPath in $nestedCheckouts) {
+        # Pester compares a plain path by its characters and reads any other as a pattern. Only a
+        # path with a wildcard character in it is escaped, because a pattern ignores case on Linux.
+        if ([WildcardPattern]::ContainsWildcardCharacters($checkoutPath)) {
+            [WildcardPattern]::Escape($checkoutPath) + [System.IO.Path]::DirectorySeparatorChar + '*'
+        } else {
+            $checkoutPath
+        }
+    }
+)
 $configuration.Run.PassThru = $true
 # A new order on every run exposes a test that passes only after another one has run (TST-46).
 $configuration.Run.Shuffle = $true

@@ -99,6 +99,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   The `Severity` key of a settings file filters the same way, and CIC-01 names it too. A workflow
   that was copied from the sample has the old list: add `ParseError` to it, and to a `Severity` key
   in `PSScriptAnalyzerSettings.psd1` if the project has one.
+- `Tools/Invoke-QualityGate.ps1` does not run the tests of another checkout inside the repository
+  folder, such as a worktree under `.claude/worktrees`. It ran both copies of each test, and failed
+  because two copies of a module were loaded, for a commit that passes in CI.
+  `Tools/Test-StandardsCompliance.ps1` leaves out such a checkout too when it is given the folder
+  around it. A clone or a submodule inside a project was checked before and is not checked now:
+  give its own folder as `-Path` to check it. Both scripts write a warning that names each folder
+  that they leave out. In a folder that is not in a checkout itself, such as a folder of clones,
+  they leave nothing out. Both use the new `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a
+  clone, or a submodule by its `.git` item.
 
 ## [2.1.0] - 2026-12-22
 

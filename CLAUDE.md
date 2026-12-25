@@ -28,7 +28,8 @@ Nothing under `.github/`, `.claude/`, or `.agents/` is edited by hand, apart fro
 - Run the gate before opening a PR. CI runs the same script from
   `.github/workflows/quality-gates-pr.yml`:
   - `./Tools/Invoke-QualityGate.ps1` (PowerShell 7.6, PSScriptAnalyzer 1.25.0, Pester 6.3.0)
-  - `markdownlint-cli2 "**/*.md" "!**/docs/*/*.md"` using `.markdownlint.json` (120-column lines)
+  - `markdownlint-cli2 "**/*.md" "!**/docs/*/*.md" "!.claude/worktrees"` using `.markdownlint.json`
+    (120-column lines)
 - `Templates/` is scaffolding and stays out of coverage.
   `Documentation/Anti-Patterns/Test-QualityGates.ps1` demonstrates violations on purpose. Do not
   "fix" either.
