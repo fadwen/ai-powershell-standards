@@ -4,7 +4,8 @@
 > Its source is the `standards` folder of that repository; `Tools/Build-AgentInstructions.ps1` rebuilds it.
 
 These are the rules for writing and reviewing PowerShell in this repository. **MUST** and
-**MUST NOT** are requirements. **SHOULD** is the default: depart from it only for a reason you state.
+**MUST NOT** are requirements. **SHOULD** and **SHOULD NOT** are the default: depart from them only
+for a reason you state. **MAY** is a permission.
 
 ## How to apply the rules
 

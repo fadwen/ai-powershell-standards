@@ -34,9 +34,10 @@ each tool that the statements were last measured on.
 | Analyzer settings | A PSScriptAnalyzer settings file that checks the layout rules. |
 | Tools | An installer, a script that checks code against the rules, the generator, the quality gate, the credential scan that the installer can add to a project, and a check for newer releases of the pinned modules and tools. |
 
-Every rule has an ID, such as `ERR-10`, and says whether it is a requirement (MUST) or a default
-(SHOULD). The rules are written to be checked against the code in front of the reader, and each
-topic file gives the reason and an example for the rules that need one.
+Every rule has an ID, such as `ERR-10`, and says whether it is a requirement (MUST, MUST NOT), a
+default (SHOULD, SHOULD NOT), or a permission (MAY). The rules are written to be checked against the
+code in front of the reader, and each topic file gives the reason and an example for the rules that
+need one.
 
 The numbers are not consecutive, and a gap does not mean that a rule is missing. The core rules are
 a selection from the topic files, each under the ID it has there, so the core lists STY-02 and
