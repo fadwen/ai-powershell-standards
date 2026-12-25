@@ -8,7 +8,8 @@ Each heading names the rule. "The sample" is the code under the same rule in tha
 
 Unless a paragraph says otherwise, a measurement ran on Windows with PowerShell 7.6.11, PowerShell
 7.7.1, and Windows PowerShell 5.1. Each of those ran with strict mode off and with
-`Set-StrictMode -Version Latest`, and the two modes gave the same results.
+`Set-StrictMode -Version Latest`, and the two modes gave the same results. The error preference was
+`Continue` where a paragraph does not name another one.
 
 ## SEC-09
 
@@ -23,13 +24,19 @@ runs did not include that release.
 A redirect to an address that needs the credential ended with an error, because the second request
 had no `Authorization` header. That request went to the same host.
 
+The calls with `-Credential` and `-UseDefaultCredentials` used an `http://` address. PowerShell 7
+refuses such a call before it sends a request, with the error
+`WebCmdletAllowUnencryptedAuthenticationRequiredException`. On PowerShell 7 the calls therefore
+passed `-AllowUnencryptedAuthentication`.
+
 A credential passed as `-Credential` alone was not sent to the other host, and that request ended
 with an error. With `-UseDefaultCredentials`, the versions differ. The other host asked for Windows
 authentication:
 
 - PowerShell 7 did not answer and ended with an error.
 - Windows PowerShell 5.1 began to authenticate there as the current user. The test server ended that
-  exchange after its first message.
+  exchange after its first message. When the other host did not ask, it sent no `Authorization`
+  header there.
 
 With `-MaximumRedirection 0`, no request reached the address that the redirect named, on all three
 versions:
@@ -78,25 +85,37 @@ repository make one where the runner allows it, and a symbolic link to a folder 
 The next measurement was for paths that the function cannot look at. One was a junction whose
 attributes the caller may not read, in a folder that the caller may not list. The other was a path
 that holds a null character. For each, the function answered `$false` and wrote one error, and with
-`-ErrorAction SilentlyContinue` it answered `$false` alone. Without the outer `try`, the function
-answered `$true` for the junction to a caller that has no `try`. To a caller that made the call
-inside `try`, the same function gave no answer, because the `catch` of the caller received the
+`-ErrorAction SilentlyContinue` it answered `$false` alone. To a caller that made the call inside
+`try`, the function without the outer `try` gave no answer. The `catch` of the caller received the
 error.
 
 The guard was measured with the denied junction and a file behind it. The caller had no `try`. It
-held the call in `if (-not (Test-PathInRoot ...)) { return }` and then read the file:
+held the call in `if (-not (Test-PathInRoot ...)) { return }` and then read the file. Three forms of
+the function were compared:
 
-| The function, when it cannot look | What the caller did |
-| --- | --- |
-| Ends with a terminating error | Read the file behind the junction, also when it was called with `-ErrorAction SilentlyContinue` |
-| Answers `$false` and writes the error | Refused |
-| Answers `$false`, and the call passes `-ErrorAction Stop` or the script sets the preference `Stop` | Read nothing, and the script ended there with exit code 1 |
+- A: the sample, which answers `$false` and writes the error.
+- B: the sample without the outer `try`.
+- C: the sample with a terminating error in place of the written one.
+
+| The caller | A | B | C |
+| --- | --- | --- | --- |
+| Preference `Continue`, or `-ErrorAction SilentlyContinue` on the call | Refused | Read the file, because the answer was `$true` | Read the file, without an answer |
+| `-ErrorAction Stop` on the call | Ended with exit code 1 | Read the file, without an answer | Read the file, without an answer |
+| `$ErrorActionPreference = 'Stop'` in the script, with the function dot-sourced into it | Ended with exit code 1 | Ended with exit code 1 | Ended with exit code 1 |
+| The same, with the function in a module and the script in the global scope, as `-File` starts it | Ended with exit code 1 | Ended with exit code 1 | Ended with exit code 1 |
+| The same, with the function in a module and the script in a scope of its own | Refused | Read the file, because the answer was `$true` | Ended with exit code 1 |
+
+A caller that ended read nothing. The first two rows were the same for a function that was
+dot-sourced and for one in a module.
 
 For the root of a drive, the root was a drive made by `subst`, with the process directory below it.
 The function returned `$false` for the junction and `$true` for a folder beside it. The root was
 written with its separator, as in `R:\`. Written as `R:`, it is a relative path. The function then
 took the process directory as the root. It answered `$true` for the name of the junction, because
 nothing of that name exists there.
+
+With the roots `.`, `C:`, and `\`, the function also resolved another folder than the one that the
+caller meant. It answered `$true` for a path through a junction in the folder of the caller.
 
 For a file inside the root that is a hard link to a file outside it, the function returned `$true`.
 A write to that path changed the content of the other file.

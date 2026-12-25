@@ -208,7 +208,8 @@ A redirect does the same to any request, paged or not: the cmdlet follows it wit
 the credential, and the answer for an anonymous caller, with no error, where it does not. A key in
 another header goes with the redirect to any host. A credential passed as `-Credential` alone was
 not sent to the other host. With `-UseDefaultCredentials`, Windows PowerShell 5.1 began to
-authenticate at the other host as the current user, and PowerShell 7 did not.
+authenticate as the current user at another host that asked for Windows authentication. PowerShell 7
+did not.
 
 With `-MaximumRedirection 0`, no request reaches the address that the redirect names, on all three
 versions. PowerShell 7 raises the refused redirect as an error whose exception carries the reply,
@@ -405,9 +406,10 @@ function Test-PathInRoot {
 }
 ```
 
-`Root` must already be an absolute path, and it may be the root of a drive, written `R:\`. `R:`
-alone is a relative path. The function returns `$false` for `..\secret.txt`, for an absolute path
-outside the root, and for a sibling folder whose name starts with the root's name.
+`Root` must already be an absolute path, and it may be the root of a drive, written `R:\`. When
+`Root` is not a full path, such as `.`, `R:`, or `\`, the function looks at another folder. It can
+then answer `$true` for a link. The function returns `$false` for `..\secret.txt`, for an absolute
+path outside the root, and for a sibling folder whose name starts with the root's name.
 
 The comparison of the two texts is not enough. Take a junction inside the root that points to a
 folder outside it, on Windows. The comparison alone answers that `<junction>\a.txt` is inside the
@@ -418,19 +420,25 @@ looked at, so a root that is reached through a junction is still a root.
 
 The function answers `$false` when it cannot look, and reports why with a non-terminating error. It
 does so for a junction whose attributes the caller may not read, and for a path that holds a null
-character. Without the outer `try` the failed read ends only its own statement. For a caller that
-has no `try`, the function then goes on to answer `$true`.
+character. Without the outer `try` the failed read ends only its own statement. The function then
+goes on to answer `$true`, unless the caller made the call inside `try` or the function sees the
+error preference `Stop`.
 
 The answer is `$false` and not a terminating error, because the function is a guard, and the
 shortest guard does not stop on one. A terminating error from a command in the condition of an `if`
-ends that `if` statement, and the caller goes on with the next one (ERR-24).
+ends that `if` statement. The caller goes on with the next one, unless its own error preference is
+`Stop` (ERR-24).
 
 Take a caller without `try` that holds the call in `if (-not (Test-PathInRoot ...)) { return }` and
 then reads the file. When the function ended with a terminating error, that caller read a file
 behind a junction that the function could not look at. It did so with
-`-ErrorAction SilentlyContinue` as well. When the function answers `$false` and writes the error,
-the caller refuses. With `-ErrorAction Stop` on the call, or the preference `Stop` in the script,
-the script ends there and reads nothing.
+`-ErrorAction SilentlyContinue` and with `-ErrorAction Stop` on the call as well. Only the
+preference `Stop` in the script prevented it.
+
+When the function answers `$false` and writes the error, the same caller refuses. If the call to
+that function passes `-ErrorAction Stop`, the script ends there and reads nothing. The preference
+`Stop` in the script does the same where the function sees it. A function in a module does not
+always see it (ERR-24), and the caller then refuses.
 
 The failure is still reported, as ERR-13 has it for an item that fails, and the answer that the
 caller receives is the one that changes nothing (STY-52).

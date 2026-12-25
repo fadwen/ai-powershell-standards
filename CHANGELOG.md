@@ -42,8 +42,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps each conclusion and each caution. It names the rules that have evidence. The installer copies
   the new folder, and no agent loads it automatically. An agent that works on a script thus loads
   about 7,500 bytes less. No rule changed.
-- The SEC-12 note says that the root of a drive is written with its separator, as in `R:\`. `R:` alone
-  is a relative path, and `Test-PathInRoot` then checks another folder.
+- The SEC-12 note says what happens when the root is not a full path, such as `.`, `R:`, or `\`: the
+  function looks at another folder and can answer `$true` for a link. It also says which error
+  preferences let a caller go on after a guard that ends with an error.
 - The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
   PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around
   the call counts some arrays wrongly on one version or the other, with and without parentheses
