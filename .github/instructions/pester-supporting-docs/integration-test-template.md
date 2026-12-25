@@ -596,9 +596,9 @@ order of a collection; add index assertions after a count when order is part of 
 
 `Export-Thing` writes with `[System.IO.File]::WriteAllText()` and passes a failure on with
 `$PSCmdlet.ThrowTerminatingError($_)`. `Should-Throw -ExceptionType` compares the outer exception,
-which is a `MethodInvocationException` when an advanced function raised the failure. The test
-asserts that type and then reads the original exception from the error record that `Should-Throw`
-returns.
+which is a `MethodInvocationException` when an advanced function passes the failure on in this way.
+A bare `throw` in its `catch` would give the original exception. The test asserts that type and then
+reads the original exception from the error record that `Should-Throw` returns.
 
 ### Workflows, Partial Failures, And Consistency
 
