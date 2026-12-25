@@ -87,6 +87,10 @@ instructions shows them together.
 
 ## Notes and examples
 
+The full measurements for FUN-07, FUN-13, and FUN-28 are in
+`.github/instructions/powershell-evidence/powershell-functions.md`. Read that file to check or
+dispute a statement. You do not need it to apply a rule.
+
 The fragments below omit comment-based help to stay short. A real function carries it.
 
 **FUN-04.** A `return` in `begin` that was meant to cancel the command lets `process` run for every
@@ -129,9 +133,7 @@ script block of `Start-Job`, `Start-ThreadJob`, or `ForEach-Object -Parallel`.
 given `-Force`, a nested function finds no `Force` key in `$PSBoundParameters`, and it does see a
 variable that the outer function assigned first.
 
-**FUN-07.** Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for two
-calculated properties that a loop builds for the columns `A` and `B` of a row with the values 1
-and 2:
+**FUN-07.** Here a loop builds two calculated properties, for the columns `A` and `B` of a row:
 
 ```powershell
 $properties = foreach ($name in 'A', 'B') {
@@ -140,24 +142,19 @@ $properties = foreach ($name in 'A', 'B') {
 $row | Select-Object -Property $properties
 ```
 
-Without `.GetNewClosure()` both properties read column `B` and the result was 2 and 2. With it the
-result was 1 and 2. A loop is the common case. The same holds for any variable that changes after
-the block is made.
+Without `.GetNewClosure()` both properties read column `B`. With it, each one reads its own column.
+A loop is the common case. The same holds for any variable that changes after the block is made.
 
 The closure is bound to a new dynamic module of its own, with a copy of the variables of the scope
-that made it. It does not run in the module of the function that made it. Measured on the same
-three versions, for blocks that a function of a module makes in a loop:
+that made it. It does not run in the module of the function that made it. In a module, a closed
+block therefore has these limits:
 
-| The block | Without `.GetNewClosure()` | With it |
-| --- | --- | --- |
-| Calls a private function of the module | Runs, with the last value | `CommandNotFoundException` |
-| The same call in a calculated property | The last column, twice | An empty value, and no error |
-| Reads a `$script:` variable of the module | The value | Empty, also under strict mode |
-| Calls a command that the function captured, and reads its local copy | Runs, with the last value | Runs, with its own value |
+- A call to a private function of the module raises a `CommandNotFoundException`. In a calculated
+  property, the same call gives an empty value and no error.
+- A `$script:` variable of the module is empty, also under strict mode.
 
-The second row is the sample above with a private function in it, and it fails without a word.
-The last row is the way round it. `Get-Command` returns the private function while the code still
-runs in the module, and `&` runs it from the closure:
+Capture both before the block is made. `Get-Command` returns the private function while the code
+still runs in the module, and `&` runs it from the closure:
 
 ```powershell
 $formatCommand = Get-Command -Name Format-PrivateValue
@@ -170,9 +167,9 @@ $properties = foreach ($name in 'A', 'B') {
 `Format-PrivateValue` and `$script:defaultUnit` stand for the module's own. The copies are taken
 when the block is made: a later change to `$script:defaultUnit` does not reach the block.
 
-A closure does nothing for a block that is passed to a job. Measured on PowerShell 7.6.11 and
-Windows PowerShell 5.1 with `Start-Job` in the loop: the block read an empty `$name` with and
-without `.GetNewClosure()`, and `$using:name` gave `A` and `B` (FUN-05).
+A closure does nothing for a block that is passed to a job. With `Start-Job` in the loop, the block
+reads an empty `$name`, with and without `.GetNewClosure()`. `$using:name` gives each value
+(FUN-05).
 
 **FUN-10.** `PSTypeName` becomes the object's first type name. It is not a property of the object, so
 read it with `$object.PSObject.TypeNames[0]`, not `$object.PSTypeName`.
@@ -230,11 +227,9 @@ $null = New-Item -Path $reportDirectory -ItemType Directory -Force
 ```
 
 **FUN-13.** `Add-Member` changes the object that it is given, and a function receives the caller's
-object, not a copy. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: a
-function that added a `Key` property to its input with `Add-Member` left that property on the
-caller's object, and a second call with the same object wrote the error `MemberAlreadyExists`. A
-function that builds a new object left the caller's object as it was, and the second call gave the
-same result as the first:
+object, not a copy. A function that adds a `Key` property to its input with `Add-Member` leaves that
+property on the caller's object. A second call with the same object then writes the error
+`MemberAlreadyExists`. A function that builds a new object leaves the caller's object as it was:
 
 ```powershell
 process {
@@ -251,27 +246,22 @@ process {
 }
 ```
 
-The new object gets a type name of its own (FUN-10). It does not carry the type name of the input:
-without the `PSTypeName` key, the copy of an object of the type `Contoso.Record` had only the type
-names of a `PSCustomObject`.
+The new object gets a type name of its own (FUN-10). It does not carry the type name of the input.
 
 The dictionary is created with a comparer because the property names are keys that come from the
-input (STY-24). Measured on the same three versions for an input with four properties, whose names
-are `e` with an acute accent as one character and as two, and `ab` with and without a soft hyphen
-after it: with `[ordered]@{}` in place of that dictionary, the copy had all four on PowerShell 7
-and only the second of each pair on Windows PowerShell 5.1, with no error. With the comparer it
-had all four on the three versions. `OrdinalIgnoreCase` matches an object, which cannot hold two
-properties whose names differ by case alone.
+input (STY-24). With `[ordered]@{}` in place of that dictionary, two names that only look the same
+become one key on Windows PowerShell 5.1. The copy then has only the second property, and no error
+appears. `OrdinalIgnoreCase` matches an object, which cannot hold two properties whose names differ
+by case alone.
 
-The copy is of the top level only. For an input whose `Tags` property holds a `List[string]`, the
-`Tags` of the copy was the same list, so a function that adds to it changes the caller's object.
-Copy such a value as well before changing it: with
-`$copy['Tags'] = [System.Collections.Generic.List[string]]::new([string[]]$item.Tags)`, an added
-tag left the caller's list as it was.
+The copy is of the top level only. When the `Tags` property of the input holds a `List[string]`, the
+`Tags` of the copy is the same list. A function that adds to it changes the caller's object. Copy
+such a value as well before changing it, as in
+`$copy['Tags'] = [System.Collections.Generic.List[string]]::new([string[]]$item.Tags)`.
 
 The loop is for an object. The `PSObject.Properties` of a dictionary are its own members, `Keys`,
-`Values`, `Count`, and the rest, and not its entries (FUN-26): for `@{ Name = 'n' }` the loop
-copied seven such members and no `Name`. Copy a dictionary into a new dictionary:
+`Values`, `Count`, and the rest, and not its entries (FUN-26). Copy a dictionary into a new
+dictionary:
 
 ```powershell
 $copy = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
@@ -280,13 +270,10 @@ foreach ($entry in $item.GetEnumerator()) {
 }
 ```
 
-The comparer of the copy is the one that the source compares its keys with, or a key of the
-source is lost in the copy. `Ordinal` loses none, whatever the source uses, which is why the
-sample has it. A copy that is then read by key takes the comparer of the source: for a
-`Dictionary[string, object]` that is its `Comparer` property, and for `@{}` it is
-`OrdinalIgnoreCase` on PowerShell 7 (STY-24). A source with five keys under an ordinal comparer,
-the four names above and `AB`, kept all five in this copy on the three versions. Copied into
-`[ordered]@{}` it kept four on PowerShell 7 and two on Windows PowerShell 5.1.
+The comparer of the copy is the one that the source compares its keys with, or a key of the source
+is lost in the copy. `Ordinal` loses none, whatever the source uses, which is why the sample has it.
+A copy that is then read by key takes the comparer of the source: for a `Dictionary[string, object]`
+that is its `Comparer` property, and for `@{}` it is `OrdinalIgnoreCase` on PowerShell 7 (STY-24).
 
 For an object, `$item | Select-Object -Property *, @{ Name = 'Key'; Expression = { ... } }` gave
 the same properties and is the shorter form. Its result has the type name
@@ -471,38 +458,27 @@ if (-not $server) {
 $connection = Connect-Database -Server $server -ErrorAction Stop
 ```
 
-**FUN-28.** A CSV header or a JSON key can hold `[`, `]`, `*`, or `?`. Measured on PowerShell
-7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for rows with the properties `Price[USD]`,
-`PriceU`, and `PriceS`, where `$name` holds `Price[USD]`:
+**FUN-28.** A CSV header or a JSON key can hold `[`, `]`, `*`, or `?`. As a pattern, `Price[USD]`
+matches the columns `PriceU` and `PriceS`, and not the column `Price[USD]` itself. In rows that have
+the three columns, the commands do this with the name `Price[USD]`:
 
-| Call | Result |
-| --- | --- |
-| `Select-Object -Property $name` | The columns `PriceU` and `PriceS`, no error |
-| `Select-Object -Property * -ExcludeProperty $name` | Keeps `Price[USD]` and drops `PriceU` and `PriceS`, no error |
-| `Format-Table`, `Format-List`, and `ConvertTo-Html` with `-Property $name` | The columns `PriceU` and `PriceS`, no error |
-| `Measure-Object -Property $name -Sum` | The sums of `PriceU` and of `PriceS`, no error |
-| `Sort-Object -Property $name -Descending` | The order of `PriceS`, no error |
-| `Where-Object -Property $name -EQ -Value 3` | No rows, and the error `AmbiguousPropertyName` for each row |
-| `Group-Object -Property $name`, `Compare-Object -Property $name` | The error `ExpressionGlobbing2` |
-| `Select-Object -ExpandProperty $name` | The error `MutlipleExpandProperties` for each row |
-| `ForEach-Object -MemberName $name` | The error `AmbiguousPropertyOrMethodName` for each row |
-| `$row.$name` and `$row.PSObject.Properties[$name].Value` | The value of `Price[USD]` |
+- `Select-Object`, `Format-Table`, `Format-List`, `ConvertTo-Html`, `Measure-Object`, and
+  `Sort-Object` use the other columns, and no error appears.
+- `-ExcludeProperty` of `Select-Object` keeps `Price[USD]` and drops the other columns, and no error
+  appears.
+- `Where-Object` with `-EQ` returns no rows, and writes an error for each row.
+- `Group-Object`, `Compare-Object`, `-ExpandProperty` of `Select-Object`, and `-MemberName` of
+  `ForEach-Object` raise an error.
 
-The rows were four, and each of the three columns puts them in another order, so the order that
-`Sort-Object` returned could be read: it was that of `PriceS` on all three versions, for three
-orders of the input.
+`$row.$name` and `$row.PSObject.Properties[$name].Value` read the column itself.
 
-The wrong answer does not need a second column that the pattern matches. For an object that has
-`Price[USD]` with the value 3 and no such column, `Where-Object -Property $name -EQ -Value 3`
-returned no row, and outside strict mode it wrote no error. `Select-Object -Property $name`
-returned an object without properties on PowerShell 7, and the `Price[USD]` column on 5.1.
+The wrong answer does not need a second column that the pattern matches. Without one, `Where-Object`
+with `-EQ` returns no rows, and outside strict mode it writes no error. `Select-Object -Property`
+then returns an object without properties on PowerShell 7, and the `Price[USD]` column on 5.1.
 
-`[WildcardPattern]::Escape()` does not repair the calls. With the escaped name, `Select-Object`
-returned a property whose name holds the backticks, `Measure-Object` ended with an error,
-`Group-Object` returned one group without a name, and `Where-Object` returned no rows.
-`Sort-Object` did not sort: PowerShell 7 returned the rows in the order in which they came, and
-5.1 in an order that matched no column and changed with the input. A script block that reads the
-property gave the right result with each command, on all three versions:
+`[WildcardPattern]::Escape()` does not repair the calls. With the escaped name, `Select-Object`,
+`Measure-Object`, `Group-Object`, `Where-Object`, and `Sort-Object` each gave a wrong result or an
+error. A script block that reads the property gives the right result with each command:
 
 ```powershell
 $getValue = { $_.PSObject.Properties[$name].Value }
