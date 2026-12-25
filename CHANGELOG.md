@@ -37,15 +37,20 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The full measurements for seven style rules, three function rules, five security rules, and eight
-  testing rules are in new files, one for each rule file, under
-  `.github/instructions/powershell-evidence/`. The rule file keeps each conclusion and each caution.
-  It names the rules that have evidence. The installer copies the new folder, and no agent loads it
-  automatically. An agent that works on a script thus loads about 7,000 bytes less, and one that
-  works on a test file about 9,000 bytes less. No rule changed.
+- The full measurements for some rules are in new files under
+  `.github/instructions/powershell-evidence/`, one for each rule file. The rule file keeps each
+  conclusion and each caution. It names the rules that have evidence. The installer copies the new
+  folder, and no agent loads it automatically. An agent that works on a script thus loads about
+  7,000 bytes less, and one that works on a test file about 9,000 bytes less. No rule changed. The
+  files cover:
+  - seven style rules;
+  - three function rules;
+  - five security rules;
+  - eight testing rules.
 - The testing notes say which exception `Should-Throw -ExceptionType` compares for a failed .NET
-  method call in a function. For an advanced function it is the `MethodInvocationException`. For a
-  function without `[CmdletBinding()]`, Pester 6.3.0 compares the exception that the method raised.
+  method call in a function. For an advanced function it is the `MethodInvocationException`, unless
+  a bare `throw` passed the failure on. For any other function, Pester 6.3.0 compares the exception
+  that the method raised, unless a `throw $_` passed it on.
 - The SEC-12 note says what happens when the root is not a full path, such as `.`, `R:`, or `\`: the
   function looks at another folder and can answer `$true` for a link. It also says which error
   preferences let a caller go on after a guard that ends with an error.
