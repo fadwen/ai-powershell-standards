@@ -128,17 +128,14 @@ param(
 )
 ```
 
-A help block that stands directly above a function is the help of that function (DOC-02), also
-when it was written for the script. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows
-PowerShell 5.1, for a script that has no `param()` block:
+A help block that stands directly above a function is the help of that function (DOC-02), also when
+it was written for the script. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows
+PowerShell 5.1, with strict mode off and on. With one blank line between the two, `Get-Help` on the
+script shows the file name and no synopsis. With two, or with another statement between them, it
+shows the synopsis. `param()` counts as one when `[CmdletBinding()]` stands above it, or a blank
+line before or after it.
 
-| Between the help block and the function | `Get-Help` on the script |
-| --- | --- |
-| One blank line | The file name, no synopsis |
-| Two blank lines | The synopsis |
-| A `param()` block, or another statement | The synopsis |
-
-STY-07 already puts two blank lines above a function. Here they decide whose help the block is.
+The two blank lines of STY-07 thus decide whose help the block is.
 
 **DOC-04.** In help written with `#` lines, an ordinary comment directly above the first keyword makes
 the whole block an ordinary comment:
