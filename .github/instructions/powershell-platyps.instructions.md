@@ -11,7 +11,7 @@ description: "Rules for PowerShell module help built with Microsoft.PowerShell.P
 These rules apply to the help Markdown under a module's `docs` folder and to the scripts that build
 it. A module that exports commands writes their help as Markdown, and ships it compiled as external
 help (MAML) that `Get-Help` reads. Functions that are not exported, and standalone scripts, use
-comment-based help instead; see `.github/instructions/powershell-help.instructions.md`.
+comment-based help instead. See `.github/instructions/powershell-help.instructions.md`.
 
 ## Rules
 
@@ -20,8 +20,9 @@ comment-based help instead; see `.github/instructions/powershell-help.instructio
   be used.
 - **PLT-02** The Markdown under `docs/<ModuleName>/` is the source of help for exported commands. The
   compiled `en-US/<ModuleName>-Help.xml` is build output and MUST NOT be edited by hand.
-- **PLT-03** Syntax blocks and parameter metadata in the Markdown are generated. To change them,
-  change the function and run `Update-MarkdownCommandHelp`; they MUST NOT be edited by hand.
+- **PLT-03** Syntax blocks and parameter metadata in the Markdown are generated. To change them, change
+  the function and run `Update-MarkdownCommandHelp`. The blocks and the metadata MUST NOT be edited by
+  hand.
 - **PLT-04** Every exported function carries `.EXTERNALHELP <ModuleName>-Help.xml` inside its
   `<# ... #>` block. Add it only after the Markdown has first been generated from the function's
   comment-based help.
@@ -218,7 +219,7 @@ Measure-PlatyPSMarkdown -Path ./docs/ModuleName/*.md |
 `-Path $_.FilePath` binds one value before the pipeline runs and fails.
 
 The update adds what it can verify and keeps the existing text. It writes backup files next to the
-originals; compare against them before committing. Two things it cannot infer:
+originals. Compare against them before committing. Two things it cannot infer:
 
 - Output types come from `[OutputType()]` on the function.
 - Wildcard support is shown only when the parameter has `[SupportsWildcards()]`.
@@ -278,8 +279,8 @@ $null = New-Item -Path $cultureFolder -ItemType Directory -Force
 Copy-Item -LiteralPath ./maml/ModuleName/ModuleName-Help.xml -Destination $cultureFolder -Force
 ```
 
-`maml/` is a build intermediate; add it to `.gitignore`. Whether `en-US/` is committed or produced
-only when the package is built is each project's decision; when it is committed, the drift gate
+`maml/` is a build intermediate. Add it to `.gitignore`. Whether `en-US/` is committed or produced
+only when the package is built is each project's decision. When it is committed, the drift gate
 below is what keeps it current. Add a culture folder for each language when the module is localized.
 
 `about_*.help.txt` files are plain text written by hand and go in the same culture folder. The topic

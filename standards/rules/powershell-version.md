@@ -6,7 +6,7 @@ write for and which features that version has.
 The support lifecycle and its dates were checked against Microsoft's documentation, the
 PowerShell releases on GitHub, and the .NET release index on 2026-11-17. A statement that was
 measured names the release that it was run on. A version is supported until its end-of-support
-date; compare that date with today's date instead of relying on the wording here.
+date. Compare that date with today's date instead of relying on the wording here.
 
 ## Rules
 
@@ -77,9 +77,9 @@ code. If the question cannot be asked, VER-01 applies: write for 7.6 and say tha
 assumed.
 
 PowerShell 7.7 is opt-in. Use a feature that 7.7 added only when the project declares 7.7, with
-`#requires -Version 7.7` or `PowerShellVersion = '7.7'`; without that declaration the target is 7.6
+`#requires -Version 7.7` or `PowerShellVersion = '7.7'`. Without that declaration the target is 7.6
 (VER-01, VER-04). Code written for 7.6 is also run on 7.7 by anyone who has installed it, so check
-it against the behaviour that 7.7 changed, which is listed below.
+it against the behavior that 7.7 changed, which is listed below.
 
 `#requires -Version 7.0` is obsolete, because that version is retired. To say "any PowerShell 7",
 name the lowest supported version: 7.6 since 10-Nov-2026, when 7.4 and 7.5 left support.
@@ -135,7 +135,7 @@ so one helper can take every command of the module with it.
 | `Register-ArgumentCompleter -NativeFallback` | One completer for native commands that have none |
 | `.PSForEach()`, `.PSWhere()` | Aliases for the `.ForEach()` and `.Where()` intrinsic methods. Prefer them when `.ForEach()` or `.Where()` collides with a method of the object's own type, as `.ForEach()` does on a `List[T]`. |
 | Redirection to a variable | `Get-Item -LiteralPath $path 2>&1 > variable:itemResult` |
-| `PipelineStopToken` on `Cmdlet` | For binary cmdlets: a `CancellationToken` that is signalled when the pipeline stops |
+| `PipelineStopToken` on `Cmdlet` | For binary cmdlets: a `CancellationToken` that is signaled when the pipeline stops |
 
 ### Added in PowerShell 7.7
 
@@ -169,11 +169,11 @@ These features are always on from the version shown. Do not tell users to enable
 PowerShell 7.7 promotes no feature. `PSLoadAssemblyFromNativeCode`,
 `PSSerializeJSONLongEnumAsNumber`, and `PSProfileDSCResource` are still experimental in it.
 
-### Behaviour that changed
+### Behavior that changed
 
-Code MUST NOT depend on the older behaviour.
+Code MUST NOT depend on the older behavior.
 
-Each row for 7.7 was measured on PowerShell 7.7.1, and the older behaviour on PowerShell 7.6.11 and
+Each row for 7.7 was measured on PowerShell 7.7.1, and the older behavior on PowerShell 7.6.11 and
 Windows PowerShell 5.1. The rows for 7.6.5, 7.6.7, and 7.6.10 are servicing releases of 7.6: they
 were measured on 7.6.11, and 7.7.1 behaves the same way.
 
@@ -228,10 +228,10 @@ starts with the header line on all three.
 
 On Windows, some of these still resolve in PowerShell 7 through the Windows PowerShell compatibility
 session. That path is slow, exists only on Windows, and returns deserialized objects without methods,
-so do not rely on it. `Send-MailMessage` exists in PowerShell 7 but is obsolete; do not use it in new
+so do not rely on it. `Send-MailMessage` exists in PowerShell 7 but is obsolete. Do not use it in new
 code.
 
-### Behaviour that differs on Windows PowerShell 5.1
+### Behavior that differs on Windows PowerShell 5.1
 
 None of these raises a parse error. Each was measured on PowerShell 7.6 and Windows PowerShell 5.1.
 
@@ -252,7 +252,7 @@ archive entry by entry, with `/` in the names, when it must open on another plat
 status as an integer, not by name.
 
 A statement used as an expression enumerates its output on both versions. A `WebHeaderCollection`
-assigned from an `if` expression therefore arrives as an array of its key names; assign it inside
+assigned from an `if` expression therefore arrives as an array of its key names. Assign it inside
 the branch instead.
 
 Windows PowerShell 5.1 uses `[System.Net.ServicePointManager]::SecurityProtocol`. Where that is
@@ -365,7 +365,7 @@ if (-not $onWindows) {
 The test also runs under strict mode on Windows PowerShell 5.1, where `$IsWindows` does not exist:
 `-or` does not evaluate its right side when the left side is true.
 
-Report the .NET runtime when diagnosing behaviour that differs by platform. The value starts with
+Report the .NET runtime when diagnosing behavior that differs by platform. The value starts with
 `.NET 10` on PowerShell 7.6 and with `.NET Framework 4.8` on Windows PowerShell 5.1:
 
 ```powershell

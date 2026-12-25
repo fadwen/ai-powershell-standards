@@ -1,8 +1,8 @@
 # Mocking Patterns Guide
 
 Patterns for `Mock`, `Should-Invoke`, and `InModuleScope`. The rules are TST-20 to TST-24 in the
-[Pester rules](../powershell-pester.instructions.md); this guide holds the detail behind them. Every
-statement about behaviour was checked by running it on Pester 6.3.0.
+[Pester rules](../powershell-pester.instructions.md). This guide holds the detail behind them. Every
+statement about behavior was checked by running it on Pester 6.3.0.
 
 The examples use the module from the Pester rules: `ModuleName`, whose public function `Get-Thing`
 calls `Invoke-RestMethod`.
@@ -134,7 +134,7 @@ It 'Keeps the state of a thing that was added to the cache' {
 ### How Long A Mock Lasts
 
 A mock lasts until the block that declared it ends, and Pester then restores the command. The mock
-itself needs no cleanup code; state that mocks share does, as "Mocks That Share State" shows.
+itself needs no cleanup code. But state that mocks share needs it, as "Mocks That Share State" shows.
 
 | Declared in | Applies to |
 | --- | --- |
@@ -196,7 +196,7 @@ real. Define a mock that setup code depends on in an enclosing `BeforeAll` (TST-
 `BeforeEach` for mocks that only the tests themselves call.
 
 `Should-Invoke` counts the calls made inside the current `It`. A call made in `BeforeAll` is outside
-every `It`, so assert it with `-Scope Context`. Both were measured on Pester 6.3.0; the Pester rules
+every `It`, so assert it with `-Scope Context`. Both were measured on Pester 6.3.0. The Pester rules
 show a complete example.
 
 ## Patterns
@@ -390,7 +390,7 @@ It 'Reports the age of the report in days' {
 
 ### The File System
 
-Mock the file commands with realistic behaviour when a unit test is to stay off the disk. The mocks
+Mock the file commands with realistic behavior when a unit test is to stay off the disk. The mocks
 of `Test-Path`, `Get-Content`, `Set-Content`, `New-Item`, and `Remove-Item` then share an in-memory
 store, in the way that "Mocks That Share State" describes:
 
@@ -449,7 +449,7 @@ It 'Reports a settings file that cannot be read' {
 
 An executable is mocked by its name, and it must be installed where the tests run, because Pester
 cannot mock a command that it cannot find. The function under test reads `$LASTEXITCODE` (ERR-23),
-so the mock sets it. It must write to PowerShell's own variable in the global scope; a plain
+so the mock sets it. It must write to PowerShell's own variable in the global scope. A plain
 assignment stays inside the mock:
 
 ```powershell
@@ -568,7 +568,7 @@ It 'Reads the free memory through the session and closes the session' {
 To count the calls to a command that should still do its work, or to run the real command for some
 calls only, capture the command before the test and call it with the parameters of the mocked call.
 Pester provides those as `$PesterBoundParameters`. From Pester 6.3.0 the mocked command, called by
-its name in the body of a mock that has no `-ModuleName`, is the real command as well; on 6.2.0
+its name in the body of a mock that has no `-ModuleName`, is the real command as well. On 6.2.0
 that call reaches the mock again and ends with a call depth overflow. The captured command works
 on both:
 
@@ -653,7 +653,7 @@ It 'Does not call the service when -WhatIf is passed' {
 
 Record the calls in a list that the mocks add to, then assert the count and each position. From
 Pester 6.3.0, `$calls | Should-BeCollection @('Connect', 'Query', 'Disconnect')` asserts the order
-as well; on 6.2.0 it passes for the same items in any order (TST-14).
+as well. On 6.2.0 it passes for the same items in any order (TST-14).
 
 ```powershell
 It 'Connects before it queries and disconnects last' {

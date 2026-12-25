@@ -20,7 +20,7 @@ The template tests the module `ModuleName` from the [unit test template](./unit-
 - `Read-ThingFile -Root <string> -ChildPath <string>` reads a file below a root folder. It resolves
   the path and refuses one that leaves the root, with the error ID `PathOutsideRoot` (SEC-12).
 - `Connect-ThingService -Credential <PSCredential>` signs in to the service. Without a credential it
-  fails with the error ID `CredentialRequired`; it does not prompt (SEC-05). It writes a verbose
+  fails with the error ID `CredentialRequired`. It does not prompt (SEC-05). It writes a verbose
   message, and a failed sign-in has the error ID `SignInFailed`.
 
 ## The Test File
@@ -838,7 +838,7 @@ the test (TST-16).
 For a refusal, `Should-NotInvoke` on the protected action is stronger evidence than `Should-Throw`,
 because a function can throw after it has done the damage. The access-control tests assert both for
 a role, a path, and a session. For SEC-05, mock `Get-Credential` and `Read-Host` in the module and
-assert that neither was called; the mock also keeps a defective function from waiting for input.
+assert that neither was called. The mock also keeps a defective function from waiting for input.
 
 ### The Shape Of An Object
 

@@ -1,8 +1,8 @@
 # Pester 6 Assertion Guide
 
 Reference for the `Should-*` assertions. The rules are TST-10 to TST-17 in the
-[Pester rules](../powershell-pester.instructions.md); this guide holds the detail behind them. Every
-statement about behaviour was checked by running it on Pester 6.3.0.
+[Pester rules](../powershell-pester.instructions.md). This guide holds the detail behind them. Every
+statement about behavior was checked by running it on Pester 6.3.0.
 
 ## Which Syntax To Use
 
@@ -195,7 +195,7 @@ object is asserted by the name its function gives it (TST-13). Related facts:
   that carries no type name, such as the output of `ConvertFrom-Json`, pass the full name as a
   string: `Should-HaveType 'System.Management.Automation.PSCustomObject'` fails for a number, a
   string, and a hashtable.
-- `PSTypeName` is not a property. `$result.PSTypeName` is `$null`; the name is
+- `PSTypeName` is not a property. `$result.PSTypeName` is `$null`. The name is
   `$result.PSObject.TypeNames[0]`.
 - A piped array arrives as `[Object[]]`. Assert a typed array with `-Actual`, as shown under
   "Pipeline Or -Actual".
@@ -215,7 +215,7 @@ $names | Should-NotContainCollection @('gamma')
 The Pester rules list the results that matter most: `Should-BeCollection` compares the items in
 order unless `-IgnoreOrder` is passed, and `Should-All` fails on an empty input. In addition:
 
-| Assertion | Behaviour |
+| Assertion | Behavior |
 | --- | --- |
 | `1, 1, 2 \| Should-BeCollection @(1, 2, 2) -IgnoreOrder` | Fails. Each value must occur the same number of times. |
 | `1, 2, 3 \| Should-BeCollection @(1, 2)` | Fails. The counts differ. |
@@ -367,7 +367,7 @@ $record.Created | Should-BeAfter 10minutes -Ago
 - `-Expected` is mandatory. It is a `[timespan]` or a number with a unit: `ms`, `s`, `m`, `h`, `d`,
   `w`, or a longer form such as `'1.5hours'`.
 - The failure message contains the measured time.
-- `Should-BeLessThan` cannot compare a `[timespan]` with a number; it stops with
+- `Should-BeLessThan` cannot compare a `[timespan]` with a number. It stops with
   `Could not compare`. Compare `$elapsed.TotalMilliseconds` with a number, or a `[timespan]` with a
   `[timespan]`.
 - `-Ago`, `-FromNow`, and `-Now` compare with the current time. When the code under test reads the
@@ -438,7 +438,7 @@ that later lines depend on, such as a count before an index.
 
 ## Choosing An Assertion
 
-- Assert the narrowest fact that proves the behaviour. `Should-Be 'Active'` is better than
+- Assert the narrowest fact that proves the behavior. `Should-Be 'Active'` is better than
   `Should-NotBeNull` (TST-11).
 - Assert the count before reading an element by index (TST-12).
 - Use `Should-HaveType` rather than asserting on `.GetType().Name` as a string (TST-13).

@@ -3,7 +3,7 @@
 This guide lists the options of the Pester configuration object and explains the ones that are
 easy to get wrong. It supports the testing rules in
 [powershell-pester.instructions.md](../powershell-pester.instructions.md). The option names,
-defaults, and behaviour were read from the configuration object of Pester 6.3.0 and checked by
+defaults, and behavior were read from the configuration object of Pester 6.3.0 and checked by
 running it. `Get-Help about_PesterConfiguration` shows the same list on the installed version.
 
 Do not use emoji in generated code, in documentation, or in test output. Use plain text and ASCII
@@ -41,7 +41,7 @@ read in one place.
 
 The settings files and the runner script are kept in the `Tests` folder, as the layout in
 [Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows. A `build`
-folder beside `Tests` is the alternative; both are one level below the repository root, so the
+folder beside `Tests` is the alternative. Both are one level below the repository root, so the
 scripts are the same in either.
 
 ```powershell
@@ -158,7 +158,7 @@ scripts are the same in either.
 ```
 
 `CodeCoverage.ReportRoot` is left out of the file: when it is not set, `Run.RepoRoot` is used.
-`Run.Throw` and `Run.Exit` are left out as well; the reason is under the [Run](#run) options.
+`Run.Throw` and `Run.Exit` are left out as well. The reason is under the [Run](#run) options.
 
 The paths in the file are relative to the current location when the run starts, which a build
 script does not control. Measured on 6.3.0 with `Run.Path = './Tests/Unit'`: a run started in the
@@ -183,7 +183,7 @@ try {
 ```
 
 The alternative is a file that holds only the options to change and no paths, with the paths set
-in the script from `$PSScriptRoot`. The CI gate script uses this form; see
+in the script from `$PSScriptRoot`. The CI gate script uses this form. See
 [CI/CD Integration Guide](./cicd-integration.md#the-gate-script).
 
 ```powershell
@@ -298,7 +298,7 @@ for. The alternative is to leave it at `Auto`.
 
 The loader reads the standard file, merges the file of the environment over it when that file
 exists, and creates the configuration. The functions are kept in a helper file that the runner
-script dot-sources; see [Test Execution Guide](./test-execution.md#the-test-runner-script).
+script dot-sources. See [Test Execution Guide](./test-execution.md#the-test-runner-script).
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -372,11 +372,11 @@ if ($env:CI -eq 'true' -or $env:BUILD_ID) {
 $configuration = Get-PesterConfiguration -Environment $environment
 ```
 
-The same merge gives settings for an organisation with overrides for one project:
+The same merge gives settings for an organization with overrides for one project:
 
 ```powershell
-# Settings for every project of the organisation
-$organisationSettings = @{
+# Settings for every project of the organization
+$organizationSettings = @{
     CodeCoverage = @{
         CoveragePercentTarget = 80
         OutputFormat = 'JaCoCo'
@@ -393,7 +393,7 @@ $projectSettings = @{
     }
 }
 
-$settings = Merge-Hashtable -Base $organisationSettings -Override $projectSettings
+$settings = Merge-Hashtable -Base $organizationSettings -Override $projectSettings
 $configuration = New-PesterConfiguration -Hashtable $settings
 ```
 
@@ -427,7 +427,7 @@ The configuration has 2 problems:
 
 A settings file with a misspelled key therefore stops the script that loads it, and no separate
 check for unknown keys is needed. The configuration object has no `GetUnknownKeys()` method any
-more; a call to it is an error.
+more. A call to it is an error.
 
 A value that has the right type but is not one of the allowed words is reported when the run
 starts. `Invoke-Pester` writes an error such as
@@ -443,7 +443,7 @@ that named it.
 Check a loaded configuration before the run starts: that the Pester version is the pinned one, that
 the test paths exist, that the folder for the reports exists, and that the coverage target is a
 percentage. A misspelled key has already stopped the creation of the configuration. The function
-reports what it finds and changes nothing; the script that calls it throws.
+reports what it finds and changes nothing. The script that calls it throws.
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -711,12 +711,12 @@ if ($coverage -lt $target) {
 ```
 
 The configured target in CI is 80 (TST-40). The gate in the testing rules compares with the literal
-`80` instead of the configured target; with a target of 80 the two are the same check.
+`80` instead of the configured target. With a target of 80 the two are the same check.
 
 ### Profiler and Breakpoints
 
 By default Pester 6 measures coverage with a profiler-based tracer. Pester 5 set a breakpoint on
-every command by default. `CodeCoverage.UseBreakpoints = $true` selects the breakpoint method; use
+every command by default. `CodeCoverage.UseBreakpoints = $true` selects the breakpoint method. Use
 it only when something depends on breakpoint-based figures.
 
 The tracer is often described as much faster than breakpoints on a large code base. That was not
@@ -727,7 +727,7 @@ breakpoints. With 120 tests that ran 5 percent of the commands, it took 126 and 
 tracer, and 137 and 152 seconds with breakpoints. Measure on the project's own code before choosing
 a method for its speed.
 
-A parallel run always measures with breakpoints, whatever the option says; see
+A parallel run always measures with breakpoints, whatever the option says. See
 [Test Execution Guide](./test-execution.md#coverage-in-a-parallel-run).
 
 ### Report Format and Paths
@@ -759,14 +759,14 @@ its path, and the other appeared only as the line of its failed test, without it
 | --- | --- |
 | `Auto` | The default. Detects what the terminal can do. |
 | `Ansi` | Forces ANSI (VT) escape sequences. |
-| `ConsoleColor` | Uses the console colours of the host and writes no escape sequences. |
-| `Plaintext` | No colour. The best choice when the log is captured. |
+| `ConsoleColor` | Uses the console colors of the host and writes no escape sequences. |
+| `Plaintext` | No color. The best choice when the log is captured. |
 
 `Auto` becomes `Plaintext` when the `NO_COLOR` environment variable is set, `Ansi` when the host
 supports virtual terminal sequences, and `ConsoleColor` otherwise. Measured on 6.3.0 with the output
 of a `pwsh` process captured as text: `Auto` and `Ansi` wrote escape sequences into the text, and
 `ConsoleColor` and `Plaintext` wrote none. The CI file sets `Ansi`, for a build log that shows
-colour.
+color.
 
 ### CI Output
 
@@ -809,8 +809,8 @@ A file that fails discovery is written to the report as a failure.
 A raw control character in a test name or in a failure message breaks the report. Measured on 6.3.0,
 a test name that contains the escape character (0x1B) makes the export fail with `hexadecimal value
 0x1B, is an invalid character` in all three formats, and the report file is left incomplete. A
-failure message that contains it does the same to NUnitXml and JUnitXml; NUnit3 writes the character
-U+241B in its place. Remove ANSI colour sequences from text before a test throws it or uses it in a
+failure message that contains it does the same to NUnitXml and JUnitXml. NUnit3 writes the character
+U+241B in its place. Remove ANSI color sequences from text before a test throws it or uses it in a
 name.
 
 ## Experimental Options
@@ -836,10 +836,11 @@ writing the test, not in the log of a CI job. The first shuffled run of one suit
 failed three tests under seed 1 that file order had always hidden: each wrote into a folder that an
 earlier test in the same file had created. Two other seeds passed. That was on Pester 6.2.0: from
 6.3.0 each file has its own generator, so a seed gives another order than it did before, and one
-file run alone with the seed repeats the order it had in the whole run. The same suite later moved to
-importing the module once for each run instead of in every file, which makes state visible across
-files; the shuffled run is what keeps that trade honest, because a test that passes only after a
-fresh import fails there with a seed to replay.
+file run alone with the seed repeats the order it had in the whole run.
+
+The same suite later moved to importing the module once for each run instead of in every file, which
+makes state visible across files. The shuffled run is what keeps that trade honest, because a test
+that passes only after a fresh import fails there with a seed to replay.
 
 Document the replay command in the README of the tests, so that whoever reads the failing log knows
 what to do with the number:

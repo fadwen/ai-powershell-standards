@@ -79,7 +79,7 @@ Invoke-Pester -Path ./Testing-Examples, ./Test-QualityGates.Tests.ps1
 
 Runs the tests for the function example and for the negative example. The tests for the negative
 example record what its functions do, and they fail when a violation is added to the file or removed
-from it. The module example has its own tests; see its README.
+from it. The module example has its own tests. See its README.
 
 ## Related files
 

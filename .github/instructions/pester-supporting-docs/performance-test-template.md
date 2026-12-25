@@ -1,10 +1,11 @@
 # Performance Test Template
 
-Use this template for performance benchmarking and regression detection. TST-43 requires
-performance tests for a function that processes more than 100 items; they validate timing and
-memory use. The limits come from a baseline file and from the requirement; the figures below are
-placeholders. The rules are in the [Pester rules](../powershell-pester.instructions.md). The file
-below passes on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
+Use this template for performance benchmarking and regression detection. TST-43 requires performance
+tests for a function that processes more than 100 items. These tests validate timing and memory use.
+The limits come from a baseline file and from the requirement. The figures below are placeholders.
+
+The rules are in the [Pester rules](../powershell-pester.instructions.md). The file below passes on
+Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -416,7 +417,7 @@ between 0.13 and 0.33, and measurements of 250 milliseconds stayed below 0.15.
 
 Three tests cover memory: the footprint during a call, the release after it, and growth over
 repeated calls. `[System.GC]::GetTotalMemory($true)` collects before it reads, which gives the
-starting figure; the footprint test reads the second figure without a collection.
+starting figure. The footprint test reads the second figure without a collection.
 
 ### Throughput And Concurrent Runs
 
@@ -433,8 +434,8 @@ instance through the `ID Process` counter, because the instance name does not co
 ID: measured here, a filter on the ID in the instance name matched no sample, and the test then
 compared nothing. The test is skipped when `Get-Counter` or the counter is not available.
 
-The share is of all processors together. A single-threaded call that keeps one processor busy
-reads 100 divided by the number of processors; measured here on 20 processors it was 4 percent.
+The share is of all processors together. A single-threaded call that keeps one processor busy reads
+100 divided by the number of processors. Measured here on 20 processors, it was 4 percent.
 
 The temporary-file test counts the files that appeared in the temporary folder during the call.
 
@@ -445,7 +446,7 @@ JSON file in `Tests/Results`, one file for each run. The saved files are the his
 regression guidelines below rely on, and `performance-baselines.psd1` holds the baseline that a
 test compares with.
 
-The large input can also come from a shared helper; see
+The large input can also come from a shared helper. See
 [Test Data Management Guide](./test-data-guide.md#performance-test-data).
 
 ### The File Does Not Run In Parallel
@@ -456,7 +457,7 @@ session, one file at a time, when a run sets `Run.Parallel`. That option is expe
 default.
 
 As a second safeguard, also keep `Run.Parallel = $false` in `PesterConfiguration.Performance.psd1`,
-the settings file of the performance run; see
+the settings file of the performance run. See
 [Pester Configuration Guide](./pester-configuration.md#settings-for-each-environment).
 
 ### The Run Is Not Shuffled
@@ -467,7 +468,7 @@ shuffles every other run and leaves performance tests in their declared order (T
 
 Put the comment `#pester:no-shuffle` at the top of every performance test file as well. A run of
 every test type is shuffled, and the comment keeps the blocks and tests of the file in the order
-they are written; see [Test Execution Guide](./test-execution.md#shuffled-test-order).
+they are written. See [Test Execution Guide](./test-execution.md#shuffled-test-order).
 
 ### Coverage Is Off
 

@@ -590,7 +590,7 @@ One `Should-BeEquivalent` reports every property that differs after a round trip
 leaves out a value that changes on every run, here `savedAt`, or one that storage does not return
 unchanged, here `Timestamp`: on Windows PowerShell 5.1 the JSON round trip returned that time in
 UTC, and the comparison failed without the exclusion. `Should-BeEquivalent` does not compare the
-order of a collection; add index assertions after a count when order is part of the contract.
+order of a collection. Add index assertions after a count when order is part of the contract.
 
 ### A .NET Failure Arrives Wrapped
 
@@ -625,8 +625,9 @@ script block receives every path as an argument and imports the module itself.
 
 Integration tests hold shared external resources: a database, a fixed port, a live endpoint. Two
 files that touch the same resource at the same time produce failures that are hard to diagnose.
+
 Put the comment `#pester:no-parallel` at the top of every integration test file. It keeps the file
-out of the worker runspaces when a run sets `Run.Parallel`; such files run one after another in the
+out of the worker runspaces when a run sets `Run.Parallel`. Such files run one after another in the
 main session. It has no effect otherwise. `Run.Parallel` is experimental and off by default.
 
 A file whose tests touch nothing but their own `$TestDrive` can leave the comment out.
@@ -635,7 +636,7 @@ A file whose tests touch nothing but their own `$TestDrive` can leave the commen
 
 The file runs unchanged on Windows PowerShell 5.1 because it avoids what differs there:
 
-- Each `Join-Path` call has one child path. `Join-Path 'a' 'b' 'c'` is an error on 5.1; nest the
+- Each `Join-Path` call has one child path. `Join-Path 'a' 'b' 'c'` is an error on 5.1. Nest the
   calls.
 - `$IsWindows` does not exist on 5.1, and reading it under strict mode is an error. Test
   `$PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows`, which reads it only on PowerShell 7.

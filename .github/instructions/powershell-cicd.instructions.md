@@ -141,7 +141,7 @@ Moving a list from the call into the settings file therefore changes nothing: th
 `ParseError` as the parameter does.
 
 The runner and the Pester settings files are kept in the `Tests` folder. A `build` folder beside
-`Tests` is the alternative; both are one level below the repository root, so the scripts are the
+`Tests` is the alternative. Both are one level below the repository root, so the scripts are the
 same in either.
 
 **CIC-02.** The pin also avoids a known failure: Pester 6.0.0, 6.0.1, and 6.1.0 do not import on
@@ -152,7 +152,7 @@ imports on PowerShell 7.4.0 on Windows. Other 7.4 releases and other systems wer
 it.
 
 A commit ID is the stricter choice for CIC-09, because a tag can be moved. Write the tag after it in a
-comment, as in `actions/checkout@<commit ID> # v7.0.1`, and look the ID up; do not invent one.
+comment, as in `actions/checkout@<commit ID> # v7.0.1`, and look the ID up. Do not invent one.
 
 Use `runs-on: windows-latest` when the code is Windows-only. For a project that declares Windows
 PowerShell 5.1 support, add a second job on a Windows runner whose steps use `shell: powershell`.
@@ -490,8 +490,8 @@ jobs:
 ```
 
 The scripts under `build/` are the project's own, and the test runner is the one described under
-the pull request workflow. The action versions are the releases that were current on 2026-11-16;
-look up the current release before copying one (CIC-09). The `staging` and `production`
+the pull request workflow. The action versions are the releases that were current on 2026-11-16.
+Look up the current release before copying one (CIC-09). The `staging` and `production`
 environments carry the protection rules, such as required reviewers, and the `if` conditions run
 the deployment only for the main branch and the publish only for a version tag.
 

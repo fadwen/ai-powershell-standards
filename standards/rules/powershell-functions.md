@@ -13,7 +13,7 @@ instructions shows them together.
   `Write-Host` belong in the script that calls it, not in a reusable function.
 - **FUN-03** State kept between calls lives in `$script:` variables. `$global:` variables MUST NOT be
   created.
-- **FUN-04** `return` in a `begin` block ends only that block; `process` and `end` still run. To stop
+- **FUN-04** `return` in a `begin` block ends only that block. `process` and `end` still run. To stop
   the command there, call `$PSCmdlet.ThrowTerminatingError()`, or set a variable and test it at the
   top of `process`.
 - **FUN-05** Code that runs in `Start-Job`, a runspace, or `ForEach-Object -Parallel` does not see the
@@ -51,9 +51,9 @@ instructions shows them together.
 - **FUN-22** Validate input with attributes so that a bad value fails at binding: `ValidateSet`,
   `ValidateRange`, `ValidatePattern`, `ValidateScript`, `ValidateNotNullOrEmpty`. A default value is
   not validated, so it MUST itself be valid.
-- **FUN-23** Do not add `[ValidateNotNullOrEmpty()]` to a mandatory `[string]` parameter; mandatory
+- **FUN-23** Do not add `[ValidateNotNullOrEmpty()]` to a mandatory `[string]` parameter. Mandatory
   binding already rejects `$null` and an empty string. Reject whitespace-only text with a validation
-  attribute where one fits; FUN-27 covers the check in the function body.
+  attribute where one fits. FUN-27 covers the check in the function body.
 - **FUN-24** At most the first one or two parameters SHOULD be positional. When only some are, set
   `[CmdletBinding(PositionalBinding = $false)]` and mark those parameters with `Position`.
 - **FUN-25** A function that reduces its pipeline input to one result collects the input in `process`
@@ -553,5 +553,5 @@ yes. See SEC-05 for values that are missing.
 `$items | ForEach-Object -MemberName Name` returns nothing, because that parameter set calls
 `ShouldProcess` for each object, while `$items | ForEach-Object { $_.Name }` returns the names. A
 script that the function calls also runs its cmdlets under `-WhatIf`, even when the script does not
-declare `SupportsShouldProcess`. A release script depends on this; see MOD-14 in
+declare `SupportsShouldProcess`. A release script depends on this. See MOD-14 in
 `.github/instructions/powershell-modules.instructions.md`.

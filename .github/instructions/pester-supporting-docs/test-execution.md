@@ -2,7 +2,7 @@
 
 This guide covers how to run tests, how to read the result, and the two experimental run modes,
 parallel and shuffled. It supports rules TST-40 to TST-42 in
-[powershell-pester.instructions.md](../powershell-pester.instructions.md). The behaviour described
+[powershell-pester.instructions.md](../powershell-pester.instructions.md). The behavior described
 here was checked on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
 
 Do not use emoji in generated code, in documentation, or in test output. Use plain text and ASCII
@@ -39,7 +39,7 @@ Invoke-Pester -Path ./Tests -FullNameFilter '*Get-ServerHealth*'
 `-Output` takes `None`, `Normal`, `Detailed`, or `Diagnostic`. It also accepts `Minimal`, which
 Pester 6 treats as `Normal`.
 
-For coverage, reports, or any other option, pass a configuration object; see
+For coverage, reports, or any other option, pass a configuration object. See
 [Pester Configuration Guide](./pester-configuration.md). To run exactly what CI runs, call the
 script that CI calls: the [runner script](#the-test-runner-script) below, or the gate script in
 [CI/CD Integration Guide](./cicd-integration.md#the-gate-script).
@@ -71,7 +71,7 @@ summary, writes the reports, and applies the gate.
 
 The script, its helper file, and the settings files are kept in the `Tests` folder, as the layout
 in [Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows. A `build`
-folder beside `Tests` is the alternative; both are one level below the repository root, so the
+folder beside `Tests` is the alternative. Both are one level below the repository root, so the
 script is the same in either.
 
 ```powershell
@@ -511,7 +511,7 @@ Notes on the script:
   overwrite each other and one artifact pattern collects them: `Tests/Results/TestResults*.xml`,
   `Tests/Results/Coverage*.xml`, and `Tests/Results/TestMetrics*.json`. Do not commit the folder.
 - `Run.Parallel` and `Run.Shuffle` are experimental. The script turns `Run.Parallel` on only when
-  the caller passes `-Parallel`. It shuffles every run except a run of performance tests (TST-46);
+  the caller passes `-Parallel`. It shuffles every run except a run of performance tests (TST-46).
   `-NoShuffle` runs the tests in their declared order, for example to compare with a shuffled
   failure.
 - The script targets PowerShell 7.6. For a project that declares Windows PowerShell 5.1 support,
@@ -547,7 +547,7 @@ Notes on the script:
 
 The runner validates the environment before it loads Pester: the PowerShell version, the pinned
 Pester version, and the test data folder. The configuration is validated by
-`Test-PesterConfiguration`; see
+`Test-PesterConfiguration`. See
 [Pester Configuration Guide](./pester-configuration.md#validating-a-configuration-before-the-run).
 
 ```powershell
@@ -768,9 +768,9 @@ With `-Environment CI` the runner publishes the counts to the CI system that it 
 | GitHub Actions | `GITHUB_STEP_SUMMARY` is set | A Markdown table of the counts, shown as the job summary |
 | Azure Pipelines | `BUILD_BUILDID` is set | The variables `TotalTests`, `PassedTests`, `FailedTests`, and `CodeCoverage`, with `##vso[task.setvariable]` |
 
-Do not use the `::set-output` workflow command for step outputs. GitHub deprecated it in 2022; the
-file that `GITHUB_OUTPUT` names replaces it. These three behaviours belong to the CI services and
-were not run there; writing the two files was run locally with the variables pointing at temporary
+Do not use the `::set-output` workflow command for step outputs. GitHub deprecated it in 2022. The
+file that `GITHUB_OUTPUT` names replaces it. These three behaviors belong to the CI services and
+were not run there. Writing the two files was run locally with the variables pointing at temporary
 files.
 
 ### Cleaning Up After a Run
@@ -935,7 +935,7 @@ another.
 
 Each worker runs silently, and the calling session then replays the output of every file in
 discovery order. Console output, the `TestResult` report, and IDE integration therefore behave as
-they do in a sequential run; only the concurrency differs. Measured on 6.3.0 with three files:
+they do in a sequential run. Only the concurrency differs. Measured on 6.3.0 with three files:
 apart from the durations, the console output of the two runs differed only in the banner, which
 reads `Running tests from 3 files in parallel.`, and the NUnit reports differed only in their
 times. A warning that a test writes is the exception: it appears once, when the worker writes it,
@@ -971,7 +971,7 @@ Describe 'Service restart' -Tag 'Integration' {
 Pester runs such files one after another in the calling session, after the parallel batch has
 finished. There they share the session state of the caller and write their output as they run.
 Measured on 6.3.0: an opted-out file read a global variable and a function of the calling session,
-and a value that an earlier opted-out file had left; a file in a worker saw none of them. Opt out:
+and a value that an earlier opted-out file had left. A file in a worker saw none of them. Opt out:
 
 - tests that use a fixed port, a shared database, or another resource that exists once
 - tests that change process-wide state, such as an environment variable or the current location
@@ -985,7 +985,7 @@ results into one report. Measured on 6.3.0, the percentage equals that of a sequ
 A parallel run always measures with breakpoints, even when `CodeCoverage.UseBreakpoints` is
 `$false`, because the profiler-based tracer cannot run in several runspaces at once. Breakpoints
 are usually described as the slower method, so a parallel run with coverage is not necessarily
-faster than a sequential one. Measure both before choosing; one measurement of the two methods is
+faster than a sequential one. Measure both before choosing. One measurement of the two methods is
 in [Pester Configuration Guide](./pester-configuration.md#profiler-and-breakpoints).
 
 Splitting CI into two jobs is still the recommendation: a fast parallel job without coverage for
@@ -1017,7 +1017,7 @@ the error of the worker, `The pipeline has been stopped`, without naming a file.
 
 Each worker starts with an empty runspace. A test file that relies on a module, a variable, or a
 helper that another test file loaded fails in a parallel run. Check first that each file passes when
-it is run alone, and put shared helpers in a setup file; see
+it is run alone, and put shared helpers in a setup file. See
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 ## Shuffled Test Order

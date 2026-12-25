@@ -2,7 +2,7 @@ TOPIC
     about_ModuleExample
 
 SHORT DESCRIPTION
-    Describes the behaviour of the ModuleExample module that does not belong
+    Describes the behavior of the ModuleExample module that does not belong
     to the help of one command.
 
 LONG DESCRIPTION

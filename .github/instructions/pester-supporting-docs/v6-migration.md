@@ -15,14 +15,14 @@ ASCII characters only (STY-06, TST-07).
 
 ## Supported Platforms
 
-Pester 6 runs on Windows PowerShell 5.1 and on PowerShell 7.4 or later. Of the PowerShell 7
-versions, only 7.6 is still supported; 7.4 and 7.5 reached their end-of-support date on 10-Nov-2026.
+Pester 6 runs on Windows PowerShell 5.1 and on PowerShell 7.4 or later. Of the PowerShell 7 versions,
+only 7.6 is still supported. Versions 7.4 and 7.5 reached their end-of-support date on 10-Nov-2026.
 Remove them, and any older version, from CI matrices (CIC-04).
 
 Every test file starts with the line that declares the Pester version (TST-01). A second line can
 state the oldest PowerShell version that the file runs on. Write `5.1`, which is what Pester 6
-itself needs, only in a project that declares Windows PowerShell support, because the line is such
-a declaration (VER-02); otherwise write the project's own target:
+itself needs, only in a project that declares Windows PowerShell support, because the line is such a
+declaration (VER-02). In each other project, write the project's own target:
 
 ```powershell
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
@@ -31,13 +31,13 @@ a declaration (VER-02); otherwise write the project's own target:
 
 Nothing in 6.1 or 6.2 breaks a test file that was written for 6.0. The changes in those two
 releases that can affect a suite are in configuration, in shared setup files, and in a few
-assertion parameters; see [Moving From 6.0 to 6.1](#moving-from-60-to-61) and
+assertion parameters. See [Moving From 6.0 to 6.1](#moving-from-60-to-61) and
 [Moving From 6.1 to 6.2](#moving-from-61-to-62). 6.3 does break a test file, in the cases listed
 under [Moving From 6.2 to 6.3](#moving-from-62-to-63).
 
 ## Upgrade Checklist
 
-Items 1 to 3 fail at once on Pester 6. The rest change behaviour and can go unnoticed.
+Items 1 to 3 fail at once on Pester 6. The rest change behavior and can go unnoticed.
 
 1. Replace `Assert-MockCalled` and `Assert-VerifiableMock`. Both commands were removed. In a file
    that uses the Pester 6 assertions, use `Should-Invoke`. In a file that keeps the `Should -Be`
@@ -49,7 +49,7 @@ Items 1 to 3 fail at once on Pester 6. The rest change behaviour and can go unno
    `-AllowNullOrEmptyForEach` where an empty list is legitimate, or correct the code that builds
    the list so that it cannot be empty.
 4. Give every mock that has a `-ParameterFilter` a default mock beside it. A call that matches no
-   filter no longer reaches the real command; it throws.
+   filter no longer reaches the real command. It throws.
 5. Make every test file self-contained (TST-02). Discovery and run now happen file by file.
 6. Rename any tag called `None`. It is now a reserved filter value (TST-04).
 7. Review the code coverage settings. The default method changed, and the `CoverageGutters` format
@@ -103,15 +103,15 @@ Run-time setup in `BeforeAll` was never affected by this change and works as bef
 
 When several files need the same setup, put it in a `Pester.BeforeContainer.ps1` file in the
 repository root instead of repeating it. Pester dot-sources that file before every test file is
-discovered and run, and marks the mechanism as experimental; see
+discovered and run, and marks the mechanism as experimental. See
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 The console output changed with this. A run prints `Running tests from <n> files.` and then one line
 for each file. Pester 5 printed `Starting discovery in <n> files.`, `Discovery found <n> tests`, and
 `Running tests.` A discovery-only run on Pester 6 still prints the discovery lines. Do not parse
-this text; use the result object.
+this text. Use the result object.
 
-## Removed Commands, Parameters, and Behaviour
+## Removed Commands, Parameters, and Behavior
 
 | Removed in Pester 6 | Replacement |
 | --- | --- |
@@ -158,8 +158,8 @@ See [Test Data Management Guide](./test-data-guide.md#data-built-in-the-wrong-bl
 ## Test and Block Name Expansion
 
 In Pester 6 only the text between `<` and `>` is evaluated, as a PowerShell expression. Every other
-character of a name is kept as written. From 6.3.0 a token that names no variable is kept as
-written too; 6.2.0 puts `$null` in its place.
+character of a name is kept as written. From 6.3.0 a token that names no variable is kept as written
+too. Pester 6.2.0 puts `$null` in its place.
 
 | Name | Pester 5.9.1 | Pester 6.3.0 |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ These exist in Pester 5.9.1 as well and are unchanged: the `NUnit3` test result 
 Assigning any option of `TestResult` or `CodeCoverage` now turns that section on, also when the
 value is the default. Only `Enabled = $false` keeps it off
 ([Reports Turn On by Themselves](./pester-configuration.md#reports-turn-on-by-themselves)). There
-is no `CodeCoverage.Threshold` option; the target is `CodeCoverage.CoveragePercentTarget`, and it
+is no `CodeCoverage.Threshold` option. The target is `CodeCoverage.CoveragePercentTarget`, and it
 does not fail a run. Every option is listed in
 [Pester Configuration Guide](./pester-configuration.md#option-reference).
 
@@ -220,7 +220,7 @@ does not fail a run. Every option is listed in
   filter, read the `Passed` count in the summary, not the count of discovered tests. See
   [Pester Test Structure Guide](./test-structure-guide.md#the-reserved-tag-none).
 - Test files can run in parallel with `Run.Parallel`. Treat it as opt-in: the directive name, the
-  shape of the configuration, and the behaviour may still change before the option is declared
+  shape of the configuration, and the behavior may still change before the option is declared
   stable. See [Test Execution Guide](./test-execution.md#parallel-test-execution).
 - Pester 6 adds the `Should-*` assertions, and the `Should -Be` style still works. New test files
   use the new assertions, existing files keep their style, and one file does not mix the two
@@ -286,7 +286,7 @@ The differences below were measured between Pester 6.0.1 and 6.1.0.
   6.1 ignores the key without a message, so search for the name. Move the script block into a
   `Pester.BeforeContainer.ps1` file.
 - `Should-BeHashtable`: `-Actual` moved from position 1 to position 0. A call that passes the value
-  by position can break; a call that pipes it or names the parameter is not affected.
+  by position can break. A call that pipes it or names the parameter is not affected.
 - `-Expected` became mandatory on `Should-NotBeString`, `Should-BeFasterThan`, and
   `Should-BeSlowerThan`.
 - `Should-Throw -Because` can only be passed by name. In 6.0 it was also the fourth positional
@@ -315,11 +315,11 @@ mocked before can start to reach a mock, and `Run.Shuffle` fails tests that depe
 order. Both may still change before they are declared stable.
 
 `Run.Shuffle` is on in every run (TST-46). When an existing suite first turns it on, fix the tests
-it exposes; a file that must keep its declared order opts out with `#pester:no-shuffle`.
+it exposes. A file that must keep its declared order opts out with `#pester:no-shuffle`.
 `Mock.Global` stays off unless the user asks for it. When a suite adopts it, turn it on in a job of
 its own first, not across the whole suite, and fix what it exposes there.
 
-### Behaviour That Changed in 6.1
+### Behavior That Changed in 6.1
 
 - Coverage in a parallel run is collected. In 6.0.1 a run with both options warned
   `Run.Parallel does not support CodeCoverage yet` and ran sequentially.
@@ -328,7 +328,7 @@ its own first, not across the whole suite, and fix what it exposes there.
   `CodeCoverage.ReportRoot`. In 6.0.1 a relative `TestResult.OutputPath` was resolved when the
   report was written, so a test that changed the location moved the report, and a relative
   `ReportRoot` stayed relative: the JaCoCo report then named the package by its full path. The
-  configuration object that was passed in keeps the relative values in every version; the resolved
+  configuration object that was passed in keeps the relative values in every version. The resolved
   ones are in `$result.Configuration`.
 - At `Normal` verbosity the line for a passing file ends with its number of tests, for example
   `(5 tests)`. In 6.0.1 the line ended after the duration. Anything that reads that line has to
@@ -354,7 +354,7 @@ The differences below were measured between Pester 6.1.0 and 6.2.0.
 ### Check Before Upgrading
 
 - Top-level code in `Pester.BeforeContainer.ps1` runs during discovery only. A setup file written
-  for 6.1 stops working without a message; see
+  for 6.1 stops working without a message. See
   [The Setup File Needs a BeforeAll](#the-setup-file-needs-a-beforeall).
 - `Should-BeFasterThan` and `Should-BeSlowerThan` throw for a value that is neither a script block
   nor a time span. The message starts with
@@ -421,7 +421,7 @@ Describe 'Get-User' -Tag 'Unit' {
 | An error when a parallel run loses the result of a file | [Test Execution Guide](./test-execution.md#a-lost-file-is-an-error) |
 | `Should-BeString` shows every region that differs, with line numbers, for a long string | [Assertion Guide](./assertion-guide.md) |
 
-### Behaviour That Changed in 6.2
+### Behavior That Changed in 6.2
 
 - `Run.RepoRoot`, when it is not set, is found from the current location when the run starts. In 6.1
   the run used the working directory of the process, which `Set-Location` does not change. See
@@ -429,7 +429,7 @@ Describe 'Get-User' -Tag 'Unit' {
 - `Run.SkipRun` applies the setup files. In 6.1 a discovery-only run skipped them, so a `-ForEach`
   over data that a setup file provides failed discovery with `Value can not be null or empty array`
   while the full run passed. A discovery-only run is what a test explorer such as the one in VS
-  Code uses to list tests, so the data came back empty there; the explorer itself was not run for
+  Code uses to list tests, so the data came back empty there. The explorer itself was not run for
   this guide.
 - A `BeforeAll` that throws is reported with its own error. In 6.1 the block was reported with a
   message about a `break` or `continue` statement whose label matches no enclosing loop.
@@ -437,14 +437,14 @@ Describe 'Get-User' -Tag 'Unit' {
   `$ErrorActionPreference = 'Stop'`. Measured with four files, one of which writes a
   non-terminating error in a test: 6.1.0 ended the run and returned no result object, and 6.2.0
   reported all four files.
-- A failure points at the line that caused it. For an assertion that fails inside a helper
-  function, the output adds the line of the test that called the helper; 6.1 showed only the line
-  inside the helper. An error raised inside Pester, such as `Should-Invoke` for a command that does
-  not exist, shows the line of the test; 6.1 showed no location for it.
+- A failure points at the line that caused it. For an assertion that fails inside a helper function, the
+  output adds the line of the test that called the helper. Pester 6.1 showed only the line inside the
+  helper. An error raised inside Pester, such as `Should-Invoke` for a command that does not exist,
+  shows the line of the test. Pester 6.1 showed no location for it.
 - `Invoke-Pester` keeps the exit code `-1` when it fails outside the tests. Measured for a run
   that finds no test file: 6.2.0 leaves `$LASTEXITCODE` at `-1`, and 6.1.0 overwrote it with
   `$null`. Before 6.2 the code could also become `0` when a plug-in failed after an otherwise
-  successful run; that case was not reproduced for this guide.
+  successful run. That case was not reproduced for this guide.
 - Stack traces from Pester's own C# code show `/_/src/csharp/Pester/...`. In 6.1 they showed the
   path on the build agent, `D:\a\1\s\src\csharp\Pester\...`. The change also makes the build
   reproducible, which was not checked for this guide.
@@ -495,7 +495,7 @@ $testFiles |
 ```
 
 Review each line that the script reports. In step 1, a statement that only discovery needs, such
-as the data for a `-ForEach`, is correct at the top level; everything else moves into `BeforeAll`.
+as the data for a `-ForEach`, is correct at the top level. Everything else moves into `BeforeAll`.
 In step 2, a `[timespan]` value on the left side is valid input, and the pattern does not find a
 pipeline that breaks the line after the pipe character.
 
@@ -517,7 +517,7 @@ Windows PowerShell 5.1.
   `Invoke-Pester -Configuration` with a hashtable. One error lists every problem. A settings file
   with a misspelled key, or with a key that older guidance names, such as
   `CodeCoverage.Threshold`, stops the run. `GetUnknownKeys()` no longer exists, so a script that
-  calls it fails; remove the call. See
+  calls it fails. Remove the call. See
   [Pester Configuration Guide](./pester-configuration.md#checking-what-was-loaded).
 - `Should-Throw -ExceptionType` and `-ExceptionMessage` compare the exception that a .NET method
   raised when the method call is in the script block itself. 6.2.0 compared the
@@ -541,7 +541,7 @@ Windows PowerShell 5.1.
 - Pester 6.3.0 does not import into a session that has Pester 4 or older loaded, which includes the
   Pester 3.4.0 that Windows ships. 6.2.0 loaded beside it.
 
-### Behaviour That Changed in 6.3
+### Behavior That Changed in 6.3
 
 - An empty `-ForEach` fails discovery with `was given an empty array for -ForEach`, and a `$null`
   one with `was given $null for -ForEach`. 6.2.0 wrote `Value can not be null or empty array` for

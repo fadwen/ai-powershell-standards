@@ -7,7 +7,7 @@ description: Review PowerShell code against this repository's PowerShell standar
 
 Read the core rules (`.github/copilot-instructions.md`, or `AGENTS.md` if the repository has no such
 file) and the topic files they list for the kind of file under review, unless they are already
-loaded. Every rule has an ID such as `ERR-10`; cite it.
+loaded. Every rule has an ID such as `ERR-10`. Cite it.
 
 ## Steps
 
@@ -29,7 +29,7 @@ loaded. Every rule has an ID such as `ERR-10`; cite it.
    4. Functions and output: the FUN rules.
    5. Version fit: the VER rules.
    6. Help and style: the DOC and STY rules.
-4. Confirm each finding before reporting it. Read the surrounding code, and where behaviour is in
+4. Confirm each finding before reporting it. Read the surrounding code, and where behavior is in
    doubt, run a small test. Do not report a rule violation in code that the change did not touch,
    unless it is a defect.
 5. A comment of the form `# Exception to ERR-11: reason` records a decision of the project (DOC-22).
@@ -44,4 +44,5 @@ loaded. Every rule has an ID such as `ERR-10`; cite it.
 List findings with the most serious first. For each one give the file and line, the rule ID or the
 word "defect", what is wrong, and the corrected code. Separate requirements (MUST) from
 recommendations (SHOULD). List the recorded exceptions with their reasons, apart from the findings.
-State what you ran and what you did not check. If nothing is wrong, say so; do not invent findings.
+
+State what you ran and what you did not check. If nothing is wrong, say so. Do not invent findings.

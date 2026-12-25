@@ -58,7 +58,7 @@ run directly, and a function, which a caller invokes and which must leave the ca
   `Write-Debug` for diagnostics, `Write-Warning` for a condition that did not stop the work but that
   the caller should know about, and `Write-Information` for status messages.
 - **ERR-31** `Write-Host` MUST NOT be used in a function or module. In a script, use it only when
-  coloured console output is explicitly required.
+  colored console output is explicitly required.
 - **ERR-32** In code that runs for every item of a large input, a `Write-Verbose` or `Write-Debug`
   call that builds its message SHOULD sit inside a test of `$VerbosePreference` or
   `$DebugPreference`.
@@ -469,7 +469,7 @@ $diagnosticData | ConvertTo-Json -Depth 10 |
 ```
 
 This ran on PowerShell 7.6 and Windows PowerShell 5.1. `Get-ComputerInfo` has no
-`TotalPhysicalMemory` property; the figure is in `CsTotalPhysicalMemory`. The counter instance has
+`TotalPhysicalMemory` property. The figure is in `CsTotalPhysicalMemory`. The counter instance has
 the name of the process, `pwsh` or `powershell`, so the sample reads it from the running process.
 Export selected properties only: a whole `Get-ComputerInfo` object also names the user and the
 computer (SEC-06).

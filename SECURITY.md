@@ -49,7 +49,7 @@ sources under `standards/`. With `-Check` it writes nothing.
 - `-IncludeSyncWorkflow` installs the sync workflow, and never replaces one the project wrote.
 
 The installed sync workflow runs with `contents: write` and `pull-requests: write` in the consuming
-repository. It runs the installer and proposes the result as a pull request; it never pushes to the
+repository. It runs the installer and proposes the result as a pull request. It never pushes to the
 default branch. Its actions are pinned to commit IDs.
 
 Of the worked examples under `powershell-standards/Examples/`, only `Basic-Function-Example.ps1`

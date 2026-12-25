@@ -39,7 +39,7 @@ once the file is on the default branch.
 
 ### What it changes
 
-| Path | Behaviour |
+| Path | Behavior |
 | --- | --- |
 | `.github/instructions/powershell-*.instructions.md`, `.github/instructions/pester-supporting-docs/`, and `.github/instructions/powershell-evidence/` | Replaced. Files that the standards no longer contain are removed. |
 | `.claude/rules/powershell-standards/` | Replaced, when Claude Code is selected. |

@@ -440,7 +440,7 @@ try {
         param([string[]]$Lines)
 
         $messages = if ($isLeaksFamily) {
-            # With --redact the output of these two holds no value. Colour codes are removed.
+            # With --redact the output of these two holds no value. Color codes are removed.
             $Lines | ForEach-Object { $_ -replace "`e\[[0-9;]*m", '' } | Where-Object { $_.Trim() }
         } else {
             foreach ($line in $Lines) {

@@ -26,7 +26,7 @@ These rules apply to every `.ps1` and `.psm1` file.
   necessary. When it is, decrypt only during the method call that needs the value:
   `$connection.SetCredential($Credential.GetNetworkCredential())`.
 - **SEC-08** Hold sensitive data in a `SecureString`. A script that a person runs interactively
-  reads it with `Read-Host -AsSecureString`; a function or an unattended script does not prompt
+  reads it with `Read-Host -AsSecureString`. A function or an unattended script does not prompt
   (SEC-05).
 - **SEC-09** A web request that carries a credential MUST pass `-MaximumRedirection 0`, so that a
   redirect is an error, and MUST NOT be paged with `-FollowRelLink`. Follow a redirect or a link in
@@ -117,9 +117,13 @@ These rules apply to every `.ps1` and `.psm1` file.
   a file that only the current user has access to and that holds the secret encrypted. The help of
   the command says what it stores and where.
 - **SEC-55** A credential MAY be written as plain text for a person to read only when all of these
-  hold: the code itself created the account, in a test environment; the caller asks for the file
-  with a parameter; only the current user has access to the file; and the help says what the file
-  holds. A credential of an account that the code did not create MUST NOT be written this way.
+  hold:
+  - The code itself created the account, in a test environment.
+  - The caller asks for the file with a parameter.
+  - Only the current user has access to the file.
+  - The help says what the file holds.
+
+  A credential of an account that the code did not create MUST NOT be written this way.
 
 ## Notes and examples
 
@@ -575,7 +579,7 @@ function Invoke-CodeSigning {
 ```
 
 Each signed file gives one object and each file that is not signed gives one error, so the caller
-can count both. The sample was run with stand-ins for the certificate and the signing command; no
+can count both. The sample was run with stand-ins for the certificate and the signing command. No
 file was signed with it.
 
 ### Security scan (SEC-40 to SEC-42)
@@ -593,7 +597,7 @@ $scanPatterns = @(
 ```
 
 The first three flag a password of 8 or more characters, an API key of 20 or more, and a secret or
-token of 16 or more. In a single-quoted string a quote character is written twice; `\'` ends the
+token of 16 or more. In a single-quoted string a quote character is written twice. `\'` ends the
 string. The password pattern also matches `$password = Get-Secret -Name Db`, so read a match before
 reporting it.
 
@@ -602,7 +606,7 @@ reporting it.
 The `Get-Secret` call for SEC-50 is the sample under SEC-02 above.
 
 **SEC-51.** Run the check before `Get-Secret`, and end the function when the limit is exceeded, with
-an error such as `Credential access rate limit exceeded for: <name>`. These rules set no limit; the
+an error such as `Credential access rate limit exceeded for: <name>`. These rules set no limit. The
 project chooses it.
 
 **SEC-52, SEC-53.** `Test-CredentialSecurity` stands for the project's own strength check:
@@ -647,7 +651,7 @@ kept in a vault.
 "Only the current user has access" means this. On Windows the file does not inherit permissions,
 and its access list has one entry, for the current user. A new file under the user profile
 inherits three, for `SYSTEM`, for `Administrators`, and for the user, and with them it does not
-meet the rule. An administrator can still take ownership of any file; no permission prevents that.
+meet the rule. An administrator can still take ownership of any file. No permission prevents that.
 On Linux and macOS the file mode is read and write for the owner only, `600`. Set the permissions
 before the secret is written, so that the secret is never on disk under those of the folder. The
 function below does that. It and its tests are files in the standards repository, under
