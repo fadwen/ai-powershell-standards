@@ -147,8 +147,9 @@ same in either.
 **CIC-02.** The pin also avoids a known failure: Pester 6.0.0, 6.0.1, and 6.1.0 do not import on
 PowerShell 7.4.0 to 7.4.4, which bites self-hosted agents and pinned container images. The error is
 `Cannot convert the "PesterConfigurationDeserializer" value of type "System.String" to type "System.Type"`.
-Pester 6.2.0 imports on every 7.4 release. Pester 6.3.0 was imported on PowerShell 7.4.0 on Windows
-only.
+Pester 6.2.0 imports on each 7.4 release that was measured, 7.4.0 to 7.4.7 and 7.4.22. Pester 6.3.0
+imports on PowerShell 7.4.0 on Windows. Other 7.4 releases and other systems were not measured with
+it.
 
 A commit ID is the stricter choice for CIC-09, because a tag can be moved. Write the tag after it in a
 comment, as in `actions/checkout@<commit ID> # v7.0.1`, and look the ID up; do not invent one.

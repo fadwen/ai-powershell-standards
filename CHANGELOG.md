@@ -37,15 +37,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The full measurements for nine style rules, three function rules, five security rules, eight
-  testing rules, four module rules, and three CI rules are in new files, one for each rule file,
-  under `.github/instructions/powershell-evidence/`. The rule file keeps each conclusion and each
-  caution. It names the rules that have evidence. The installer copies the new folder, and no agent
-  loads it automatically. An agent that works on a script thus loads about 7,000 bytes less, and one
-  that works on a test file about 9,000 bytes less. No rule changed.
+- The full measurements for some rules are in new files under
+  `.github/instructions/powershell-evidence/`, one for each rule file. The rule file keeps each
+  conclusion and each caution. It names the rules that have evidence. The installer copies the new
+  folder, and no agent loads it automatically. An agent that works on a script thus loads about
+  7,000 bytes less, and one that works on a test file about 9,000 bytes less. No rule changed. The
+  files cover:
+  - nine style rules;
+  - three function rules;
+  - five security rules;
+  - eight testing rules;
+  - four module rules;
+  - three CI rules.
 - The testing notes say which exception `Should-Throw -ExceptionType` compares for a failed .NET
-  method call in a function. For an advanced function it is the `MethodInvocationException`. For a
-  function without `[CmdletBinding()]`, Pester 6.3.0 compares the exception that the method raised.
+  method call in a function. For an advanced function it is the `MethodInvocationException`, unless
+  a bare `throw` passed the failure on. For any other function, Pester 6.3.0 compares the exception
+  that the method raised, unless a `throw $_` passed it on.
 - The ERR-11 note says that `-ErrorAction SilentlyContinue` suppresses a `throw` only when no `try`
   encloses the call or the `throw`. The DOC-03 note says that a `param()` block without an attribute
   needs a blank line after it when a function follows. Without that line `Get-Help` does not find

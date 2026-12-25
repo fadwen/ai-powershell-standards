@@ -45,19 +45,27 @@ that version does not have the parameter. On Pester 6.3.0 the first failed and t
 ## TST-15
 
 `[int]::Parse('x')` raises a `FormatException`, which PowerShell wraps in a
-`MethodInvocationException`. `Should-Throw -ExceptionType` passed for one of the two types:
+`MethodInvocationException`. With Pester 6.3.0, `Should-Throw -ExceptionType` passed for one of the
+two types. A function had the same result in the test file and in a module:
 
-| Where the call stands | Pester 6.3.0 | Pester 6.2.0 |
-| --- | --- | --- |
-| In the script block of `Should-Throw` | `FormatException` | `MethodInvocationException` |
-| In a function without `[CmdletBinding()]`, also with a bare `throw` in its `catch` | `FormatException` | `MethodInvocationException` |
-| In an advanced function | `MethodInvocationException` | `MethodInvocationException` |
-| In an advanced function that passes the error to `$PSCmdlet.ThrowTerminatingError()` | `MethodInvocationException` | `MethodInvocationException` |
-| In an advanced function of a module | `MethodInvocationException` | `MethodInvocationException` |
+| What stands between the method call and `Should-Throw` | Type that passed |
+| --- | --- |
+| Nothing: the call is in the script block | `FormatException` |
+| A function without attributes, also with a bare `throw` in its `catch` | `FormatException` |
+| A function without attributes, with `throw $_` in its `catch` | `MethodInvocationException` |
+| A function with `[Parameter()]` on a parameter and without `[CmdletBinding()]` | `MethodInvocationException` |
+| An advanced function | `MethodInvocationException` |
+| An advanced function with `throw $_` or `$PSCmdlet.ThrowTerminatingError($_)` in its `catch` | `MethodInvocationException` |
+| An advanced function with a bare `throw` in its `catch` | `FormatException` |
+| The same function, called by another advanced function | `FormatException` |
+| A function without attributes, called by an advanced function | `MethodInvocationException` |
+| The same with a bare `throw` in the `catch` of the inner function | `FormatException` |
+| An advanced function, called by a function without attributes | `MethodInvocationException` |
+| An advanced function, called inside the `try` of another one that has a bare `throw` | `MethodInvocationException` |
 
-Pester 6.3.0 ran on PowerShell 7.7.1 and Windows PowerShell 5.1 with strict mode off, and on
-PowerShell 7.6.11 with strict mode on. Pester 6.2.0 ran on Windows PowerShell 5.1 with strict mode
-on.
+With Pester 6.2.0, `MethodInvocationException` passed in each of these cases. The error record that
+`Should-Throw` returned held the wrapper in each case that was looked at. These were the first two
+rows, an advanced function, and one with a bare `throw`, with Pester 6.3.0 and strict mode off.
 
 Each row of the table of assertions in the rule file gave the result that the table states.
 

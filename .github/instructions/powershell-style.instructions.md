@@ -231,7 +231,8 @@ Write-Verbose "${computer}: retry $($state.Attempt) of $maximumAttempts"
 ```
 
 **STY-22.** 100 concatenations take less than a millisecond with `+=` and with `StringBuilder`. For
-10,000, `+=` takes at least ten times as long as `StringBuilder` or `-join`.
+10,000 lines of about 45 characters, `+=` takes at least ten times as long as `StringBuilder` or
+`-join`. The cost grows with the length of the string.
 
 **STY-23.** Measured on PowerShell 7.6 and Windows PowerShell 5.1:
 `Write-Output ('{0} items' + ' found') -f 5` emits three objects, the unformatted text, `-f`, and
@@ -451,8 +452,8 @@ whole in memory.
 The comparison form of `Where-Object` is for a property name that the code writes. A name that
 comes from data is read as a pattern there, and the filter then returns no rows (FUN-28).
 
-**STY-50.** `::new()` is available from PowerShell 5.0. It is at least five times faster than
-`New-Object`.
+**STY-50.** `::new()` is available from PowerShell 5.0. It is faster than `New-Object`, most of all
+for a type with a cheap constructor.
 
 **STY-51.** A null test is enough when only the presence matters:
 
