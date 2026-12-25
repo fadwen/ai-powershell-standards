@@ -256,9 +256,9 @@ Each statement below was verified on PowerShell 7.6 and Windows PowerShell 5.1.
   `-ErrorAction Ignore` on PowerShell 7. Execution then continues with the statement after the
   `throw`, and the function returns as if it had succeeded. When a `try` encloses the call or the
   `throw`, the `catch` runs instead. A bare `throw` that passes on an error raised with
-  `-ErrorAction Stop` is the exception, described under the table below. On Windows PowerShell 5.1,
-  `-ErrorAction Ignore` does not suppress a `throw`: the command that was given it ends with an
-  error about the value.
+  `-ErrorAction Stop` is not suppressed either, as described under the table below. On Windows
+  PowerShell 5.1, a command with `-ErrorAction Ignore` does not suppress a `throw`, and ends with
+  the error `The value Ignore is not supported for an ActionPreference variable`.
 - `Write-Error -ErrorAction Stop` ignores the caller's `-ErrorAction`, and unless `-ErrorRecord` is
   passed it replaces the original exception with a `WriteErrorException`.
 - `$PSCmdlet.ThrowTerminatingError()` always ends the function, and the caller's `-ErrorAction` does

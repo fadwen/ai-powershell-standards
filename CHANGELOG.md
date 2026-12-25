@@ -55,8 +55,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   that the method raised, unless a `throw $_` passed it on.
 - The ERR-11 note says that `-ErrorAction SilentlyContinue` suppresses a `throw` only when no `try`
   encloses the call or the `throw`. The DOC-03 note says when a `param()` block between the help and
-  a function keeps the help for the script. It has `[CmdletBinding()]` above it, or a blank line
-  before or after it.
+  a function keeps the help for the script. Such a block has `[CmdletBinding()]` above it, or a
+  blank line before or after it.
 - The SEC-12 note says what happens when the root is not a full path, such as `.`, `R:`, or `\`: the
   function looks at another folder and can answer `$true` for a link. It also says which error
   preferences let a caller go on after a guard that ends with an error.

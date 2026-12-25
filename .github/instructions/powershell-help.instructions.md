@@ -143,7 +143,7 @@ script shows the file name and no synopsis. With two, or with another statement 
 shows the synopsis. `param()` counts as one when `[CmdletBinding()]` stands above it, or a blank
 line before or after it.
 
-STY-07 already puts two blank lines above a function. Here they decide whose help the block is.
+The two blank lines of STY-07 thus decide whose help the block is.
 
 **DOC-04.** In help written with `#` lines, an ordinary comment directly above the first keyword makes
 the whole block an ordinary comment:
