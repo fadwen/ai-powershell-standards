@@ -349,6 +349,10 @@ function Get-MarkdownBlock {
             $kind = 'Skip'
         } elseif ($trimmed -eq '' -or $trimmed -match '^(?:>|-{3,}$|\*{3,}$)') {
             $kind = 'Skip'
+        } elseif ($trimmed -match '^\[\^[^\]]+\]:\s+(.*)$') {
+            # A footnote is a text of its own. Its label is not a part of the sentence.
+            $kind = 'Paragraph'
+            $content = $Matches[1]
         } elseif ($null -eq $current -and $trimmed -match '^\[[^\]]+\]:\s') {
             $kind = 'Skip'
         } elseif ($trimmed -match '^#{1,6}\s') {

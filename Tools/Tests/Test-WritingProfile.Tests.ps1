@@ -135,6 +135,16 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
             $findings[0].Line | Should-Be 2
         }
 
+        It 'Counts parentheses with a period as one word <Description>' -ForEach @(
+            @{ Description = 'inside a sentence'; Before = 20; Text = ' (one!) Two '; After = 20; Expected = 42 }
+            @{ Description = 'before lowercase'; Before = 1; Text = '. (Two.) three '; After = 24; Expected = 26 }
+        ) {
+            $findings = @(& $getFinding -Text "$(& $newWords $Before)$Text$(& $newWords $After).`n")
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Count | Should-Be $Expected
+        }
+
         It 'Does not end a sentence at a line that starts with <Start>' -ForEach @(
             @{ Start = '7)' }
             @{ Start = '[one]: ' }
@@ -279,6 +289,16 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
 
             $findings | Should-BeCollection -Count 1
             $findings[0].Line | Should-Be 3
+        }
+
+        It 'Reads each footnote as a text of its own, without its label' {
+            $text = "[^1]: $(& $newWords 25)`n[^2]: The behaviour.`n"
+
+            $findings = @(& $getFinding -Text $text)
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Check | Should-Be 'BritishSpelling'
+            $findings[0].Line | Should-Be 2
         }
 
         It 'Reads the words and the semicolons of a <Description>, but not its length' -ForEach @(
