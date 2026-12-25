@@ -41,12 +41,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `.github/instructions/powershell-evidence/`, one for each rule file. The rule file keeps each
   conclusion and each caution. It names the rules that have evidence. The installer copies the new
   folder, and no agent loads it automatically. An agent that works on a script thus loads about
-  7,000 bytes less, and one that works on a test file about 9,000 bytes less. No rule changed. The
-  files cover:
-  - seven style rules;
-  - three function rules;
-  - five security rules;
-  - eight testing rules.
+  7,000 bytes less, and one that works on a test file about 9,000 bytes less. No rule changed.
+- The rules that have an evidence file are:
+  - Seven style rules
+  - Three function rules
+  - Five security rules
+  - Eight testing rules.
 - The testing notes say which exception `Should-Throw -ExceptionType` compares for a failed .NET
   method call in a function. For an advanced function it is the `MethodInvocationException`, unless
   a bare `throw` passed the failure on. For any other function, Pester 6.3.0 compares the exception
