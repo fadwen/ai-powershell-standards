@@ -270,11 +270,14 @@ error ID:
   ignoring case. Without wildcards the pattern must equal the whole message, and `'ThingReadFailed'`
   does not match `'ThingReadFailed,Get-Thing'`. Write `'*disk*'` or `'ThingReadFailed*'` for a
   partial match. The classic `Should -Throw 'text'` compares the same way.
-- `-ExceptionType` passes for that type or a type derived from it. It compares the outer exception:
-  a .NET method call that fails inside a function arrives as a `MethodInvocationException`. A
-  method call written in the script block itself is compared by the exception that the method
-  raised, and `-ExceptionMessage` by its message. Pester 6.2.0 compares the wrapper there as well.
-  The error record that `Should-Throw` returns holds the wrapper in both cases.
+- `-ExceptionType` passes for that type or a type derived from it. It compares the outer exception.
+- PowerShell wraps the failure of a .NET method call in a `MethodInvocationException`. The error
+  record that `Should-Throw` returns always holds this wrapper. `-ExceptionType` and
+  `-ExceptionMessage` of Pester 6.2.0 also compare the wrapper in each case. Those of Pester 6.3.0
+  compare the exception that the method raised in two cases:
+  - A bare `throw` in the `catch` around the call passed the failure on.
+  - Neither an advanced function nor a `throw $_` stands between the call and `Should-Throw`. A
+    `[Parameter()]` attribute makes a function advanced, as `[CmdletBinding()]` does.
 - `-Because` is named only. The positional arguments are the message, the error ID, and the type,
   in that order.
 - `Should-Throw` returns the error record, so a test can assert more about it:
