@@ -128,11 +128,4 @@
         ParagraphLength = 1
         SentenceLength = 6
     }
-    'standards/skills/powershell-review/SKILL.md' = @{
-        SentenceLength = 2
-    }
-    'standards/skills/powershell-security-review/SKILL.md' = @{
-        ParagraphLength = 1
-        SentenceLength = 4
-    }
 }

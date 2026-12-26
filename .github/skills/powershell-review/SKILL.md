@@ -5,45 +5,75 @@ description: Review PowerShell code against this repository's PowerShell standar
 
 # Review PowerShell code against the standards
 
-Read the core rules (`.github/copilot-instructions.md`, or `AGENTS.md` if the repository has no such
-file) and the topic files they list for the kind of file under review, unless they are already
-loaded. Every rule has an ID such as `ERR-10`. Cite it.
+Unless they are already loaded, read these files first:
+
+- The core rules, in `.github/copilot-instructions.md`, or in `AGENTS.md` when the repository has no
+  such file.
+- The topic files that the core lists for the kind of file under review.
+
+Each rule has an ID, such as `ERR-10`. Cite it.
 
 ## Steps
 
-1. Establish the target version from `#requires` lines and the module manifest. Judge the code
-   against that version, not against the newest one.
-2. Run the tools first when you can: PSScriptAnalyzer, with `-Settings ./PSScriptAnalyzerSettings.psd1`
-   when that file exists, and the existing tests. Include what they report.
-3. Read the code for what tools cannot see, in this order:
-   1. Correctness: logic errors, unhandled failure paths, wrong assumptions about a command's output.
-      A lookup whose error is discarded, with `-ErrorAction SilentlyContinue` or `Ignore`,
-      `2>$null`, an `$ErrorActionPreference` of `SilentlyContinue` or `Ignore` in scope, or a
-      `catch` that returns an empty answer, is a finding when its result guards a
-      `Remove-*` or a `Set-*` call, decides what is kept or reused, or becomes a count or a state
-      in a report (STY-52). So is a listing made with `-Filter` or a wildcard path there, under
-      `-ErrorAction Stop` as well. So is a check that covers less than the removal that it decides
-      (STY-53).
-   2. Error handling: the ERR rules, in particular `throw` in advanced functions, a missing
+1. Find the target version in the `#requires` lines and the module manifest. Judge the code against
+   that version, not against the newest one.
+2. When you can, run the tools first: PSScriptAnalyzer and the existing tests. When
+   `./PSScriptAnalyzerSettings.psd1` exists, pass it to PSScriptAnalyzer with `-Settings`. Include what
+   the tools report.
+3. Read the code for what the tools cannot see, in this order:
+   1. Correctness: logic errors, failure paths that nothing handles, and wrong assumptions about the
+      output of a command. Then use the section "Lookups and removals" below.
+   2. Error handling: the ERR rules. Look in particular for `throw` in advanced functions, a missing
       `-ErrorAction Stop` inside `try`, and empty or silent `catch` blocks.
    3. Security: the SEC rules.
    4. Functions and output: the FUN rules.
    5. Version fit: the VER rules.
    6. Help and style: the DOC and STY rules.
-4. Confirm each finding before reporting it. Read the surrounding code, and where behavior is in
-   doubt, run a small test. Do not report a rule violation in code that the change did not touch,
-   unless it is a defect.
+4. Check each finding before you report it. Read the code around it. When its behavior is in doubt, run
+   a small test. When you review a change, report only defects in the code that the change did not
+   touch. Do not report a departure from a rule there.
 5. A comment of the form `# Exception to ERR-11: reason` records a decision of the project (DOC-22).
-   Do not report the code under it as a finding of that rule. Do report the comment when its reason
-   is missing or no longer matches the code. A comment that names a security rule (SEC) excuses
-   nothing: report the finding, and the comment. Do not propose such a comment as the fix for a
-   finding. Read the `Justification` of a `SuppressMessageAttribute` the same way: report an
-   attribute that has none, and one whose reason is missing, cut off, or no longer true (DOC-23, STY-09).
+   Use these rules for it:
+   - Do not report the code under it as a finding of that rule.
+   - When its reason is missing or no longer agrees with the code, report the comment.
+   - A comment that names a security rule (SEC) excuses nothing. Report the finding and the comment.
+   - Do not propose such a comment as the correction of a finding.
+
+   Read the `Justification` of a `SuppressMessageAttribute` in the same way (DOC-23, STY-09). Report an
+   attribute that has none. Also report one whose reason is missing, truncated, or no longer true.
+
+## Lookups and removals
+
+Each of these is a finding:
+
+- A lookup whose error is discarded and whose result decides something (STY-52).
+- A listing with `-Filter` or a wildcard path whose result decides something. This is also true under
+  `-ErrorAction Stop` (STY-52).
+- A check that covers less than the removal that it decides (STY-53).
+
+Each of these forms discards the error:
+
+- `-ErrorAction SilentlyContinue` or `Ignore`.
+- `2>$null`.
+- An `$ErrorActionPreference` of `SilentlyContinue` or `Ignore` in scope.
+- A `catch` that returns an empty answer.
+
+A result decides something in each of these cases:
+
+- It guards a `Remove-*` or a `Set-*` call.
+- It decides what the code keeps or reuses.
+- It becomes a count or a state in a report.
 
 ## Report
 
-List findings with the most serious first. For each one give the file and line, the rule ID or the
-word "defect", what is wrong, and the corrected code. Separate requirements (MUST) from
-recommendations (SHOULD). List the recorded exceptions with their reasons, apart from the findings.
+List the findings with the most serious first. Give these things for each one:
 
-State what you ran and what you did not check. If nothing is wrong, say so. Do not invent findings.
+- The file and the line.
+- The rule ID, or the word "defect".
+- What is wrong.
+- The corrected code.
+
+Separate the requirements (MUST) from the recommendations (SHOULD). List the recorded exceptions with
+their reasons, apart from the findings.
+
+State what you ran and what you did not check. When nothing is wrong, say so. Do not invent findings.

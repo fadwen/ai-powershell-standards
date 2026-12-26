@@ -76,6 +76,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The skills `powershell-review` and `powershell-security-review` have shorter sentences and lists.
+  Each has a section about lookups and removals. No requirement changed.
 - Six skills have shorter sentences, lists, and numbered steps: `powershell-new-function`,
   `powershell-new-module`, `powershell-write-tests`, `powershell-module-help`,
   `powershell-ci-pipeline`, and `powershell-performance-review`. No requirement changed.
