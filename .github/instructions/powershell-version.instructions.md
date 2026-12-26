@@ -45,7 +45,7 @@ date with today's date, and do not rely on the wording here.
   the version number: `(Get-Command -Name <Command>).Parameters.ContainsKey('<Parameter>')`.
 - **VER-10** Code that works on some operating systems only MUST do these two things:
 
-  - Test for them before its first platform-specific operation.
+  - Check the operating system before its first platform-specific operation.
   - On another system, fail with an error that names the supported systems.
 - **VER-11** Code MUST NOT depend on the older behavior of a feature that a PowerShell version
   changed. The table under "Behavior that changed" lists the changes.
@@ -96,7 +96,7 @@ name the lowest supported version. That is 7.6 since 10-Nov-2026, when support f
 ended.
 
 A module that targets 5.1 guards each command that only PowerShell 7 has. The guard is a version
-check (VER-07) or a test of the command for a parameter (VER-09). The module gives 5.1 the
+check (VER-07) or a check of the command for a parameter (VER-09). The module gives 5.1 the
 replacement from the table below. A check cannot guard syntax: a file that contains 7-only syntax
 does not parse on 5.1, whichever branch would run.
 
@@ -109,7 +109,7 @@ Code that must run on 5.1 MUST NOT use these (VER-04):
 | Feature | Use on 5.1 |
 | --- | --- |
 | Ternary `a ? b : c`, `??`, `??=`, `?.`, `?[]` | `if` / `else` |
-| Pipeline chain operators `&&` and `\|\|` | Separate statements that test `$?` or `$LASTEXITCODE` |
+| Pipeline chain operators `&&` and `\|\|` | Separate statements that check `$?` or `$LASTEXITCODE` |
 | `ForEach-Object -Parallel` | `Start-Job`, a runspace pool, sequential code, or the ThreadJob module installed separately |
 | `$IsWindows`, `$IsLinux`, `$IsMacOS` | See operating system detection below |
 | `Join-Path` with more than one child path | Nested `Join-Path` calls |
@@ -120,7 +120,7 @@ Code that must run on 5.1 MUST NOT use these (VER-04):
 | `[ValidateNotNullOrWhiteSpace()]` | `[ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]` |
 | `clean { }` block, `Get-Error`, `$PSStyle` | No equivalent. Use `try` / `finally` in place of `clean` |
 | `Invoke-WebRequest` without `-UseBasicParsing` | Pass `-UseBasicParsing` in unattended code |
-| `-SkipHttpErrorCheck`, and other parameters added in PowerShell 7 | Test for the parameter on the command (VER-09) |
+| `-SkipHttpErrorCheck`, and other parameters added in PowerShell 7 | Check the command for the parameter (VER-09) |
 
 One use of 7-only syntax in any file that a root module dot-sources fails the whole import on 5.1.
 One helper can thus take every command of the module with it.
@@ -187,7 +187,7 @@ PowerShell 7.7 promotes no feature. `PSLoadAssemblyFromNativeCode`,
 Code MUST NOT depend on the older behavior (VER-11).
 
 Each row for 7.7 was measured on PowerShell 7.7.1, and the older behavior on PowerShell 7.6.11 and
-Windows PowerShell 5.1. The rows for 7.6.5, 7.6.7, and 7.6.10 are servicing releases of 7.6. They
+Windows PowerShell 5.1. Versions 7.6.5, 7.6.7, and 7.6.10 are servicing releases of 7.6. Their rows
 were measured on 7.6.11, and 7.7.1 behaves the same way.
 
 | Version | Change |
@@ -272,9 +272,9 @@ that comes from an `if` expression thus arrives as an array of its key names. As
 branch instead.
 
 Windows PowerShell 5.1 uses `[System.Net.ServicePointManager]::SecurityProtocol`. Where that is
-`SystemDefault`, the operating system chooses the protocols. Leave it alone: `Tls12` added with
-`-bor` to `SystemDefault` restricts the session to TLS 1.2. Add `Tls12` only when the value names
-specific protocols and TLS 1.2 is not one of them.
+`SystemDefault`, the operating system chooses the protocols. Do not change that value: `Tls12` added
+with `-bor` to `SystemDefault` restricts the session to TLS 1.2. Add `Tls12` only when the value
+names specific protocols and TLS 1.2 is not one of them.
 
 ### Reading a failed HTTP reply on both versions (VER-09)
 
@@ -365,7 +365,7 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
 }
 ```
 
-**VER-10.** Test at the start of the function or script, before anything platform-specific runs:
+**VER-10.** Check at the start of the function or script, before anything platform-specific runs:
 
 ```powershell
 $onWindows = $PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows
@@ -378,7 +378,7 @@ if (-not $onWindows) {
 }
 ```
 
-The test also runs under strict mode on Windows PowerShell 5.1, where `$IsWindows` does not exist.
+The check also runs under strict mode on Windows PowerShell 5.1, where `$IsWindows` does not exist.
 When the left side of `-or` is true, PowerShell does not evaluate the right side.
 
 When you diagnose behavior that differs by platform, report the .NET runtime. The value starts with
@@ -395,9 +395,9 @@ Install-PSResource -Name Pester -Version 6.3.0 -Scope CurrentUser -TrustReposito
 ```
 
 PowerShell 7.4 and later include Microsoft.PowerShell.PSResourceGet. PowerShellGet 2.2.5 still ships
-with PowerShell 7.6, so `Install-Module` and `Find-Module` still exist there. New instructions use
-the PSResourceGet commands (VER-08). Windows PowerShell 5.1 does not include PSResourceGet, so a
-script that must bootstrap on both versions checks for it:
+with PowerShell 7.6, so `Install-Module` and `Find-Module` still exist there. But new instructions
+use the PSResourceGet commands (VER-08). On Windows PowerShell 5.1, you must install PSResourceGet
+first. Thus a script that must bootstrap on both versions checks for it:
 
 ```powershell
 if (Get-Command -Name Install-PSResource -ErrorAction SilentlyContinue) {

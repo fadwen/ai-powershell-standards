@@ -28,10 +28,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   for. In a loop that means `.GetNewClosure()`, without which every block reads the last value.
   The note says what a closed block no longer sees, a private function and the `$script:` state of
   its module, and how to hand it both.
-- VER-11, VER-12, and VER-13. Their requirements were only in the notes of the version rules. Code does
-  not depend on the older behavior of a feature that a PowerShell version changed. An agent says when a
-  project is pinned to a version without support, and does not silently change the target. When no target
-  is declared and it is not clear which row of the table applies, the agent asks.
+- VER-11: code does not depend on the older behavior of a feature that a PowerShell version changed. The
+  requirement was only in a note.
+- VER-12 and VER-13, whose requirements were only in notes. When a project is pinned to a version without
+  support, an agent says so and recommends the current LTS. It does not silently change the target. When
+  no target is declared and it is not clear which row of the table applies, the agent asks. If it cannot
+  ask, it writes for 7.6 and says that it assumed the target.
 - VER-06 also names `Send-MailMessage`, which is obsolete. The requirement was only in a note, and the
   compliance check already reported the command under this rule.
 - DOC-23: the suppression of a finding of PSScriptAnalyzer has a justification, which says why the rule
@@ -48,6 +50,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about PowerShell versions have shorter sentences. No rule ID and no other requirement
+  changed.
 - The rules about help have shorter sentences and lists. No rule ID and no other requirement changed.
 - The text of the core has shorter sentences. It calls a departure that a code comment records a
   recorded exception, as DOC-22 does. No requirement changed.
