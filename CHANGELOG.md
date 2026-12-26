@@ -40,8 +40,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The text of the core has shorter sentences. It calls a departure that a code comment records a
-  recorded exception, as DOC-22 does. No requirement changed.
+- The text of the core has shorter sentences. Its term for a departure that a code comment records is
+  now "recorded exception", as in the notes of DOC-22. No requirement changed.
 - The rules about pull requests have one instruction in each sentence. PRQ-52 now says clearly that
   the condition "unless the user asks" applies to each of its three actions. No requirement and no
   rule ID changed.
