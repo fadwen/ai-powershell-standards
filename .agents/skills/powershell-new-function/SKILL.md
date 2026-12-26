@@ -7,11 +7,11 @@ description: Write a new PowerShell function with its comment-based help and Pes
 
 Unless they are already loaded, read these files before you write code:
 
-- `.github/copilot-instructions.md`, or `AGENTS.md` when the repository has no such file. It has the
-  core rules and the function template.
+- `.github/copilot-instructions.md`, or `AGENTS.md` when the repository has no such file. The file that
+  you read has the core rules and the function template.
 - `.github/instructions/powershell-functions.instructions.md`
 - `.github/instructions/powershell-error-handling.instructions.md`
-- `.github/instructions/powershell-help.instructions.md`
+- `.github/instructions/powershell-help.instructions.md`.
 
 ## Steps
 
@@ -49,7 +49,7 @@ Unless they are already loaded, read these files before you write code:
 7. Run PSScriptAnalyzer on the new files. When `./PSScriptAnalyzerSettings.psd1` exists, pass it with
    `-Settings`. Run the tests. Fix what PSScriptAnalyzer and the tests report.
 8. Run each new test against the fault (TST-18). Do these steps for each test:
-   1. Remove the line that the test guards from the function.
+   1. In the function, remove the line that the test guards.
    2. Run the test. Check that it fails for the reason that its name gives.
    3. Restore the function.
 

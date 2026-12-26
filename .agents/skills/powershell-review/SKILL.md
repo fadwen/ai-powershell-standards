@@ -29,11 +29,11 @@ Each rule has an ID, such as `ERR-10`. Cite it.
    4. Functions and output: the FUN rules.
    5. Version fit: the VER rules.
    6. Help and style: the DOC and STY rules.
-4. Check each finding before you report it. Read the code around it. When its behavior is in doubt, run
-   a small test. When you review a change, report only defects in the code that the change did not
-   touch. Do not report a departure from a rule there.
+4. Check each finding before you report it. Read the code around it. When the behavior of that code is in
+   doubt, run a small test. A review of a change is about the code that the change touched. In other
+   code, report a departure from a rule only when it is a defect.
 5. A comment of the form `# Exception to ERR-11: reason` records a decision of the project (DOC-22).
-   Use these rules for it:
+   Treat such a comment in this way:
    - Do not report the code under it as a finding of that rule.
    - When its reason is missing or no longer agrees with the code, report the comment.
    - A comment that names a security rule (SEC) excuses nothing. Report the finding and the comment.

@@ -78,13 +78,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The skill `powershell-logging` has shorter sentences and lists. The steps that standardize the
   logging of a project have a section of their own. No requirement changed.
-- The skill `powershell-credential-scan` has shorter sentences and lists. It says that an exception
-  is not added only to make the scan pass. No other requirement changed.
+- The skill `powershell-credential-scan` has shorter sentences and lists. It prohibits an
+  exception whose only purpose is to make the scan pass. No other requirement changed.
 - The skills `powershell-review` and `powershell-security-review` have shorter sentences and lists.
   Each has a section about lookups and removals. No requirement changed.
 - Six skills have shorter sentences, lists, and numbered steps: `powershell-new-function`,
   `powershell-new-module`, `powershell-write-tests`, `powershell-module-help`,
-  `powershell-ci-pipeline`, and `powershell-performance-review`. No requirement changed.
+  `powershell-ci-pipeline`, and `powershell-performance-review`. The
+  `powershell-ci-pipeline` skill now also says which paths to set for the test runner. No other
+  requirement changed.
 - The rules about style have shorter sentences and lists. STY-52 now lists the ways to discard an
   error. The compliance check reports a missing byte order mark under STY-36 in place of STY-06. No
   other rule ID and no other requirement changed.
