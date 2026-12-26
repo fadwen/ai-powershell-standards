@@ -76,8 +76,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The skill `powershell-credential-scan` has shorter sentences and lists. It says that an exception
-  is not added only to make the scan pass. No other requirement changed.
+- The skill `powershell-credential-scan` has shorter sentences and lists. It prohibits an
+  exception whose only purpose is to make the scan pass. No other requirement changed.
 - The skills `powershell-review` and `powershell-security-review` have shorter sentences and lists.
   Each has a section about lookups and removals. No requirement changed.
 - Six skills have shorter sentences, lists, and numbered steps: `powershell-new-function`,
