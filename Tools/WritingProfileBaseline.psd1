@@ -121,10 +121,6 @@
     'standards/pointer.md' = @{
         SentenceLength = 1
     }
-    'standards/rules/powershell-style.md' = @{
-        RejectedWord = 2
-        SentenceLength = 21
-    }
     'standards/skills/powershell-ci-pipeline/SKILL.md' = @{
         SentenceLength = 2
     }

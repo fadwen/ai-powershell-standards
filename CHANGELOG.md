@@ -66,6 +66,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about style have shorter sentences and lists. STY-52 has the ways to discard an error in
+  a list. No rule ID and no requirement changed.
 - The rules about testing have shorter sentences and lists. No rule ID and no other requirement
   changed.
 - The rules about security have shorter sentences and lists. SEC-11 has the conditions of its

@@ -65,21 +65,23 @@ in this list.
 
 ### Style
 
-- **STY-02** Use One True Brace Style: an opening brace ends the line that starts the block, a closing
-  brace starts its own line, and `else`, `elseif`, `catch`, and `finally` follow that closing brace on
-  the same line.
+- **STY-02** Use One True Brace Style:
+
+  - An opening brace ends the line that starts the block.
+  - A closing brace starts its own line.
+  - `else`, `elseif`, `catch`, and `finally` follow that closing brace on the same line.
 - **STY-03** Lines SHOULD NOT exceed 115 characters. Shorten a long command with splatting, or break
-  the line after a pipe, comma, or operator. Backtick line continuation MUST NOT be used.
+  the line after a pipe, comma, or operator. You MUST NOT use backtick line continuation.
 - **STY-06** Source MUST be ASCII unless a string literal needs another character: no emoji,
   typographic quotes, or en and em dashes in code or comments. Generated documentation and test
   output MUST NOT contain emoji either.
 - **STY-12** Name local variables in descriptive camelCase without a type prefix: `$retryCount`, not
   `$RetryCount` or `$intRetryCount`.
-- **STY-13** Automatic variables MUST NOT be assigned or reused as parameter, loop, or test-data
-  names. The ones most often hit are `$args`, `$input`, `$matches`, `$error`, `$event`, `$host`,
-  `$home`, `$pid`, `$profile`, `$sender`, `$this`, `$_`, and `$PSItem`.
-- **STY-14** Call commands by their full name with named parameters. Aliases such as `gci`, `ls`,
-  `%`, `?`, and `where` MUST NOT be used. One leading positional argument is acceptable where it is
+- **STY-13** Code MUST NOT assign an automatic variable, or use its name for a parameter, a loop
+  variable, or test data. The ones most often misused are `$args`, `$input`, `$matches`, `$error`,
+  `$event`, `$host`, `$home`, `$pid`, `$profile`, `$sender`, `$this`, `$_`, and `$PSItem`.
+- **STY-14** Call commands by their full name with named parameters. You MUST NOT use aliases such
+  as `gci`, `ls`, `%`, `?`, and `where`. One leading positional argument is acceptable where it is
   unambiguous, as in `Write-Verbose 'text'`.
 - **STY-16** A local variable MUST NOT have the name of a parameter in any letter case. Variable names
   are case-insensitive, so `$settings = @{}` replaces the value that was passed as `-Settings`.
@@ -89,10 +91,10 @@ in this list.
   a name character follows the variable.
 - **STY-32** Use `-LiteralPath` whenever the path names one specific item, and always for a path held
   in a variable. `-Path` is for wildcard patterns.
-- **STY-40** Build a collection by assigning the output of a loop or pipeline to a variable. An array
-  MUST NOT be grown with `+=` inside a loop.
-- **STY-42** Wrap a command call in `@()` before the code reads `.Count` or an index from its result,
-  or passes the result to a parameter that needs a collection.
+- **STY-40** To build a collection, assign the output of a loop or pipeline to a variable. You MUST
+  NOT extend an array with `+=` inside a loop.
+- **STY-42** Wrap a command call in `@()` before the code reads `.Count` or an index from its
+  result. Do the same before the code passes the result to a parameter that needs a collection.
 
 ### Functions
 
