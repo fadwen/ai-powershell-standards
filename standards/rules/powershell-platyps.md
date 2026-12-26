@@ -16,17 +16,17 @@ comment-based help instead. See `.github/instructions/powershell-help.instructio
   change them, change the function. Then run `Update-MarkdownCommandHelp`. You MUST NOT edit the
   blocks or the metadata by hand.
 - **PLT-04** Every exported function has `.EXTERNALHELP <ModuleName>-Help.xml` inside its
-  `<# ... #>` block. Add it only after you generated the Markdown for the first time from the
-  comment-based help of the function.
+  `<# ... #>` block. Add the keyword only after you generated the Markdown for the first time from
+  the comment-based help of the function.
 - **PLT-05** In the Markdown, put the command of each example in a fenced `powershell` code block.
   Write the explanation after the block, as ordinary text.
 - **PLT-06** Committed Markdown MUST NOT contain a placeholder in double braces, such as
   `{{ Fill in the Description }}`. The content follows the same rules as comment-based help: it
   describes what the code does and invents nothing.
 - **PLT-07** A related link is either a bare topic name, written `[Get-Thing]()`, or an absolute
-  `https://` URL. It MUST NOT be a relative path. Use the bare name for a topic that `Get-Help` can
-  resolve by itself, such as a command of the same module. Use a URL for material outside the
-  module.
+  `https://` URL. The link MUST NOT be a relative path. When the target is a topic that `Get-Help`
+  can resolve by itself, use the bare name. Examples are a command of the same module and an
+  `about_` topic. For each other target, use a URL.
 - **PLT-08** When you generate Markdown, pass `-Locale` explicitly.
 - **PLT-09** CI fails in each of these cases:
 
@@ -123,7 +123,7 @@ These details decide if `Get-Help` finds the compiled help:
 - The keyword applies even when the compiled file does not exist yet. In a working tree without a
   build, `Get-Help` shows only the generated syntax. To read the help, preview it with
   `Show-HelpPreview -Path ./maml/ModuleName/ModuleName-Help.xml`, or build first. When the help
-  build is part of the local build, the compiled file is always there (PLT-12).
+  build is part of the local build, each local build also writes the compiled file (PLT-12).
 
 A `# .EXTERNALHELP` line outside the block can work too, but one arrangement of it fails with no
 error and no warning. This was measured on PowerShell 7.6 and Windows PowerShell 5.1. Each time, the
@@ -137,10 +137,10 @@ same compiled help was in `en-US/`, and a blank line was before each separate bl
 | Ordinary comment, blank line, `# .EXTERNALHELP`, then a separate block | Yes |
 | Ordinary comment, no blank line, `# .EXTERNALHELP`, then a separate block | No |
 
-A helpful comment above the keyword produces the arrangement of the last row. `Get-Help` then shows
-the synopsis of the block and never reads the compiled help. In the third and fourth rows,
-`Get-Help` also ignores the keyword when no blank line is between the `#` line and the separate
-block. To avoid the question, put the keyword inside the block (PLT-04).
+A helpful comment directly above the keyword produces the arrangement of the last row. `Get-Help`
+then shows the synopsis of the block and never reads the compiled help. In the third and fourth
+rows, `Get-Help` also ignores the keyword when no blank line is between the `#` line and the
+separate block. To avoid the question, put the keyword inside the block (PLT-04).
 
 ### Generating the Markdown the first time (PLT-08)
 
@@ -156,14 +156,14 @@ $newMarkdownParameters = @{
 New-MarkdownCommandHelp @newMarkdownParameters
 ```
 
-Without `-Locale`, the command writes the culture of the computer that runs it into every file. The
-files then disagree with the `en-US` folder that the help is compiled into.
+Without `-Locale`, every file gets the culture of the computer that runs the command. The files then
+disagree with the `en-US` folder that the help is compiled into.
 
 The result is `./docs/ModuleName/` with one file for each exported command and a module page. The
 files are templates. Replace every placeholder in double braces with real content (PLT-06). When a
 section is optional, as `## ALIASES` is, you can remove the section instead.
 
-From here on, the content rules of comment-based help apply to the Markdown:
+From here on, the content rules of comment-based help apply to the Markdown (PLT-06):
 
 - The description says what the command is for.
 - The text of each parameter gives its validation rules and the meaning of the value.
@@ -219,15 +219,16 @@ Measure-PlatyPSMarkdown -Path ./docs/ModuleName/*.md |
 `-Path { $_.FilePath }` is a script block that PowerShell evaluates for each pipeline item. Without
 the braces, `-Path $_.FilePath` binds one value before the pipeline runs, and the call fails.
 
-The update adds what it can check and keeps the existing text. It writes backup files next to the
-originals. Before you commit, compare each file with its backup. The update cannot infer two things:
+The update adds what it can read from the command, and keeps the existing text. It writes backup
+files next to the originals. Before you commit, compare each file with its backup. The update cannot
+infer two things:
 
 - Output types come from `[OutputType()]` on the function.
 - The update shows wildcard support only when the parameter has `[SupportsWildcards()]`.
 
 A command that you added since the last run has no Markdown to update. Run `New-MarkdownCommandHelp`
 for it, or generate into the same folder again. Without `-Force`, `New-MarkdownCommandHelp` does not
-change an existing file, and a warning names each file that it skipped.
+change an existing file, and a warning names each file that the command skipped.
 
 ### Validating (PLT-06, PLT-07)
 
@@ -256,14 +257,14 @@ nothing. The two valid forms of PLT-07 are not interchangeable:
 | Target | Form |
 | --- | --- |
 | A command in this module, or an `about_` topic | `- [Get-Thing]()` |
-| Anything outside the installed module | `- [Title](https://example.com/page)` |
+| Any other target | `- [Title](https://example.com/page)` |
 
 The pattern above allows empty parentheses so that the bare form passes.
 
-Use the bare form for each topic that `Get-Help` can resolve by itself, above all for a command of
-the same module (PLT-07). An absolute URL for such a command is the common mistake. The URL passes
-the check, but `Get-Help -Full` then shows a GitHub URL where a command name is easier to read. The
-link also stops working when the repository moves or becomes private.
+Use the bare form for each topic that `Get-Help` can resolve by itself (PLT-07). This is most
+important for a command of the same module. An absolute URL for such a command is the common
+mistake. The URL passes the check, but `Get-Help -Full` then shows a GitHub URL where a command name
+is easier to read. The link also stops working when the repository moves or becomes private.
 
 A user who installed the module from the Gallery has no checkout of the repository. For that reason
 too, a relative path would be useless, even if `Get-Help` accepted it.
@@ -361,8 +362,8 @@ inspects, so it returns output even when the two sides are identical.
 1. Do not load both modules in one session. Start a new session for the migration.
 2. Run `Update-MarkdownCommandHelp` over the existing files.
 3. In each converted file, complete or remove the `## ALIASES` section.
-4. Add `.EXTERNALHELP` to every exported function. Then reduce the comment block of the function to
-   a one-line `.SYNOPSIS`.
+4. Add `.EXTERNALHELP` to every exported function (PLT-04). Then reduce the comment block of the
+   function to a one-line `.SYNOPSIS`.
 5. Before you commit, compare every file with its backup.
 
 ### Comment-based help keywords and their Markdown headings
