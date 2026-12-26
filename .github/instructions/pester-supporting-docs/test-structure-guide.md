@@ -1,9 +1,9 @@
 # Pester Test Structure Guide
 
-This guide covers where test files live, how each file loads what it needs, shared setup files, and
-tags. It supports rules TST-01 to TST-04 in
+This guide covers where to put test files, how each file loads what it needs, shared setup files,
+and tags. It supports rules TST-01 to TST-04 in
 [powershell-pester.instructions.md](../powershell-pester.instructions.md). The behavior described
-here was checked on Pester 6.3.0.
+here was measured on Pester 6.3.0.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -66,25 +66,27 @@ Organize the tests of a project in this layout:
 ```
 
 - The first level under `Tests` is the test type, and the second level is the category within it.
-  The `Performance` and `Security` folders hold the tests that TST-43 requires: performance tests
-  for a function that processes more than 100 items, and security tests for credential handling
-  and input validation.
-- Reports that a run writes go to `Tests/Results`. The folder is not committed.
-- `PesterConfiguration.psd1`, the settings files of the environments, and the runner script
-  `Invoke-Tests.ps1` with its helper file are in `Tests`, as in
-  [Test Execution Guide](./test-execution.md#the-test-runner-script) and
-  [Pester Configuration Guide](./pester-configuration.md#settings-for-each-environment).
+  The `Performance` and `Security` folders contain the tests that TST-43 requires. These are
+  performance tests for a function that processes more than 100 items, and security tests for
+  credential handling and input validation.
+- Reports that a run writes go to `Tests/Results`. Do not commit that folder.
+- These files are in `Tests`:
+
+  - `PesterConfiguration.psd1` and the settings files of the environments. See
+    [Pester Configuration Guide](./pester-configuration.md#settings-for-each-environment).
+  - The runner script `Invoke-Tests.ps1` with its helper file. See
+    [Test Execution Guide](./test-execution.md#the-test-runner-script).
 - The subfolders of `TestData` are in
   [Test Data Management Guide](./test-data-guide.md#data-files).
 
-Pester does not require a layout. It runs every `*.Tests.ps1` file under the paths it is given. Two
-alternatives can each replace their counterpart above:
+Pester does not require a layout. It runs every `*.Tests.ps1` file under the paths that it is given.
+Each of these two alternatives can replace the matching part of the layout above:
 
-- A small module keeps `Tests/Unit` and `Tests/Integration` flat, without the second level, or
-  keeps every test file directly in `Tests` (MOD-01).
-- The runner script, its helper file, and the settings files are in a `build` folder beside
-  `Tests`. Both folders are one level below the repository root, so a script that builds its paths
-  from `$PSScriptRoot` works in either.
+- A small module has `Tests/Unit` and `Tests/Integration` without the second level, or has every
+  test file directly in `Tests` (MOD-01).
+- The runner script, its helper file, and the settings files are in a `build` folder beside `Tests`.
+  Both folders are one level below the repository root. A script that builds its paths from
+  `$PSScriptRoot` thus works in either folder.
 
 ```text
 |-- build/
@@ -99,21 +101,21 @@ alternatives can each replace their counterpart above:
 
 ### What Goes in One File
 
-- Public functions: one test file for each public function.
-- Private functions: group related private functions in a single test file, and test them inside
+- Public functions: write one test file for each public function.
+- Private functions: group related private functions in a single test file. Test them inside
   `InModuleScope` (TST-21).
-- Classes: one test file for each class.
+- Classes: write one test file for each class.
 - Integration tests: group them by business workflow or by the system that is integrated.
 
-TST-01 states the same thing by source file: one test file for each source file. Where each
-function has its own source file, the two forms give the same files.
+TST-01 says the same by source file: one test file for each source file. Where each function has its
+own source file, the two forms give the same files.
 
 ### Contract Tests
 
-A contract test asserts something about the module as a whole, in a file of its own. FUN-05 asks
-for one that refuses a `$script:` read inside a job or a parallel block, because such a block does
-not see the state of the module. The test parses each source file, so it needs no mock and does not
-load the module:
+A contract test asserts something about the module as a whole, in a file of its own. FUN-05 asks for
+a contract test that refuses a `$script:` read inside a job or a parallel block. Such a block does
+not see the state of the module. The test parses each source file. It thus needs no mock and does
+not load the module:
 
 ```powershell
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
@@ -151,9 +153,11 @@ Describe 'Background scope contract' -Tag 'Unit', 'Contract' {
 }
 ```
 
-Run on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1: the test fails for a file
-that reads `$script:prefix` inside `ForEach-Object -Parallel` or `Start-Job`, and passes for a file
-whose block uses `$using:` or `-ArgumentList`.
+These results were measured on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1:
+
+- The test fails for a file that reads `$script:prefix` inside `ForEach-Object -Parallel` or
+  `Start-Job`.
+- The test passes for a file whose block uses `$using:` or `-ArgumentList`.
 
 ## File Naming
 
@@ -162,29 +166,30 @@ whose block uses `$using:` or `-ArgumentList`.
 - Performance tests: `PerformanceArea.Tests.ps1`
 - Security tests: `SecurityArea.Tests.ps1`
 
-TST-01 names a test file after the file it tests, `<FileName>.Tests.ps1`:
+TST-01 names a test file after the file that it tests, `<FileName>.Tests.ps1`. Thus
 `Get-ServerHealth.Tests.ps1` tests `Get-ServerHealth.ps1`, and `ModuleName.Tests.ps1` tests the
-module as a whole. For a function in its own source file both forms give the same name. A name
-taken from the function, the component, or the area is the allowed form where no single source file
-matches, which is the usual case for integration, performance, and security tests.
+module as a whole. For a function in its own source file, both forms give the same name.
 
-The suffix is the `Run.TestExtension` option. It can be changed, but leave it at its default.
+When no single source file matches, you can take the name from the function, the component, or the
+area. That is the usual case for integration, performance, and security tests.
+
+The suffix is the `Run.TestExtension` option. You can change the option, but keep it at its default.
 
 ### Test Names
 
-Name each test after the behavior that it proves. The templates begin every name with `Should`,
-as in `'Should retry on transient failures'`. A name that states the behavior directly, such as
-`'Retries on a transient failure'`, is the alternative that the samples of this guide use. Keep one
-form within a file. Write the name in single quotes unless it needs expansion (STY-21).
+Name each test after the behavior that it shows. The templates start every name with `Should`, as in
+`'Should retry on transient failures'`. The samples of this guide use the alternative, a name that
+states the behavior directly, such as `'Retries on a transient failure'`. Keep one form within a
+file. Unless the name needs expansion, write it in single quotes (STY-21).
 
 ## Self-Contained Test Files
 
 Pester 6 discovers one file and runs it before it discovers the next. Pester 5 discovered every file
-first. In a parallel run each file is discovered and run in its own runspace.
+first. In a parallel run, Pester discovers and runs each file in its own runspace.
 
-Each file therefore sets up everything it needs, in two places (TST-02):
+Each file thus sets up everything that it needs, in two places (TST-02):
 
-- `BeforeDiscovery` builds what shapes the test tree: the data for `-ForEach`.
+- `BeforeDiscovery` builds the data that decides which tests there are: the data for `-ForEach`.
 - The top-level `BeforeAll` loads what the tests need when they run: the code under test and helpers.
 
 ```powershell
@@ -223,19 +228,19 @@ Describe 'Get-ServerHealth' -Tag 'Unit', 'Public' {
 }
 ```
 
-A variable assigned in `BeforeDiscovery` does not exist when the tests run, which is why
-`$testsRoot` is assigned in both blocks. The cases reach the tests only through `-ForEach`. In the
-flat layout the file is one level higher, and one `Split-Path` is enough.
+A variable that is assigned in `BeforeDiscovery` does not exist when the tests run. The sample thus
+assigns `$testsRoot` in both blocks. The cases reach the tests only through `-ForEach`. In the flat
+layout, the file is one level higher, and one `Split-Path` is enough.
 
-The same path can be written in one string with forward slashes:
-`"$PSScriptRoot/../../../ModuleName.psd1"`. Run on Windows under PowerShell 7.6 and Windows
-PowerShell 5.1, that form imported the module and dot-sourced a helper. Do not write it with
-backslashes, which separate folders on Windows only, and do not pass more than one child path to
-`Join-Path` in code that runs on 5.1. The samples in these guides use `Split-Path` and `Join-Path`.
+You can write the same path in one string with forward slashes:
+`"$PSScriptRoot/../../../ModuleName.psd1"`. In a measurement on Windows under PowerShell 7.6 and
+Windows PowerShell 5.1, that form imported the module and dot-sourced a helper. Do not write it with
+backslashes, which separate folders on Windows only. In code that runs on 5.1, do not pass more than
+one child path to `Join-Path`. The samples in these guides use `Split-Path` and `Join-Path`.
 
-In a sequential run a module that an earlier file imported is still loaded, so a file with a missing
-import can pass by accident. It fails when it runs alone or in a parallel run. To confirm that a file
-is self-contained, run it alone:
+In a sequential run, a module that an earlier file imported is still loaded. A file with a missing
+import can thus pass by accident. It fails when it runs alone or in a parallel run. To check that a
+file is self-contained, run it alone:
 
 ```powershell
 Invoke-Pester -Path ./Tests/Unit/Public/Get-ServerHealth.Tests.ps1
@@ -243,24 +248,25 @@ Invoke-Pester -Path ./Tests/Unit/Public/Get-ServerHealth.Tests.ps1
 
 ## Shared Setup Files
 
-When many files need identical setup, put it in one place instead of repeating it in every file.
-From Pester 6.1 that place is a file named `Pester.BeforeContainer.ps1`.
+When many files need the same setup, put it in one place. Do not repeat it in every file. From
+Pester 6.1, that place is a file named `Pester.BeforeContainer.ps1`.
 
-Pester's source marks the mechanism as experimental, so the first such file is added to a project
-only when the user asks for it (TST-48). Propose one when the same setup is
-repeated in many files, and use it when the user agrees or the project already has one. The file
-supplements the setup of each test file and does not replace it: each test file still loads what
-it needs in its own `BeforeAll` and can be discovered and run alone (TST-02).
+The source of Pester marks the mechanism as experimental. Add the first such file to a project only
+when the user asks for it (TST-48). When many files repeat the same setup, propose such a file. Use
+it when the user agrees or the project already has one.
 
-Before each test file is discovered and run, Pester dot-sources every `Pester.BeforeContainer.ps1`
-that lies between the repository root (`Run.RepoRoot`) and the test file's own folder, outermost
-first. It does this in sequential runs, in parallel runs, and in a discovery-only run
-(`Run.SkipRun`).
+The file supplements the setup of each test file and does not replace it. Each test file still loads
+what it needs in its own `BeforeAll`. You can thus still discover and run each file alone (TST-02).
+
+Before Pester discovers and runs a test file, it dot-sources the `Pester.BeforeContainer.ps1` files
+for it. These are all such files between the repository root (`Run.RepoRoot`) and the folder of the
+test file, the outermost first. Pester does this in sequential runs, in parallel runs, and in a
+discovery-only run (`Run.SkipRun`).
 
 ### Discovery Time and Run Time
 
 A setup file follows the same rule as a test file. Its top-level code runs during discovery only.
-What the tests need when they run goes in a `BeforeAll` in the setup file.
+Put what the tests need when they run in a `BeforeAll` in the setup file.
 
 ```powershell
 # Pester.BeforeContainer.ps1 at the repository root
@@ -293,8 +299,8 @@ BeforeAll {
 }
 ```
 
-What a statement in a setup file can reach, measured on Pester 6.3.0 in sequential and parallel
-runs:
+This table shows what a statement in a setup file can reach. It was measured on Pester 6.3.0 in
+sequential and parallel runs:
 
 | Statement in the setup file | Visible during discovery | Visible to the tests |
 | --- | --- | --- |
@@ -303,20 +309,20 @@ runs:
 | Top-level `Import-Module` | Yes | Yes, because a loaded module stays in the session |
 | Variable or function defined inside `BeforeAll` | No | Yes |
 
-Nothing warns when top-level setup fails to reach the tests. A setup file written for Pester 6.1 has
-no `BeforeAll` and needs this change. See
+When top-level setup does not reach the tests, no warning appears. A setup file written for Pester
+6.1 has no `BeforeAll` and needs this change. See
 [Pester 6 Migration Guide](./v6-migration.md#the-setup-file-needs-a-beforeall).
 
 Two more requirements:
 
 - Build every path from `$PSScriptRoot`. The file runs before each test file in sequential and in
-  parallel runs, and a relative path would resolve against whatever the working directory happens
-  to be. That is why the `Run.BeforeContainer` script block option of 6.0, which had no file to
-  anchor a path to, was removed in 6.1.
-- The files run once for each test file, so what they do must be safe to repeat.
+  parallel runs. A relative path would resolve against the working directory of that moment. The
+  `Run.BeforeContainer` script block option of 6.0 had no file from which to build a path. Pester
+  6.1 removed the option for that reason.
+- The files run once for each test file. Write them so that you can safely repeat what they do.
 
-A setup file imports the module and loads shared helpers for the files that rely on it. It does not
-replace TST-02: each test file still loads the code under test in its own `BeforeAll`.
+A setup file imports the module and loads shared helpers for the files that depend on it. It does
+not replace TST-02: each test file still loads the code under test in its own `BeforeAll`.
 
 ### Setup for One Folder
 
@@ -336,11 +342,11 @@ BeforeAll {
 }
 ```
 
-Each file is dot-sourced for one test file at a time, so a test under `Tests/Integration` never sees
-the value that `Tests/Unit` set, whichever runs first.
+Pester dot-sources each file for one test file at a time. A test under `Tests/Integration` thus
+never sees the value that `Tests/Unit` set, whichever runs first.
 
-A folder that wants none of the setup above it starts its file with the `#pester:no-inherit`
-directive. That file still applies. The files above it do not:
+When a folder must have none of the setup above it, start its setup file with the
+`#pester:no-inherit` directive. That file still applies. The files above it do not:
 
 ```powershell
 # Tests/Docs/Pester.BeforeContainer.ps1
@@ -364,22 +370,25 @@ foreach ($container in $result.Containers) {
 
 ### When a Setup File Does Not Run
 
-The search starts at `Run.RepoRoot` and nothing above it is considered. When the option is not set,
-Pester finds the root from the current location, so a run started outside the repository, or in a
-checkout that has neither a `.git` folder nor a `.git` file, can miss the setup files without any
-message. Pester 6.2.0 does not find the root of a worktree or a submodule, where `.git` is a file.
-Set the option in scripts and CI jobs. See [Pester Configuration Guide](./pester-configuration.md#runreporoot).
+The search starts at `Run.RepoRoot`, and Pester considers nothing above it. When the option is not
+set, Pester finds the root from the current location. Some runs can thus miss the setup files
+without any message. Examples are a run started outside the repository, and one in a checkout that
+has neither a `.git` folder nor a `.git` file.
+
+Pester 6.2.0 does not find the root of a worktree or a submodule, where `.git` is a file. Set the
+option in scripts and CI jobs. See
+[Pester Configuration Guide](./pester-configuration.md#runreporoot).
 
 ## Hidden Folders and Excluded Paths
 
 Pester 6 finds test files in folders that have the hidden attribute, and in dot-prefixed folders
-such as `.build`. Pester 5 skipped hidden folders. Folders named `.git`, `.svn`, and `.hg` are never
-searched.
+such as `.build`. Pester 5 skipped hidden folders. Pester never searches folders named `.git`,
+`.svn`, and `.hg`.
 
-To keep a folder out of a run, set `Run.ExcludePath`. Pester compares each entry with the full path
-of every test file, so an entry is either a full folder or file path, or a wildcard pattern that
-matches the full path. A relative entry such as `./.build` matches nothing. In this example
-`$testRoot` holds the full path of the `Tests` folder:
+To omit a folder from a run, set `Run.ExcludePath`. Pester compares each entry with the full path of
+every test file. An entry is thus either a full folder or file path, or a wildcard pattern that
+matches the full path. A relative entry such as `./.build` matches nothing. In this sample,
+`$testRoot` contains the full path of the `Tests` folder:
 
 ```powershell
 $fixturePath = Join-Path -Path $testRoot -ChildPath 'Fixtures'
@@ -393,7 +402,7 @@ $configuration.Run.ExcludePath = @(
 ## Tags
 
 Tag every `Describe` block (TST-04). A tag on a block applies to every test inside it. Use
-consistent tags: one for the test type and one for the category within it, which match the two
+consistent tags: one for the test type, and one for the category within it. They match the two
 folder levels of the layout:
 
 ```powershell
@@ -414,17 +423,17 @@ Describe 'Parameter validation' -Tag 'Security', 'InputValidation' {
 }
 ```
 
-A further tag such as `Slow` can be added where it helps to select tests.
+Where it helps to select tests, you can add a further tag such as `Slow`.
 
-A tag filter with several tags selects a test that has any one of them. `Filter.Tag = 'Unit', 'Slow'`
-runs every test tagged `Unit` and every test tagged `Slow`. To narrow a selection, combine
-`Filter.Tag` with `Filter.ExcludeTag`.
+A tag filter with several tags selects a test that has any one of them.
+`Filter.Tag = 'Unit', 'Slow'` runs every test tagged `Unit` and every test tagged `Slow`. To make a
+selection smaller, combine `Filter.Tag` with `Filter.ExcludeTag`.
 
 ### The Reserved Tag None
 
-Pester 6 reserves `None` (in any letter case) as a filter value. It selects tests that have no tag
-on themselves or on any parent block. Do not use it as a tag name (TST-04): a `Describe` block
-tagged `None` is selected together with every untagged test.
+Pester 6 reserves `None` (in any letter case) as a filter value. The value selects tests that have
+no tag on themselves or on any parent block. Do not use it as a tag name (TST-04). With it, Pester
+selects a `Describe` block tagged `None` together with every untagged test.
 
 ```powershell
 Invoke-Pester -Path ./Tests -TagFilter 'None'                 # only untagged tests
@@ -432,17 +441,19 @@ Invoke-Pester -Path ./Tests -ExcludeTagFilter 'None'          # only tagged test
 Invoke-Pester -Path ./Tests -TagFilter 'None', 'Integration'  # untagged tests and Integration tests
 ```
 
-A well-tagged suite runs zero tests with `-TagFilter 'None'`. Reading that run interactively, look
-at the `Passed` and `Failed` counts in the summary, not at the counts of discovered tests, which
-stay at the full size of the suite. Measured on 6.3.0 with three tagged tests and one untagged
-test: the summary reads `Tests Passed: 1, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 3`,
-while the count after a file, `(2 tests)`, and the `Discovery found 4 tests` line of a
-discovery-only run include the tagged tests.
+When every test of a suite has a tag, `-TagFilter 'None'` runs zero tests. When you read that run
+interactively, look at the `Passed` and `Failed` counts in the summary. Do not look at the counts of
+discovered tests, which stay at the full size of the suite.
+
+This was measured on 6.3.0 with three tagged tests and one untagged test. The summary reads
+`Tests Passed: 1, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 3`. Two other counts include the
+tagged tests: the count after a file, `(2 tests)`, and the `Discovery found 4 tests` line of a
+discovery-only run.
 
 ### Finding Untagged Tests
 
 A discovery-only run with the `None` filter lists the tests that have no tag. Count the tests whose
-`ShouldRun` property is set. That is the property the filter sets.
+`ShouldRun` property is set, because that is the property that the filter sets.
 
 ```powershell
 # In a script in the Tests folder or in the build folder
@@ -474,16 +485,16 @@ Do not use `TotalCount` or `PassedCount` for this check:
 | `PassedCount` | Counts untagged tests that ran and passed. It misses an untagged test that fails, and it is 0 with `Run.SkipRun`. |
 | `ShouldRun` | Set on exactly the tests that the filter selected, with or without `Run.SkipRun`. |
 
-Measured on Pester 6.3.0 with three tagged and two untagged tests, one of which fails: `TotalCount`
-is 5, `PassedCount` is 1, and two tests have `ShouldRun` set.
+This was measured on Pester 6.3.0 with three tagged and two untagged tests, one of which fails.
+`TotalCount` is 5, `PassedCount` is 1, and two tests have `ShouldRun` set.
 
 ## Directives in a Test File
 
-A directive is a comment that Pester reads from the file before it runs it. Pester matches it only
-in a comment that starts with `#` and then the directive, never in a string and never in a block
-comment: `<# #pester:no-parallel #>` is not a directive. Pester 6.3.0 tests the text of each
-comment against a pattern that begins `^#\s*pester:`, and the text of a block comment begins with
-`<#`.
+A directive is a comment that Pester reads from the file before it runs the file. Pester matches a
+directive only in a comment that starts with `#` and then the directive. It never matches one in a
+string or in a block comment, so `<# #pester:no-parallel #>` is not a directive. Pester 6.3.0
+compares the text of each comment with a pattern that starts with `^#\s*pester:`. The text of a
+block comment starts with `<#`.
 
 | Directive | Where | Effect |
 | --- | --- | --- |
@@ -493,10 +504,13 @@ comment against a pattern that begins `^#\s*pester:`, and the text of a block co
 
 ## Checking the Structure
 
-A discovery-only run checks every file without running a test. It fails for a `-ForEach` value that
-is empty or `$null`, for a file that throws during discovery, and for a file that uses a removed
-parameter such as `-Focus`. The script uses `$repositoryRoot` and `$testRoot` as set in the previous
-script.
+A discovery-only run checks every file and runs no test. The run fails for these files:
+
+- A file with a `-ForEach` value that is empty or `$null`.
+- A file that throws during discovery.
+- A file that uses a removed parameter such as `-Focus`.
+
+The script uses `$repositoryRoot` and `$testRoot` as set in the previous script.
 
 ```powershell
 $configuration = New-PesterConfiguration
@@ -519,26 +533,30 @@ if ($result.Result -ne 'Passed') {
 }
 ```
 
-Run this check in CI before the real test job. It is fast and catches structural breakage early.
+Run this check in CI before the real test job. It is fast and finds structural errors early.
 
 ## Documentation
 
 - Include the performance baselines and the expected figures with the performance tests.
-- Document what test data the tests require and how it is set up.
+- Document what test data the tests require and how to prepare it.
 - Keep the guidance on how to run the tests in the main test runner, `Invoke-Tests.ps1`.
 
 ## Checklist
 
-- The file is named after the function, class, component, or source file that it tests, ends in
-  `.Tests.ps1`, and starts with the `#Requires` line for Pester 6.3.0.
-- The file loads the code under test in its own top-level `BeforeAll`, and in `BeforeDiscovery`
-  when discovery needs it.
-- Data for `-ForEach` is built in `BeforeDiscovery`, and the list cannot be empty or `$null`.
-- Paths are built from `$PSScriptRoot`.
-- Every external dependency of a unit test is mocked: what crosses a boundary such as the network,
-  the file system, the clock, or another module, and nothing else (TST-20).
-- Tests are isolated from each other and from other files, and what a test changes is cleaned up in
-  `AfterAll` or `AfterEach`.
-- Every `Describe` block has a tag, and no tag is named `None`.
-- Files that a test creates are in `$TestDrive`.
-- The file passes when it is run alone.
+- The file has these properties (TST-01):
+
+  - Its name is that of the function, class, component, or source file that it tests, and ends in
+    `.Tests.ps1`.
+  - It starts with the `#Requires` line for Pester 6.3.0.
+- The file loads the code under test in its own top-level `BeforeAll`. When discovery needs the
+  code, the file also loads it in `BeforeDiscovery` (TST-02).
+- The file builds the data for `-ForEach` in `BeforeDiscovery`, and the list cannot be empty or
+  `$null` (TST-02, TST-30).
+- The file builds paths from `$PSScriptRoot` (TST-03).
+- A unit test mocks every external dependency, and nothing else (TST-20). An external dependency is
+  what crosses a boundary, such as the network, the file system, the clock, or another module.
+- Tests are isolated from each other and from other files. `AfterAll` or `AfterEach` restores what a
+  test changes (TST-31).
+- Every `Describe` block has a tag, and no tag is named `None` (TST-04).
+- Files that a test creates are in `$TestDrive` (TST-03).
+- The file passes when it runs alone.

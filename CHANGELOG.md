@@ -76,6 +76,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The guides `test-structure-guide.md` and `pester-configuration.md` have shorter sentences and
+  lists. No code sample and no requirement changed.
 - The text of the four test templates, for unit, integration, performance, and security tests, has
   shorter sentences and lists. No code sample and no requirement changed.
 - The guides `mocking-patterns.md` and `test-data-guide.md` have shorter sentences and lists. No
