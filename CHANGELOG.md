@@ -117,7 +117,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - `Tools/Build-AgentInstructions.ps1` copies a rule with a vertical list into the core as a whole. It
-  stopped at the first empty line or nested line, and no error appeared.
+  stopped at the first empty line or at the second line of an item, and no error appeared. A line of a
+  rule without an indentation of two spaces is now an error.
 - The installer tells a name that only looks like one of its own from that name. It compared
   paths with `-contains` and names with `-like`, which pass over a soft hyphen and take two
   forms of an accented letter for one. A file whose name only looks like the name of an installed
