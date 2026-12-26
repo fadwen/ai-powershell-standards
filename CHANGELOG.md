@@ -34,6 +34,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   is declared and it is not clear which row of the table applies, the agent asks.
 - VER-06 also names `Send-MailMessage`, which is obsolete. The requirement was only in a note, and the
   compliance check already reported the command under this rule.
+- DOC-23: the suppression of a finding of PSScriptAnalyzer has a justification, which says why the rule
+  does not apply there. The requirement was only in a note, and a review already reported its absence.
 - A writing profile for the text of this repository, `Documentation/Writing/writing-profile.md`. It is
   based on ASD-STE100 Simplified Technical English, issue 9. It has limits for sentences and
   paragraphs, and a glossary with one term for each thing. The installer does not copy it, and it does
@@ -46,8 +48,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The core and the rules about README files, pull requests, help, and PowerShell versions have shorter
-  sentences and lists. No requirement and no rule ID changed.
+- The rules about help have shorter sentences and lists. No rule ID and no other requirement changed.
+- The text of the core has shorter sentences. It calls a departure that a code comment records a
+  recorded exception, as DOC-22 does. No requirement changed.
+- The rules about pull requests have one instruction in each sentence. PRQ-52 now says clearly that
+  each of its three actions needs the word of the user. No requirement and no rule ID changed.
+- The rules about README files have shorter sentences and lists. RDM-05 now says directly that a
+  README has no marketing text. No requirement and no rule ID changed.
 - The rules, the skills, and the Pester guides use American spelling, and have no semicolons in
   their sentences, headings, and tables. The notice at the top of each generated file has two
   sentences. SEC-55 has its four conditions in a list. No rule changed its meaning.

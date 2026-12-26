@@ -7,9 +7,9 @@ They match the history of those repositories, so a new pull request reads like t
 
 ### Branch
 
-- **PRQ-01** Never commit to the default branch. Before you start work, run `git fetch` and make
-  sure that the local default branch is not behind the remote. Then branch from the up-to-date
-  default branch.
+- **PRQ-01** Never commit to the default branch. Before you start work, run `git fetch`. Make sure
+  that the local default branch is not behind the remote. Then branch from the up-to-date default
+  branch.
 - **PRQ-02** Name the branch `<type>/<short-kebab-description>`, with the same type as the title. A
   release branch is `release/vX.Y.Z`.
 - **PRQ-03** Put one concern in each branch. When you find an unrelated fix, give it its own branch
@@ -22,10 +22,10 @@ They match the history of those repositories, so a new pull request reads like t
 - **PRQ-11** The type is `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `ci`, `build`, or
   `chore`. A release has the form `release: X.Y.Z`. The subject is imperative and in lower case. It
   has at most 72 characters and no period at the end.
-- **PRQ-12** Wrap the body of a commit message at 72 columns, and explain why the change was
-  necessary. Mark a breaking change with `!` after the type or scope and with a `BREAKING CHANGE:`
-  footer. The footer says what a caller must do. You MUST NOT wrap a pull request description or a
-  comment that way. Write each paragraph and each list item on one line.
+- **PRQ-12** Wrap the body of a commit message at 72 columns. In that body, explain why the change
+  was necessary. Mark a breaking change with `!` after the type or scope and with a
+  `BREAKING CHANGE:` footer. The footer says what a caller must do. You MUST NOT wrap a pull request
+  description or a comment that way. There, write each paragraph and each list item on one line.
 - **PRQ-13** Commits, titles, pull request bodies, and files MUST NOT contain AI tool attribution:
   no `Co-Authored-By` trailer for a tool, and no "Generated with" footer.
 
@@ -48,8 +48,8 @@ They match the history of those repositories, so a new pull request reads like t
 - **PRQ-31** When the repository keeps a `CHANGELOG.md`, add the change under `## [Unreleased]`. Use
   the Keep a Changelog section that fits: `Added`, `Changed`, `Fixed`, `Removed`, `Deprecated`, or
   `Security`. Write the entry for a person who uses the module.
-- **PRQ-32** When the signature of a public function changed, update its help Markdown under
-  `docs/`.
+- **PRQ-32** When the signature of a public function changed, update the help Markdown of the
+  function under `docs/`.
 - **PRQ-33** In a repository that installs these standards, you MUST NOT edit the installed files.
   Change them in the standards repository.
 - **PRQ-34** When a check fails and you cannot correct it, open the pull request as a draft. Name
@@ -65,19 +65,22 @@ They match the history of those repositories, so a new pull request reads like t
 
 ### After opening
 
-- **PRQ-50** Watch the checks. When one fails, read its log, fix the cause, and push to the same
-  branch.
+- **PRQ-50** Watch the checks. When a check fails, read its log. Fix the cause. Then push to the
+  same branch.
 - **PRQ-51** Annotate the diff. Leave inline review comments on the lines whose reason the code does
   not make plain. Post them as one review with the `COMMENT` event.
-- **PRQ-52** Unless the user asks, do not merge your own pull request, force-push a reviewed branch,
-  or delete a branch.
+- **PRQ-52** Unless the user asks, do not do any of these:
+
+  - Merge your own pull request.
+  - Force-push a branch that someone reviewed.
+  - Delete a branch.
 
 ## Notes and examples
 
 **PRQ-01.** A local clone can be many merges behind and not show it. `git status` and `git log`
-compare with the last fetched state, not with the remote. Work that starts from an old branch
-conflicts with everything that was merged since. The conflict appears only when you open the pull
-request.
+compare with the last fetched state, not with the remote. Work that starts from a branch that is
+behind the remote conflicts with everything that was merged since. The conflict appears only when
+you open the pull request.
 
 ```powershell
 & git fetch origin
@@ -96,11 +99,11 @@ paragraph or a list item. In a Markdown file of a repository, it joins the lines
 wrapped like those files thus becomes short broken lines after you post it.
 
 This was measured on 2026-11-18 with GitHub's Markdown API. `gfm` mode, which renders a comment,
-gave one `<br>` for each wrapped line. `markdown` mode, which renders a file, gave none. A
-description wrapped at 100 columns had 67 such breaks.
+gave one `<br>` for each wrapped line. `markdown` mode, which renders a file, gave none. GitHub
+showed a description that was wrapped at 100 columns with 67 such breaks.
 
 **PRQ-20, PRQ-21.** Commit messages and pull requests are permanent records. Reviewers and
-maintainers read them months later, and they never saw the conversation that produced the change.
+maintainers who never saw the conversation that produced the change read these records months later.
 
 - Write "Adds", "Fixes", "The gate now fails when". Do not write "as discussed", "you asked",
   "I noticed", "let me know", or "we decided".
@@ -117,9 +120,9 @@ with `powershell-`. The next update replaces these files. A repository that has
 workflow replaces the installed files.
 
 **PRQ-35.** A check for line length or synopsis length also passes for text that was cut until it
-fit. Compare each text that the change shortened with what it said before. Such a text is a
-synopsis, an error message, a comment, or the justification of a suppression. Say that you did this,
-and for how many of them. The text itself keeps its content, as STY-09 and DOC-10 ask.
+fit. Compare each text that the change shortened with what it said before. Such a text is, for
+example, a synopsis, an error message, a comment, or the justification of a suppression. Say that
+you did this, and for how many of them. The text itself keeps its content, as STY-09 and DOC-10 ask.
 
 **PRQ-40.** Use this shape:
 
@@ -144,8 +147,8 @@ What changed and why, in a few sentences. Lead with the problem it solves.
 - Merge order, follow-ups, or decisions left for the reviewer.
 ```
 
-In the Summary, link the issue that the pull request resolves with `Closes #123`. When it depends on
-another pull request, say which one merges first.
+In the Summary, link the issue that the pull request resolves with `Closes #123`. When the pull
+request depends on another one, say which one merges first.
 
 **PRQ-51.** Decide first where each explanation belongs:
 
@@ -154,7 +157,7 @@ another pull request, say which one merges first.
 - Why the code changed belongs in a review comment, because it describes this change and would go
   stale in the code.
 
-A reason of the second kind explains one of these:
+For example, a reason of the second kind explains one of these:
 
 - A deleted guard.
 - A changed default.
@@ -162,7 +165,7 @@ A reason of the second kind explains one of these:
 - A workaround for a tool.
 - A value chosen from several reasonable ones.
 
-Skip a line whose reason is already plain, and do not restate what a line does. A pull request with
+Skip a line whose reason is already plain. Do not restate what a line does. A pull request with
 nothing to explain needs no annotations.
 
 `gh pr review` cannot comment on lines, so use the REST API:

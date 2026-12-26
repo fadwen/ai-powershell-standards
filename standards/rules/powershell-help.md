@@ -18,7 +18,8 @@ comments. Help for the commands that a module exports comes from Markdown.
 - **DOC-04** Write new help as a `<# ... #>` block. Help that uses consecutive `#` lines is equally
   valid. Do not convert it. Keep a blank line between such help and a comment above it.
 - **DOC-05** Help MUST describe what the code does. It MUST NOT contain an invented performance
-  figure, compliance claim, or behavior. If you do not know a fact, omit it.
+  figure, an invented compliance claim, or behavior that the code does not have. If you do not know
+  a fact, omit it.
 - **DOC-06** `.OUTPUTS` names the same type as `[OutputType()]`. `.INPUTS` names the type that a
   caller can pipe in, or says `None`.
 - **DOC-07** Help MUST NOT contain a version number, a date, or a change history. Add an author name
@@ -33,10 +34,11 @@ comments. Help for the commands that a module exports comes from Markdown.
 ### Help content
 
 - **DOC-10** `.SYNOPSIS` is one line of at most 80 characters. It uses the approved verb of the
-  command, and it states the primary action and its value. It avoids technical jargon unless that is
-  necessary. When a synopsis is too long, write a shorter sentence that still says what the command
-  does. Do not cut it off. Move the detail that no longer fits to `.DESCRIPTION`.
-- **DOC-11** Give `.DESCRIPTION` these parts, in this order. Omit a part that does not apply:
+  command, and it states the primary action and its value. It avoids technical jargon unless the
+  jargon is necessary. When a synopsis is too long, write a shorter sentence that still says what
+  the command does. Do not truncate the synopsis. Move the detail that no longer fits to
+  `.DESCRIPTION`.
+- **DOC-11** Give `.DESCRIPTION` only the parts that apply, in this order:
 
   1. The core functionality: the primary purpose and the key features.
   2. The reason why the command exists.
@@ -79,7 +81,7 @@ comments. Help for the commands that a module exports comes from Markdown.
 - **DOC-18** When the project has `.github/powershell-attribution.md`, take the author details from
   it. They are the `AUTHOR:` lines of `.NOTES` in new help, and the manifest keys of MOD-03. Use
   each line that has a value, with its label, in the order of the file. Omit a line without a value.
-  You MUST NOT fill it in from anywhere else. Do not change existing help only to add the details.
+  You MUST NOT complete it from anywhere else. Do not change existing help only to add the details.
 
 ### Comments
 
@@ -91,8 +93,10 @@ comments. Help for the commands that a module exports comes from Markdown.
   `# Exception to <rule ID>: <reason>`. Put the comment directly above the statement or at the end
   of its line. One comment names one rule, and the reason says why the rule does not fit there. The
   user decides an exception. You MUST NOT add such a comment to make a check pass or to settle a
-  review finding. It MUST NOT name a security rule (SEC), because a security finding is always
-  reported.
+  review finding. The comment MUST NOT name a security rule (SEC), because a security finding is
+  always reported.
+- **DOC-23** When you suppress a finding of PSScriptAnalyzer, give the `SuppressMessageAttribute` a
+  `Justification`. The justification says why the rule does not apply at that place.
 
 ## Notes and examples
 
@@ -154,7 +158,8 @@ A help block directly above a function is the help of that function (DOC-02), al
 written for the script. This was measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows
 PowerShell 5.1, with strict mode off and on:
 
-- With one blank line between the two, `Get-Help` on the script shows the file name and no synopsis.
+- With one blank line between the help block and the function, `Get-Help` on the script shows the
+  file name and no synopsis.
 - With two blank lines, or with another statement between them, it shows the synopsis.
 - `param()` counts as such a statement when `[CmdletBinding()]` is above it, or when a blank line is
   before or after it.
@@ -198,7 +203,8 @@ Takes the names from the pipeline and keeps the results in a variable.
 ```
 
 **DOC-09.** `.EXTERNALHELP` makes `Get-Help` read the module's compiled help file and ignore the
-rest of the comment block. Detail in that block is thus never shown:
+rest of the comment block. Detail in that block is thus never shown. This sample has only the two
+keywords of the rule:
 
 ```powershell
 function Get-Widget {
@@ -335,15 +341,15 @@ not fail on it. It reports the comment itself in these cases:
 
 - The reason is missing.
 - The comment is not in this form.
-- The comment names a rule that the check covers, and it excuses nothing.
+- The comment names a rule that the check covers, but the comment excuses nothing.
 
 A security rule is not excused this way. Under `# Exception to SEC-01: test data`, a literal
 password would pass the check. An agent with a failing check is tempted to add that comment. The
 check thus keeps a security finding at its severity and reports the comment as well. An ordinary
 comment can still say why the code is as it is (DOC-20).
 
-The comment does not silence PSScriptAnalyzer. To suppress one of its findings, put its own
-attribute on the function, and give the attribute a justification:
+The comment does not silence PSScriptAnalyzer. To suppress a finding of PSScriptAnalyzer, put a
+`SuppressMessageAttribute` on the function, and give the attribute a justification (DOC-23):
 
 ```powershell
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
@@ -352,8 +358,8 @@ attribute on the function, and give the attribute a justification:
 param()
 ```
 
-The justification says why the rule does not apply at that place. It keeps that reason when the line
-is too long (STY-09). A review reports an attribute that has no justification. As for an exception
-comment, it also reports a justification whose reason is missing or no longer true. The
-`powershell-review` and `powershell-security-review` skills read the suppressions for that.
-`Invoke-ScriptAnalyzer -SuppressedOnly` lists them with their justifications.
+The justification keeps its reason when the line is too long (STY-09). A review reports an attribute
+that has no justification. It also reports a justification whose reason is missing or no longer
+true, as it does for an exception comment. The `powershell-review` and `powershell-security-review`
+skills read the suppressions for that. `Invoke-ScriptAnalyzer -SuppressedOnly` lists them with their
+justifications.
