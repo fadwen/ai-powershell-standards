@@ -6,6 +6,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- CIC-12 says that the findings of the security gate go to the security monitoring system of the
+  organization, when there is one. CIC-23 requires a second reader for a change to what a credential
+  scan reports, where the project has one. Both requirements were only in notes.
 - ERR-24 also covers text for callers, such as a README or a help example. ERR-30 says that an agent
   does not change the `Write-PSFMessage` calls of a project that requires PSFramework. Both
   requirements were only in notes.
@@ -57,6 +60,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about CI have shorter sentences and lists, and use the term "CI pipeline". No rule ID
+  and no other requirement changed.
 - The rules about errors have shorter sentences and lists. No rule ID and no other requirement
   changed.
 - The rules about modules have shorter sentences and lists. Some details about the tags and the
