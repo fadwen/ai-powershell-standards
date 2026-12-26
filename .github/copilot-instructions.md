@@ -125,8 +125,9 @@ in this list.
 
 - **ERR-01** A script that is run directly MUST set `Set-StrictMode -Version Latest` and
   `$ErrorActionPreference = 'Stop'` immediately after its `param()` block.
-- **ERR-02** Module code MUST NOT set `$ErrorActionPreference`, at module scope or inside a function.
-  A module sets `Set-StrictMode -Version Latest` once, at the top of its `.psm1`.
+- **ERR-02** Module code MUST NOT set `$ErrorActionPreference`, at module scope or inside a
+  function. A module sets `Set-StrictMode -Version Latest` once, at the top of its `.psm1`. Do not
+  set strict mode in a file that a caller dot-sources.
 - **ERR-03** Code MUST run without errors under strict mode:
 
   - Assign a variable before you read it.
@@ -146,8 +147,8 @@ in this list.
   `catch` of this function catches an error that a command further down the pipeline raises.
 - **ERR-20** A `catch` block MUST NOT be empty and MUST NOT hide the error. To tolerate one expected
   failure, catch that exception type. State the reason in a comment.
-- **ERR-23** After a native executable runs, check `$LASTEXITCODE`. When it reports an error, fail.
-  A non-zero exit code does not raise a PowerShell error by default.
+- **ERR-23** After a native executable runs, check `$LASTEXITCODE`. When the exit code reports an
+  error, fail. A non-zero exit code does not raise a PowerShell error by default.
 
 ### Security
 

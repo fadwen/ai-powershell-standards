@@ -10,8 +10,9 @@ control.
 
 - **ERR-01** A script that is run directly MUST set `Set-StrictMode -Version Latest` and
   `$ErrorActionPreference = 'Stop'` immediately after its `param()` block.
-- **ERR-02** Module code MUST NOT set `$ErrorActionPreference`, at module scope or inside a function.
-  A module sets `Set-StrictMode -Version Latest` once, at the top of its `.psm1`.
+- **ERR-02** Module code MUST NOT set `$ErrorActionPreference`, at module scope or inside a
+  function. A module sets `Set-StrictMode -Version Latest` once, at the top of its `.psm1`. Do not
+  set strict mode in a file that a caller dot-sources.
 - **ERR-03** Code MUST run without errors under strict mode:
 
   - Assign a variable before you read it.
@@ -35,11 +36,11 @@ control.
 - **ERR-15** Write output to the pipeline after the `try` block, not inside it. Otherwise, the
   `catch` of this function catches an error that a command further down the pipeline raises.
 - **ERR-16** When callers need to distinguish an error scenario, define a custom exception class for
-  it. The class derives from one base exception class of the module. Put the exception in an
-  `ErrorRecord`, and raise it as ERR-10 and ERR-13 say.
-- **ERR-17** In the `catch` for one item, the report is the last statement before `continue`. Before
-  `$PSCmdlet.WriteError()`, record the failure in the state that the function keeps. Also remove
-  what the item left behind. When the caller asked to stop, the report ends the function.
+  it. Derive the class from one base exception class of the module. Put the exception in an
+  `ErrorRecord`. Raise the record as ERR-10 and ERR-13 say.
+- **ERR-17** In the `catch` for one item, the report is the last statement before `continue`. Record
+  the failure in the state that the function keeps. Remove what the item left behind. Do both before
+  `$PSCmdlet.WriteError()`. When the caller asked to stop, the report ends the function.
 - **ERR-18** A function that collects errors and reports them at its end writes its result first.
 
 ### Handling failure
@@ -47,15 +48,15 @@ control.
 - **ERR-20** A `catch` block MUST NOT be empty and MUST NOT hide the error. To tolerate one expected
   failure, catch that exception type. State the reason in a comment.
 - **ERR-21** In `catch`, read the error from `$_`. Code MUST NOT use `$Error[0]`.
-- **ERR-22** Release resources in `finally`, and a COM object as well. Before `try`, assign every
-  variable that `finally` reads.
-- **ERR-23** After a native executable runs, check `$LASTEXITCODE`. When it reports an error, fail.
-  A non-zero exit code does not raise a PowerShell error by default.
+- **ERR-22** Release resources in `finally`. Release a COM object there as well. Before `try`,
+  assign every variable that `finally` reads.
+- **ERR-23** After a native executable runs, check `$LASTEXITCODE`. When the exit code reports an
+  error, fail. A non-zero exit code does not raise a PowerShell error by default.
 - **ERR-24** In a script, pass `-ErrorAction Stop` to a module command whose non-terminating errors
   must stop the script. The script's own `$ErrorActionPreference` does not reach module functions.
   Set the preference as well (ERR-01). `-ErrorAction Stop` on a call does not make a terminating
-  error of that command end the script. Text for callers, such as a README, a runbook, or a help
-  example, says the same.
+  error of that command end the script. Say the same in text for callers, such as a README, a
+  runbook, or a help example.
 
 ### Streams
 
@@ -119,7 +120,8 @@ if ($LASTEXITCODE -ne 0) {
 ```
 
 With `$ErrorActionPreference = 'Stop'`, the script stops on any terminating error. It also stops on
-any error from a cmdlet, and on any error from a function that the script itself defines.
+any error from a cmdlet (a compiled command), and on any error from a function that the script
+itself defines.
 
 ### A function (ERR-10 to ERR-15)
 
@@ -266,11 +268,11 @@ Each statement below was measured on PowerShell 7.6 and Windows PowerShell 5.1.
 
 - PowerShell suppresses `throw` when any caller up the call stack passed
   `-ErrorAction SilentlyContinue`, or `-ErrorAction Ignore` on PowerShell 7. The code then continues
-  with the statement after the `throw`, and the function returns as if nothing had failed. When a
-  `try` encloses the call or the `throw`, the `catch` runs instead. PowerShell also does not
-  suppress a bare `throw` that passes on an error raised with `-ErrorAction Stop`, as described
-  under the table below. On Windows PowerShell 5.1, a command with `-ErrorAction Ignore` does not
-  suppress a `throw`, and ends with the error
+  with the statement after the `throw`, and the function returns as if nothing failed. When a `try`
+  encloses the call or the `throw`, the `catch` runs instead. PowerShell also does not suppress a
+  bare `throw` that passes on an error raised with `-ErrorAction Stop`, as described under the table
+  below. On Windows PowerShell 5.1, a command with `-ErrorAction Ignore` does not suppress a
+  `throw`, and ends with the error
   `The value Ignore is not supported for an ActionPreference variable`.
 - `Write-Error -ErrorAction Stop` ignores the caller's `-ErrorAction`. Unless the call passes
   `-ErrorRecord`, it also replaces the original exception with a `WriteErrorException`.
@@ -285,8 +287,8 @@ Each statement below was measured on PowerShell 7.6 and Windows PowerShell 5.1.
 - `$ErrorActionPreference = 'Stop'` at module scope turns every non-terminating error from the
   module's functions into a terminating one. A caller can then no longer continue past the failure
   of one item.
-- Under `$ErrorActionPreference = 'Stop'`, `Write-Error` terminates. Statements that follow it in the
-  same block do not run.
+- Under `$ErrorActionPreference = 'Stop'`, `Write-Error` raises a terminating error. Statements that
+  follow it in the same block do not run.
 
 ### What a calling script sees (ERR-01, ERR-10, ERR-11, ERR-24)
 
@@ -322,15 +324,15 @@ The first two rows are the price of that choice. A script that does not set
 for a terminating error (ERR-01), and `-ErrorAction Stop` for a non-terminating error of a module
 command (ERR-24).
 
-Text for callers says the same (ERR-24). It does not offer `-ErrorAction Stop` as the way to make a
-failed command end a script or fail a job step.
+Text for callers does not offer `-ErrorAction Stop` as the way to make a failed command end a script
+or fail a job step (ERR-24).
 
 ### Strict mode (ERR-02, ERR-03)
 
 `Set-StrictMode` applies to the scope where it runs and to the scopes below it. At the top of a
-`.psm1`, it therefore covers every function file that the module dot-sources. Do not put it in a
-file that a caller dot-sources into its own scope, such as a function file or a test helper. It
-would change the mode of that caller.
+`.psm1`, it therefore covers every function file that the module dot-sources. In a file that a
+caller dot-sources, such as a function file or a test helper, it changes the mode of that caller
+(ERR-02).
 
 ```powershell
 Set-StrictMode -Version Latest
@@ -407,10 +409,11 @@ values up to 7 for normal outcomes. Thus an explicit check of `$LASTEXITCODE` is
 ### Log files (ERR-30)
 
 These rules send messages to the streams and add no logging module. A project that also wants log
-files adds them with the `powershell-logging` skill, which uses the PSFramework module. Its code
-calls `Write-PSFMessage` where these rules name `Write-Verbose`, `Write-Debug`, and `Write-Warning`,
-and the message still reaches the stream. A project that requires PSFramework, in its manifest or in
-a `#requires -Modules` line, has made that choice. Do not change those calls back (ERR-30).
+files adds them with the `powershell-logging` skill, which uses the PSFramework module. The code of
+that project calls `Write-PSFMessage` where these rules name `Write-Verbose`, `Write-Debug`, and
+`Write-Warning`, and the message still reaches the stream. A project that requires PSFramework, in
+its manifest or in a `#requires -Modules` line, made that choice. Do not change those calls back
+(ERR-30).
 
 ### Messages in a loop (ERR-32)
 
