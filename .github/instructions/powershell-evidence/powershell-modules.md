@@ -50,6 +50,9 @@ Two modules built to these standards were refused for their release notes:
 | First | 11,190 | 11,319 |
 | Second | 12,523 | 12,699 |
 
+Both were released afterwards under the number of the refused upload, after the tag was moved to the
+new merge commit.
+
 The Gallery's feed was read on 2026-11-19. It had 776,860 package versions. None published after
 January 2016 has release notes of more than 10,600 characters, and one has exactly 10,600. No
 description is longer than 4,000 characters when a line break is counted as one character, and one
@@ -64,11 +67,13 @@ commands. That was so with versions 1.2.1 and 1.3.1 on Windows, 1.2.1 on Linux, 
 
 The tags that the Gallery adds are `PSEdition_<edition>` for each compatible edition,
 `PSIncludes_Function`, and `PSFunction_<name>` and `PSCommand_<name>` for every exported function. A
-module that exports cmdlets or DSC resources gains further tags of the same kind.
+module that exports cmdlets or DSC resources gains further tags of the same kind. `Find-PSResource`
+shows the whole list.
 
 A module with 100 functions, for which that list has 6,709 characters, was accepted. On 2026-11-19
-the Gallery served a list of 9,031 characters for a package whose own tags have 92. No version
-published since 2025 has more than 2,500 characters of its own tags.
+the Gallery served a list of 9,031 characters for a package whose own tags have 92. The list is thus
+not limited to 4,000 characters. A limit on the manifest's own `Tags` was not found either. No
+version published since 2025 has more than 2,500 characters of its own tags.
 
 ## MOD-13
 
