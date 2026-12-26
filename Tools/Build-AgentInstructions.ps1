@@ -174,8 +174,9 @@ function Get-RuleEntry {
 
     .DESCRIPTION
     A rule is a list item that starts with an ID in bold, such as '- **ERR-10** ...'. The lines that
-    follow it with an indentation of two spaces or more belong to the same rule, such as the items of
-    a nested list and their second lines. An empty line belongs to it when such a line comes next.
+    follow it with an indentation of two spaces or more, or of a tab, belong to the same rule, such as
+    the items of a nested list and their second lines. An empty line belongs to it when such a line
+    comes next.
     A line with less indentation directly after a line of a rule is a terminating error, because
     Markdown shows it as a part of the rule.
 
@@ -213,7 +214,7 @@ function Get-RuleEntry {
         }
 
         $startsRule = $line -match '^- \*\*(?<id>[A-Z]{3}-\d{2})\*\* '
-        if ($null -ne $ruleId -and $line -match '^  ') {
+        if ($null -ne $ruleId -and $line -match '^(?: {2}| ?\t)') {
             for (; $emptyLineCount -gt 0; $emptyLineCount--) {
                 $ruleLines.Add('')
             }
@@ -221,10 +222,11 @@ function Get-RuleEntry {
             continue
         }
 
-        # Markdown still shows any other line that directly follows a rule as a part of it.
+        # Text that directly follows a rule is a part of it in Markdown, whatever its indentation. Only
+        # an empty line, the next item, or a heading ends the rule here.
         $ordinal = [System.StringComparison]::Ordinal
         $isOutside = ($emptyLineCount -gt 0 -or $line.StartsWith('- ', $ordinal) -or
-            $line.StartsWith('#', $ordinal))
+            $line -match '^#{1,6}(?:\s|$)')
         if ($null -ne $ruleId -and -not $isOutside) {
             $message = "Rule $ruleId continues on a line without an indentation of two spaces: '$line'."
             $exception = [System.IO.InvalidDataException]::new($message)

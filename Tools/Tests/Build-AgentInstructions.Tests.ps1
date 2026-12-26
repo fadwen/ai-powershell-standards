@@ -995,6 +995,33 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
             Should-Throw -ExceptionMessage 'Rule SMP-01 continues on a line without an indentation of two spaces*'
     }
 
+    It 'Fails when a line of a rule starts with <Text>, which is not a heading' -ForEach @(
+        @{ Text = '#148 for the reason.' }
+        @{ Text = '####### seven number signs.' }
+    ) {
+        $ruleText = "# Sample rules`n`n- **SMP-01** First rule, see`n$Text`n"
+        $coreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
+        & $newFixtureRepository -Root $fixtureRoot -RuleText $ruleText -CoreText $coreText
+
+        { & $buildScript -RepositoryRoot $fixtureRoot } |
+            Should-Throw -ExceptionMessage 'Rule SMP-01 continues on a line without an indentation of two spaces*'
+    }
+
+    It 'Keeps a line that has a tab as its indentation when it copies the rule into the core' {
+        $rule = "- **SMP-01** First rule:`n`n`t- The first item."
+        $fixture = @{
+            Root = Join-Path -Path $TestDrive -ChildPath 'tab'
+            RuleText = "# Sample rules`n`n$rule`n"
+            CoreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
+        }
+        & $newFixtureRepository @fixture
+
+        & $buildScript -RepositoryRoot $fixture.Root | Out-Null
+        $core = & $readFile -Root $fixture.Root -RelativePath '.github/copilot-instructions.md'
+
+        $core.Replace("`r`n", "`n").TrimEnd().EndsWith("`n$rule") | Should-BeTrue
+    }
+
     It 'Ends a rule at a heading when it copies the rule into the core' {
         $fixture = @{
             Root = Join-Path -Path $TestDrive -ChildPath 'heading'
