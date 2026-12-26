@@ -76,6 +76,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The skill `powershell-logging` has shorter sentences and lists. The steps that standardize the
+  logging of a project have a section of their own. No requirement changed.
 - The skill `powershell-credential-scan` has shorter sentences and lists. It says that an exception
   is not added only to make the scan pass. No other requirement changed.
 - The skills `powershell-review` and `powershell-security-review` have shorter sentences and lists.
