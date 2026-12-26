@@ -6,8 +6,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- TST-15 says what to assert when it is not certain how an error reaches `Should-Throw`: the message
-  or the error ID. The requirement was only in a note.
+- TST-48 is new. Unless the user asks, an agent does not enable `Run.Parallel` or `Mock.Global`, or
+  add a `Pester.BeforeContainer.ps1` file. TST-15 now covers a failed .NET method call when it is
+  not certain how the error reaches `Should-Throw`. The test then asserts the message or the error
+  ID. Both requirements were only in notes.
 - SEC-54 and SEC-55 say that the permissions of a file for a secret are set before the secret is
   written. The requirement was only in a note.
 - FUN-10 also covers a class of the module. FUN-13 says that the help of a command whose purpose is
@@ -71,8 +73,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The rules about testing have shorter sentences and lists. No rule ID and no other requirement
-  changed.
+- The rules about testing have shorter sentences and lists. No other rule ID and no other
+  requirement changed.
 - The rules about security have shorter sentences and lists. SEC-11 has the conditions of its
   exception in a list. The SEC-12 note refers to the evidence file for the result of each error
   preference. No rule ID and no other requirement changed.

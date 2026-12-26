@@ -913,8 +913,8 @@ confusing to diagnose inside a full run.
 
 ## Parallel Test Execution
 
-`Run.Parallel` is experimental and off by default. Do not enable it in a configuration that you
-generate unless the user asks.
+`Run.Parallel` is experimental and off by default. Unless the user asks, do not enable it in a
+configuration that you generate (TST-48).
 
 With the option on, Pester runs test files at the same time, each file in its own runspace of the
 same process. It works on PowerShell 7 and on Windows PowerShell 5.1. In the examples, `$testRoot`

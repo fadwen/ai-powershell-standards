@@ -720,9 +720,8 @@ BeforeAll {
 
 ## Global Mocks (Experimental)
 
-`Mock.Global` is off by default, and the Pester rules say not to enable an experimental option
-unless the user asks. When it is on, a mock reaches the command from every module and script, not
-from one caller:
+`Mock.Global` is off by default. Unless the user asks, do not enable it (TST-48). When it is on, a
+mock reaches the command from every module and script, not from one caller:
 
 ```powershell
 $configuration = New-PesterConfiguration

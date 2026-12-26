@@ -37,7 +37,7 @@
         SentenceLength = 18
     }
     '.github/instructions/pester-supporting-docs/test-structure-guide.md' = @{
-        SentenceLength = 20
+        SentenceLength = 19
     }
     '.github/instructions/pester-supporting-docs/unit-test-template.md' = @{
         ParagraphLength = 1

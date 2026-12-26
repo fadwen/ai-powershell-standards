@@ -246,8 +246,8 @@ Invoke-Pester -Path ./Tests/Unit/Public/Get-ServerHealth.Tests.ps1
 When many files need identical setup, put it in one place instead of repeating it in every file.
 From Pester 6.1 that place is a file named `Pester.BeforeContainer.ps1`.
 
-Pester's source marks the mechanism as experimental, so the Pester rules ask that the first such
-file is added to a project only when the user asks for it. Propose one when the same setup is
+Pester's source marks the mechanism as experimental, so the first such file is added to a project
+only when the user asks for it (TST-48). Propose one when the same setup is
 repeated in many files, and use it when the user agrees or the project already has one. The file
 supplements the setup of each test file and does not replace it: each test file still loads what
 it needs in its own `BeforeAll` and can be discovered and run alone (TST-02).

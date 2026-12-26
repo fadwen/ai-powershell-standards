@@ -101,9 +101,10 @@ BeforeDiscovery {
 
 Run-time setup in `BeforeAll` was never affected by this change and works as before.
 
-When several files need the same setup, put it in a `Pester.BeforeContainer.ps1` file in the
-repository root instead of repeating it. Pester dot-sources that file before every test file is
-discovered and run, and marks the mechanism as experimental. See
+When several files need the same setup, a `Pester.BeforeContainer.ps1` file in the repository root
+can hold it once. Add the first such file only when the user asks (TST-48). Pester dot-sources
+that file before every test file is discovered and run, and marks the mechanism as experimental.
+See
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 The console output changed with this. A run prints `Running tests from <n> files.` and then one line
@@ -316,7 +317,7 @@ order. Both may still change before they are declared stable.
 
 `Run.Shuffle` is on in every run (TST-46). When an existing suite first turns it on, fix the tests
 it exposes. A file that must keep its declared order opts out with `#pester:no-shuffle`.
-`Mock.Global` stays off unless the user asks for it. When a suite adopts it, turn it on in a job of
+`Mock.Global` stays off unless the user asks for it (TST-48). When a suite adopts it, turn it on in a job of
 its own first, not across the whole suite, and fix what it exposes there.
 
 ### Behavior That Changed in 6.1
