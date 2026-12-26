@@ -1,8 +1,8 @@
 # Performance Test Template
 
-Use this template for performance benchmarking and regression detection. TST-43 requires performance
-tests for a function that processes more than 100 items. These tests validate timing and memory use.
-The limits come from a baseline file and from the requirement. The figures below are placeholders.
+Use this template to measure performance and to find a regression. TST-43 requires performance tests
+for a function that processes more than 100 items. These tests check timing and memory use. The
+baseline file and the requirement give the limits. The figures below are placeholders.
 
 The rules are in the [Pester rules](../powershell-pester.instructions.md). The file below passes on
 Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
@@ -13,14 +13,13 @@ ASCII characters only (STY-06, TST-07).
 ## The Code Under Test
 
 The template tests the module `ModuleName` from the [unit test template](./unit-test-template.md).
-`Get-ThingSummary -Thing <object[]>` reads each thing once and emits one object for each state, with
-the number of things in that state.
+`Get-ThingSummary -Thing <object[]>` reads each thing once and returns one object for each state,
+with the number of things in that state.
 
 ## The Baseline File
 
-The limits that change as the code changes are kept in a data file, so that a new baseline is a
-change to data and not to the tests. A test falls back to a default when the file, or a figure in
-it, is missing.
+A data file has the limits that change when the code changes. A new baseline is thus a change to
+data and not to the tests. When the file, or a figure in it, is missing, a test uses a default.
 
 ```powershell
 # Tests/TestData/Baselines/performance-baselines.psd1
@@ -29,7 +28,7 @@ it, is missing.
 }
 ```
 
-A `.psd1` file holds literals only, so a duration is written as a number of milliseconds, not as a
+A `.psd1` file contains only literals. Write a duration as a number of milliseconds, not as a
 `[timespan]`.
 
 ## The Test File
@@ -359,21 +358,23 @@ Describe 'Get-ThingSummary performance' -Tag 'Performance', 'Benchmark' {
 ### A Time Limit
 
 `Should-BeFasterThan` measures the piped script block and puts the measured time in the failure
-message. Use it for a plain limit. Pipe the script block, not its result: any input other than a
-script block or a `[timespan]` is an error.
+message. Use it for a plain limit. Pipe the script block, not the result of it. Any input other than
+a script block or a `[timespan]` is an error.
 
-Use `Measure-Command` when the test needs the number itself, for a ratio, an average, or a
-coefficient of variation, or when it must also assert the result of the measured call.
+In these cases, use `Measure-Command`:
+
+- The test needs the number itself, for a ratio, an average, or a coefficient of variation.
+- The test must also assert the result of the measured call.
 
 ### Assertions Stay Outside The Measurement
 
 An assertion inside `Measure-Command` adds its own time to the figure. The large-input test assigns
-the result inside the measured block, where the variable stays visible afterwards, and asserts
-after the measurement. Asserting the result also proves that the fast call did the work.
+the result inside the measured script block, where the variable stays visible afterwards. It asserts
+after the measurement. The assertion on the result also shows that the fast call did the work.
 
 ### Like Is Compared With Like
 
-`Should-BeLessThan` cannot compare a `[timespan]` with a number. It stops with `Could not compare`:
+`Should-BeLessThan` cannot compare a `[timespan]` with a number. It fails with `Could not compare`:
 
 ```powershell
 # Non-compliant: a TimeSpan compared with a number
@@ -388,107 +389,115 @@ $elapsed | Should-BeLessThan ([timespan]::FromSeconds(5))
 
 ### Measurements Are Made Stable
 
-- The input is built once in `BeforeAll`, and one call is made before any measurement.
-- `BeforeEach` warms the function up again and forces a garbage collection, so that every timing
-  test starts from the same state.
-- The baseline test runs several iterations and asserts the average and the maximum. The maximum
-  may exceed the baseline by half.
+- `BeforeAll` builds the input once. The file makes one call before any measurement.
+- `BeforeEach` warms the function up again and forces a garbage collection. Every timing test thus
+  starts from the same state.
+- The baseline test runs several iterations and asserts the average and the maximum. The maximum can
+  be at most half more than the baseline.
 - The scaling test uses the best of several runs instead. The minimum is the better figure for a
-  ratio, because a single run can include a garbage collection or another process taking the
-  processor.
-- Limits leave room for a slower machine. A limit close to the usual time makes the test fail at
-  random, and a test that fails at random gets ignored.
+  ratio. A single run can include a garbage collection or another process that uses the processor.
+- The limits are high enough for a slower computer. A limit close to the usual time makes the test
+  fail at random, and people ignore a test that fails at random.
 
 ### Scaling
 
-The scaling test divides the growth in time by the growth in data. A function that reads each item
-once stays near 1: measured here, between 0.5 and 1.2. The limit of 1.5 leaves room for noise and
-fails a function whose time grows clearly faster than its input.
+The scaling test divides the growth in time by the growth in data. For a function that reads each
+item once, the result stays near 1. The values measured here were between 0.5 and 1.2. The limit of
+1.5 permits this variation, and it fails a function whose time grows clearly faster than its input.
 
 ### Consistency
 
-The consistency test computes the coefficient of variation over 10 iterations and requires less
-than 20 percent. A measurement of a few milliseconds varies with the timer and the scheduler more
-than with the code, so each measurement repeats the call until it lasts about a quarter of a
-second. Measured here with this function: measurements of about 10 milliseconds gave a variation
-between 0.13 and 0.33, and measurements of 250 milliseconds stayed below 0.15.
+The consistency test computes the coefficient of variation over 10 iterations and requires less than
+20 percent. A measurement of a few milliseconds varies more with the timer and the scheduler than
+with the code. Each measurement thus repeats the call until it lasts about a quarter of a second.
+These results were measured here with this function:
+
+- Measurements of about 10 milliseconds gave a variation between 0.13 and 0.33.
+- Measurements of 250 milliseconds stayed below 0.15.
 
 ### Memory
 
-Three tests cover memory: the footprint during a call, the release after it, and growth over
-repeated calls. `[System.GC]::GetTotalMemory($true)` collects before it reads, which gives the
-starting figure. The footprint test reads the second figure without a collection.
+Three tests cover memory: the footprint during a call, the release after it, and the growth over
+repeated calls. `[System.GC]::GetTotalMemory($true)` collects before it reads, which gives the first
+figure. The footprint test reads the second figure without a collection.
 
 ### Throughput And Concurrent Runs
 
 The throughput test divides the number of items by the elapsed time and asserts the result of the
-call as well. The concurrency test starts five jobs. A job is a new process, so the script block
-receives the module path as an argument, imports the module, and makes one call before it measures.
-The test then compares the time of a call in a job with the time of a call made alone.
+call as well.
+
+The concurrency test starts five jobs. A job is a new process, so the script block receives the
+module path as an argument and imports the module. It makes one call before it measures. The test
+then compares the time of a call in a job with the time of a single call outside a job.
 
 ### Processor And Temporary Files
 
 The processor test reads the `% Processor Time` counter of its own process before and after the
-work and computes the share from the raw values of the two samples. It finds its own counter
-instance through the `ID Process` counter, because the instance name does not contain the process
-ID: measured here, a filter on the ID in the instance name matched no sample, and the test then
-compared nothing. The test is skipped when `Get-Counter` or the counter is not available.
+work. It computes the share from the raw values of the two samples. When `Get-Counter` or the
+counter is not available, the file skips the test.
 
-The share is of all processors together. A single-threaded call that keeps one processor busy reads
-100 divided by the number of processors. Measured here on 20 processors, it was 4 percent.
+The test finds its own counter instance through the `ID Process` counter, because the name of the
+instance does not contain the process ID. In a measurement, a filter on the ID in the name matched
+no sample, and the test then compared nothing.
+
+The share is of all processors together. A single-threaded call that keeps one processor busy thus
+gives 100 divided by the number of processors. On the 20 processors of the computer that was
+measured, it was 4 percent.
 
 The temporary-file test counts the files that appeared in the temporary folder during the call.
 
 ### Metrics Are Saved And Compared
 
-Each test adds its figure to `$performanceMetrics`, and the top-level `AfterAll` writes them to a
+Each test adds its figure to `$performanceMetrics`. The top-level `AfterAll` writes the figures to a
 JSON file in `Tests/Results`, one file for each run. The saved files are the history that the
-regression guidelines below rely on, and `performance-baselines.psd1` holds the baseline that a
-test compares with.
+regression guidelines below use. `performance-baselines.psd1` contains the baseline that a test
+compares with.
 
-The large input can also come from a shared helper. See
+A shared helper can also build the large input. See
 [Test Data Management Guide](./test-data-guide.md#performance-test-data).
 
 ### The File Does Not Run In Parallel
 
-Timings taken while other test files use the processor are noise. Put the comment
-`#pester:no-parallel` at the top of every performance test file. It keeps the file in the main
-session, one file at a time, when a run sets `Run.Parallel`. That option is experimental and off by
-default.
+While other test files use the processor, a measured time is not reliable. Put the comment
+`#pester:no-parallel` at the top of every performance test file. When a run sets `Run.Parallel`, the
+comment keeps the file in the main session, one file at a time. That option is experimental and off
+by default.
 
-As a second safeguard, also keep `Run.Parallel = $false` in `PesterConfiguration.Performance.psd1`,
+As a second precaution, also keep `Run.Parallel = $false` in `PesterConfiguration.Performance.psd1`,
 the settings file of the performance run. See
 [Pester Configuration Guide](./pester-configuration.md#settings-for-each-environment).
 
 ### The Run Is Not Shuffled
 
-A performance baseline assumes a fixed order. Do not turn `Run.Shuffle` on for a run of performance
-tests. The runner script in [Test Execution Guide](./test-execution.md#the-test-runner-script)
-shuffles every other run and leaves performance tests in their declared order (TST-46).
+A performance baseline depends on a fixed order. Do not enable `Run.Shuffle` for a run of
+performance tests (TST-46). The runner script in
+[Test Execution Guide](./test-execution.md#the-test-runner-script) shuffles every other run and
+keeps the performance tests in their declared order.
 
-Put the comment `#pester:no-shuffle` at the top of every performance test file as well. A run of
-every test type is shuffled, and the comment keeps the blocks and tests of the file in the order
-they are written. See [Test Execution Guide](./test-execution.md#shuffled-test-order).
+Put the comment `#pester:no-shuffle` at the top of every performance test file as well. The runner
+shuffles a run of every test type. The comment then keeps the blocks and tests of the file in the
+order in which they are written. See
+[Test Execution Guide](./test-execution.md#shuffled-test-order).
 
 ### Coverage Is Off
 
-Do not enable code coverage in a run that measures time. Coverage instruments the code that is being
-measured. Tag the `Describe` block `Performance` and with the category, here `Benchmark` (TST-04),
-and run these tests in their own job with `Filter.Tag`, without `CodeCoverage.Enabled`.
+Do not enable code coverage in a run that measures time. Coverage instruments the code that the run
+measures. Tag the `Describe` block with `Performance` and with the category, here `Benchmark`
+(TST-04). Run these tests in their own job with `Filter.Tag`, without `CodeCoverage.Enabled`.
 
 ## Performance Test Guidelines
 
 ### Baseline Establishment
 
-- Warm up functions before measurement.
-- Run several iterations for accuracy.
-- Force garbage collection for consistency.
-- Establish realistic performance targets.
+- Before a measurement, warm up the function.
+- Run several iterations, so that the figure is accurate.
+- Force a garbage collection, so that the figures are consistent.
+- Set realistic performance targets.
 
 ### Memory Testing
 
-- Measure memory usage during execution.
-- Verify memory release after completion.
+- Measure the memory use while the code runs.
+- Check that the code releases the memory when it ends.
 - Test for memory leaks with repeated calls.
 - Monitor garbage collection patterns.
 
@@ -496,19 +505,19 @@ and run these tests in their own job with `Filter.Tag`, without `CodeCoverage.En
 
 - Test with increasing data sizes.
 - Measure throughput and response time.
-- Validate concurrent execution performance.
-- Test the limits of resource utilization.
+- Test the performance of concurrent runs.
+- Test the limits of the resource use.
 
 ### Regression Detection
 
-- Compare against historical baselines.
-- Track performance trends over time.
-- Alert on significant performance degradation.
+- Compare the figures with the baselines of earlier runs.
+- Track the trend of the performance over time.
+- Send an alert when the performance becomes much worse.
 - Maintain a database of performance metrics.
 
 ### Resource Monitoring
 
-- Monitor CPU utilization.
+- Monitor the CPU use.
 - Track the creation of temporary files.
-- Measure network usage where it applies.
-- Validate resource cleanup.
+- When the code uses the network, measure the network use.
+- Check that the code releases its resources.

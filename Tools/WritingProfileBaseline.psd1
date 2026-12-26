@@ -5,30 +5,14 @@
         ParagraphLength = 1
         SentenceLength = 13
     }
-    '.github/instructions/pester-supporting-docs/integration-test-template.md' = @{
-        SentenceLength = 10
-    }
-    '.github/instructions/pester-supporting-docs/performance-test-template.md' = @{
-        RejectedWord = 1
-        SentenceLength = 6
-    }
     '.github/instructions/pester-supporting-docs/pester-configuration.md' = @{
         SentenceLength = 24
-    }
-    '.github/instructions/pester-supporting-docs/security-test-template.md' = @{
-        RejectedWord = 1
-        SentenceLength = 3
     }
     '.github/instructions/pester-supporting-docs/test-execution.md' = @{
         SentenceLength = 18
     }
     '.github/instructions/pester-supporting-docs/test-structure-guide.md' = @{
         SentenceLength = 19
-    }
-    '.github/instructions/pester-supporting-docs/unit-test-template.md' = @{
-        ParagraphLength = 1
-        RejectedWord = 1
-        SentenceLength = 6
     }
     '.github/instructions/pester-supporting-docs/v6-migration.md' = @{
         ParagraphLength = 1
