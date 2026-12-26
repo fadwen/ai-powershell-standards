@@ -132,9 +132,6 @@
         RejectedWord = 4
         SentenceLength = 15
     }
-    'standards/rules/powershell-modules.md' = @{
-        SentenceLength = 10
-    }
     'standards/rules/powershell-pester.md' = @{
         RejectedWord = 1
         SentenceLength = 16
