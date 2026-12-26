@@ -19,9 +19,9 @@ These rules apply to a project's `README.md`.
 
   Take them from the manifest and the `#requires` lines, not from memory. State support for Windows
   PowerShell 5.1 only when the project is tested on it.
-- **RDM-03** Every command in a README MUST run as written against the current code. It MUST be
-  valid for the PowerShell version that the project declares.
-- **RDM-04** A README MUST NOT contain invented content. Do not write any of these:
+- **RDM-03** Every command in a README MUST run as written against the current code. The command
+  MUST also be valid for the PowerShell version that the project declares.
+- **RDM-04** A README MUST NOT contain invented content. Each of these is invented content:
 
   - A badge for a CI pipeline that does not exist.
   - A coverage or performance figure that was not measured.
@@ -218,8 +218,8 @@ common: a parameter name that does not exist, and a command that the declared ve
 
 **RDM-04.** Add a status badge only for a workflow file that exists in the repository. Use the badge
 URL of that workflow. The same rule applies to the other header badges (Gallery version, license,
-coverage, downloads): each one shows what a real source reports. A static image with a typed figure,
-such as a fixed coverage percentage, is invented content.
+coverage, downloads): each one shows what a real source reports. A static image with a figure that a
+person typed, such as a fixed coverage percentage, is invented content.
 
 **RDM-07.** The overview is plain description. Return-on-investment statements and other business
 claims are marketing text (RDM-05).
