@@ -979,6 +979,22 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
         $core.Replace("`r`n", "`n").TrimEnd().EndsWith("`n$expected") | Should-BeTrue
     }
 
+    It 'Fails when a line of a rule has an indentation of <Count> spaces' -ForEach @(
+        @{ Count = 0 }
+        @{ Count = 1 }
+    ) {
+        $secondLine = (' ' * $Count) + 'with too little indentation.'
+        $fixture = @{
+            Root = Join-Path -Path $TestDrive -ChildPath "indentation-$Count"
+            RuleText = "# Sample rules`n`n- **SMP-01** First rule, which continues`n$secondLine`n"
+            CoreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
+        }
+        & $newFixtureRepository @fixture
+
+        { & $buildScript -RepositoryRoot $fixture.Root } |
+            Should-Throw -ExceptionMessage 'Rule SMP-01 continues on a line without an indentation of two spaces*'
+    }
+
     It 'Keeps a rule''s continuation line when it copies the rule into the core' {
         $coreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
         & $newFixtureRepository -Root $fixtureRoot -RuleText $sampleRuleText -CoreText $coreText
