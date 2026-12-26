@@ -1,16 +1,9 @@
 # The number of findings of Tools/Test-WritingProfile.ps1 that each file is permitted to have.
 # Tools/Update-WritingProfileBaseline.ps1 lowers a number after a text is corrected.
 @{
-    '.github/instructions/pester-supporting-docs/assertion-guide.md' = @{
-        SentenceLength = 7
-    }
     '.github/instructions/pester-supporting-docs/cicd-integration.md' = @{
         ParagraphLength = 1
         SentenceLength = 13
-    }
-    '.github/instructions/pester-supporting-docs/custom-assertions.md' = @{
-        RejectedWord = 1
-        SentenceLength = 4
     }
     '.github/instructions/pester-supporting-docs/integration-test-template.md' = @{
         SentenceLength = 10
