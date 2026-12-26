@@ -13,15 +13,15 @@ Unless they are already loaded, read these files first:
 
 - `.github/copilot-instructions.md`, or `AGENTS.md` when the repository has no such file
 - `.github/instructions/powershell-error-handling.instructions.md`
-- `.github/instructions/powershell-security.instructions.md`
+- `.github/instructions/powershell-security.instructions.md`.
 
 Each statement about PSFramework below was measured with PSFramework 1.15.479 on PowerShell 7.7.1,
 PowerShell 7.6.11, and Windows PowerShell 5.1.
 
 ## Steps
 
-1. Check that PSFramework loads, with `Import-Module -Name PSFramework`. When the import fails, stop and
-   report it. Do not look for a way around an application control policy. When the code runs on other
+1. Check that PSFramework loads, with `Import-Module -Name PSFramework`. When the import fails, stop.
+   Report the failure. Do not look for a way around an application control policy. When the code runs on other
    computers, ask if they have such a policy.
 
    The assembly of PSFramework is not signed. Windows Smart App Control refuses the import with "An
@@ -35,27 +35,30 @@ PowerShell 7.6.11, and Windows PowerShell 5.1.
    - Functions of the project whose name contains `Log`.
 3. Choose the mode from what you found. Say which one applies:
    - **Add.** Nothing writes a log file. Add the standard form below.
-   - **Standardize.** The code logs in one or more other ways. Replace them with the standard form, as
-     the section "Standardizing existing logging" says.
+   - **Standardize.** The code logs in one or more other ways. In step 5, replace them with the
+     standard form.
 4. Unless the project already says so, ask where the log files go and how long they are kept. Do not
    invent a path or a retention time.
 5. Change the code that does the work. Then change the script that runs it. Then change the tests. The
-   three sections with these names say how.
-6. Run PSScriptAnalyzer and the tests. Then run the script once, and read the log file that it wrote.
+   three sections with these names say how. In the mode "Standardize", also follow the section
+   "Standardizing existing logging".
+6. Run PSScriptAnalyzer and the tests. Then run the script once. Read the log file that it
+   wrote.
 
 ## Standardizing existing logging
 
 1. List each way in which the code logs, with the number of places.
-2. Replace each one with the standard form. Keep the meaning of each message. Move the message to the
-   level in the table below.
+2. When the list has `Start-Transcript`, ask the user before you remove it. A transcript records console
+   output that a log file does not record.
 3. When the project has a logging function of its own, change its callers first. Remove the function
    only when nothing calls it.
-4. Change code that already uses PSFramework to the same form. Replace these:
+4. Change code that already uses PSFramework to the standard form. Replace these:
    - Other levels.
    - `Stop-PSFFunction`.
    - A provider that a module sets up.
-5. Before you remove `Start-Transcript`, ask the user. A transcript records console output that a log
-   file does not record.
+5. Replace each other way with the standard form.
+
+For each message that you change, keep its meaning. Move the message to the level in the table below.
 
 ## The code that does the work
 
@@ -74,7 +77,7 @@ messages go.
 - Use only these four levels in a function or a module. PSFramework writes `Critical`, `Important`,
   `Host`, `Output`, and `Significant` directly to the console. The caller can neither capture nor silence
   them there (ERR-31). PSFramework has no level with the name `Information`.
-- The caller sees a `Verbose` message when they pass `-Verbose`. A `Warning` message follows
+- When the caller passes `-Verbose`, the caller sees each `Verbose` message. A `Warning` message follows
   `-WarningAction`. Each message goes to the log, also when it is not shown. This includes `Debug`.
 - Logging does not replace error handling. `-Level Error` writes a warning and not an error, and it does
   not end the function. Log the failure. Then call `$PSCmdlet.WriteError()` or
@@ -88,8 +91,8 @@ messages go.
 - Do not pass `-ErrorRecord` for a failure. Name the type of the exception in the message instead. The
   caller still gets the whole error from `$PSCmdlet.WriteError($_)`.
 
-  With `-ErrorRecord`, PSFramework adds the message of the exception to the logged message. That message
-  can contain what SEC-06 prohibits. For example, the message of a file system error contains the
+  With `-ErrorRecord`, PSFramework adds the message of the exception to the logged message. The
+  message of the exception can contain what SEC-06 prohibits. For example, the message of a file system error contains the
   resolved path, with the user name for a path under a profile. It does so even when the caller gave a
   relative path. This was measured with an access-denied folder on PowerShell 7.6.11 and Windows
   PowerShell 5.1.
@@ -201,10 +204,10 @@ function Get-FolderSize {
     the path of the script, and the target.
   - On PowerShell 7 and on Windows PowerShell 5.1, it writes each error as an XML file. The file has the
     computer name and the script stack trace (SEC-06).
-- Restore the state of the provider. It belongs to the whole process, and other code in the same session
-  can use it. Before you disable it, read `(Get-PSFLoggingProvider -Name filesystem).Enabled`. When it
+- Restore the state of the provider. The provider belongs to the whole process, and other code in the
+  same session can use it. Before you disable it, read `(Get-PSFLoggingProvider -Name filesystem).Enabled`. When it
   was enabled, enable it again in `finally`. The messages of the run did not reach the provider
-  afterwards. PowerShell 7 creates an empty file in the profile when the provider is enabled again.
+  afterwards. PowerShell 7 creates an empty file in the profile when you enable the provider again.
 - Enable one instance of the `logfile` provider, with these settings:
   - A full path (STY-31). `%Date%` in the file name gives one file for each day. It is the local date,
     also with `-UTC`. Thus a file can contain timestamps of two UTC dates.
@@ -224,13 +227,14 @@ function Get-FolderSize {
 
   Without the wait, one of 2,000 messages was missing from the file after the process ended. This
   occurred in 10 of 12 runs on a Windows 11 virtual machine. It was never the last message. With the
-  wait, all 2,000 arrived in each run. Five messages arrived without the wait as well.
+  wait, all 2,000 arrived in each run. When a process wrote only five messages, all five
+  arrived without the wait as well.
 - A message that the script itself writes has the module name `<Unknown>`. Its function name is the name
   of the script file. `-IncludeModules` limits an instance to the named modules, and omits those
   messages.
 - To follow one run or one request through the log, put its ID in `-Data`, as in
   `-Data @{ CorrelationId = $correlationId }`. Add the header `'Data.CorrelationId as CorrelationId'`.
-  `-Data` is not written to the file unless a header names it.
+  PSFramework does not write `-Data` to the file unless a header names it.
 
 ```powershell
 #requires -Version 7.6
