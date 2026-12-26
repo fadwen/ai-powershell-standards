@@ -151,9 +151,6 @@
     'standards/rules/powershell-platyps.md' = @{
         SentenceLength = 10
     }
-    'standards/rules/powershell-pull-requests.md' = @{
-        SentenceLength = 4
-    }
     'standards/rules/powershell-security.md' = @{
         ParagraphLength = 1
         SentenceLength = 23
