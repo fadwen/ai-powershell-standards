@@ -5,36 +5,52 @@ description: Add or fix a CI workflow for a PowerShell project that runs PSScrip
 
 # Set up CI for a PowerShell project
 
-Read `.github/instructions/powershell-cicd.instructions.md` first, unless it is already loaded. It
-holds the rules, a pull request workflow, and a publishing workflow.
+Unless it is already loaded, read `.github/instructions/powershell-cicd.instructions.md` first. It has
+the rules, a workflow for pull requests, and a workflow for publishing.
 
 ## Steps
 
-1. Look at what exists: workflow files, a build script, the test folder, and the module manifest.
-   Extend an existing workflow instead of adding a second one that does the same job.
-2. Establish what the project supports from its manifest and `#requires` lines: PowerShell 7.6 only,
-   or also Windows PowerShell 5.1, and which operating systems. Build the job list from that. Do not
-   add a version or operating system the project does not claim to support.
-3. Add the pull request workflow from the CI rules: install PSScriptAnalyzer and Pester at fixed
-   versions, run PSScriptAnalyzer and fail on findings, and run the test gate.
-4. Put the test gate in a script in the repository, `Tests/Invoke-Tests.ps1` unless the project
-   keeps its build scripts elsewhere, so that developers can run the same check locally. Use the
-   runner in `.github/instructions/pester-supporting-docs/test-execution.md`, and pass
-   `-CodeCoverage` in the job that holds the coverage gate. The alternative is the minimal gate in
-   `.github/instructions/powershell-pester.instructions.md`, which takes no parameters. Set its test
-   path and coverage paths to the project's real folders.
-5. If the repository has no `PSScriptAnalyzerSettings.psd1`, offer to add the one shown in the CI
-   rules. Adding it can surface many layout findings in existing code, so say that first.
-6. If the repository has no `.gitattributes` file, add one that contains `* text=auto eol=lf`
-   (CIC-11), so that the tests see the same line endings on every runner.
-7. If the module ships compiled help, add the help checks from
+1. Look at what exists: the workflow files, a build script, the test folder, and the module manifest.
+   When a workflow exists, extend it. Do not add a second one that does the same job.
+2. Find what the project supports in its manifest and its `#requires` lines:
+   - PowerShell 7.6 only, or Windows PowerShell 5.1 as well.
+   - The operating systems.
+
+   Make the list of jobs from that. Do not add a version or an operating system that the project does
+   not declare.
+3. Add the pull request workflow from the CI rules. The workflow does these things:
+   - It installs PSScriptAnalyzer and Pester at fixed versions.
+   - It runs PSScriptAnalyzer, and fails when there is a finding.
+   - It runs the test gate.
+4. Put the test gate in a script in the repository, so that developers can run the same check locally.
+   Unless the project keeps its build scripts in another folder, name the script
+   `Tests/Invoke-Tests.ps1`. Use the runner in
+   `.github/instructions/pester-supporting-docs/test-execution.md`. In the job that has the coverage
+   gate, pass `-CodeCoverage`.
+
+   The alternative is the minimal gate in `.github/instructions/powershell-pester.instructions.md`,
+   which has no parameters. In both gates, set the test path and the coverage paths to the real
+   folders of the project.
+5. When the repository has no `PSScriptAnalyzerSettings.psd1`, offer to add the one in the CI rules.
+   First say that the file can cause many layout findings in the existing code.
+6. When the repository has no `.gitattributes` file, add one that contains `* text=auto eol=lf`
+   (CIC-11). The tests then see the same line endings on each runner.
+7. When the module ships compiled help, add the help checks from
    `.github/instructions/powershell-platyps.instructions.md`.
-8. Validate the workflow file's syntax, and run the gate script locally if you can.
+8. Check the syntax of the workflow file. When you can, run the gate script locally.
 
 ## Report
 
-Say which files you added or changed, what each job runs, and what you were able to run locally. A
-workflow is not verified until it has run on the CI system. Say so, and do not claim that it passes.
-Do not add publishing, signing, or deployment steps unless the user asked for them. When the
-project has no credential scan (CIC-23), say so and name the `powershell-credential-scan` skill. Do
-not add a scan unasked: it uses the project's CI time, and the user chooses the scanner.
+Say these things:
+
+- Which files you added or changed.
+- What each job runs.
+- What you ran locally.
+
+A workflow is not verified until it ran on the CI system. Say so. Do not claim that it passes.
+
+Unless the user asked for them, do not add steps that publish, sign, or deploy.
+
+When the project has no credential scan (CIC-23), say so and name the `powershell-credential-scan`
+skill. Unless the user asks for it, do not add a scan. A scan uses the CI time of the project, and the
+user chooses the scanner.

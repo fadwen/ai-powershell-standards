@@ -5,31 +5,48 @@ description: Generate, update, validate, or build PowerShell module help with Mi
 
 # Maintain module help with PlatyPS
 
-Read `.github/instructions/powershell-platyps.instructions.md` first, unless it is already loaded. It
-holds the rules and every command used below.
+Unless it is already loaded, read `.github/instructions/powershell-platyps.instructions.md` first. It
+has the rules, and each command that the steps below use.
 
 ## Steps
 
-1. Confirm the tool. `Get-Module -ListAvailable Microsoft.PowerShell.PlatyPS` must show version 1.0.4
-   or later. Do not use the retired `platyPS` module or its commands.
-2. Find the state of the module's help: whether `docs/<ModuleName>/` exists, which exported commands
-   have a Markdown file, and whether the exported functions carry `.EXTERNALHELP`.
-3. For a command with no Markdown yet: make sure the function has complete comment-based help, run
-   `New-MarkdownCommandHelp` with `-Locale`, and only then add `.EXTERNALHELP` and reduce the comment
-   block to a one-line `.SYNOPSIS`. The order matters.
-4. For a command whose parameters changed: import the module and run `Update-MarkdownCommandHelp`,
-   then update the module page. Do not edit syntax blocks or parameter metadata by hand.
-5. Write the content. Replace every `{{ Fill in ... }}` placeholder, put each example's command in a
-   fenced `powershell` block, and describe only what the command does.
-6. Validate with the checks in the PlatyPS rules: structure, leftover placeholders, and relative
+1. Check the tool. `Get-Module -ListAvailable Microsoft.PowerShell.PlatyPS` must show version 1.0.4
+   or later. Do not use the retired `platyPS` module or its commands (PLT-01).
+2. Find the state of the help of the module:
+   - Whether `docs/<ModuleName>/` exists.
+   - Which exported commands have a Markdown file.
+   - Whether the exported functions have `.EXTERNALHELP`.
+3. For each command that has no Markdown yet, do these steps in this order:
+   1. Make sure that the function has complete comment-based help.
+   2. Run `New-MarkdownCommandHelp` with `-Locale`.
+   3. Add `.EXTERNALHELP`.
+   4. Reduce the comment block to a one-line `.SYNOPSIS`.
+
+   The order matters (PLT-04).
+4. For each command whose parameters changed, do these steps:
+   1. Import the module.
+   2. Run `Update-MarkdownCommandHelp`.
+   3. Update the module page.
+
+   Do not edit the syntax blocks or the parameter metadata by hand (PLT-03).
+5. Write the content:
+   - Replace each `{{ Fill in ... }}` placeholder.
+   - Put the command of each example in a fenced `powershell` block.
+   - Describe only what the command does.
+6. Run the checks in the PlatyPS rules: the structure, the remaining placeholders, and the relative
    links.
-7. Build the compiled help with `Export-MamlCommandHelp`, copy it into the module's culture folder,
-   and confirm with `Get-Help <Command> -Full` against the imported module that the text and the
-   examples appear. Before a release, repeat the check against the packaged module on a
-   case-sensitive file system (PLT-14).
+7. Build the compiled help with `Export-MamlCommandHelp`. Copy it into the culture folder of the
+   module. Import the module. Then check with `Get-Help <Command> -Full` that the text and the
+   examples appear. Before a release, repeat the check with the packaged module on a case-sensitive
+   file system (PLT-14).
 
 ## Report
 
-List the Markdown files you created or changed, the result of each validation, and what `Get-Help`
-showed. Mention any command whose description or examples you could not write from the code alone,
-and ask the user for the missing facts instead of inventing them.
+List these things:
+
+- The Markdown files that you created or changed.
+- The result of each check.
+- What `Get-Help` showed.
+
+Name each command whose description or examples you could not write from the code alone. Ask the user
+for the missing facts. Do not invent them.
