@@ -55,7 +55,7 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
 5. Say that the ignore file, the configuration, the scan script, and the workflow decide what the
    scan reports, and that a pull request runs its own copies of them, so a change can leave out
    the finding that it adds. When the project has more than one maintainer, offer to require a
-   review for those paths with entries in its CODEOWNERS file, here for gitleaks:
+   review for those paths (CIC-23) with entries in its CODEOWNERS file, here for gitleaks:
 
    ```text
    /.gitleaks.toml @owner
@@ -67,8 +67,8 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
    Put them after the other lines, because the last pattern that matches a file decides, and say
    that the entries require nothing until the branch rule "Require review from Code Owners" is
    on. Do not turn that rule on unasked. When the project has one maintainer, say that no such
-   rule binds the author of a change, and that the warning which the scan writes in every run,
-   "Left out of this scan", is the check to read.
+   rule binds the author of a change. Then the check to read is the warning "Left out of this
+   scan", which each run that completes writes.
 6. Run the scan. On a computer where the scanner may run:
 
    ```powershell

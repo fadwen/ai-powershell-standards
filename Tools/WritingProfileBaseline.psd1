@@ -121,10 +121,6 @@
     'standards/pointer.md' = @{
         SentenceLength = 1
     }
-    'standards/rules/powershell-cicd.md' = @{
-        ParagraphLength = 1
-        SentenceLength = 31
-    }
     'standards/rules/powershell-functions.md' = @{
         RejectedWord = 4
         SentenceLength = 15
