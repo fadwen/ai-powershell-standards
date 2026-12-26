@@ -816,8 +816,8 @@ name.
 ## Experimental Options
 
 `Run.Parallel`, `Run.Shuffle`, and `Mock.Global` are off by default, and Pester marks them as
-experimental. Do not enable `Run.Parallel` or `Mock.Global` in a configuration that you generate
-unless the user asks. `Run.Shuffle` is the exception: turn it on in every run except a run of
+experimental. Unless the user asks, do not enable `Run.Parallel` or `Mock.Global` in a configuration
+that you generate (TST-48). `Run.Shuffle` is the exception: turn it on in every run except a run of
 performance tests (TST-46).
 
 - `Run.Parallel` and `Run.ParallelThrottleLimit`: see
