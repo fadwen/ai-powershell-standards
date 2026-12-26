@@ -1,18 +1,18 @@
 # Test Execution Guide
 
-This guide covers how to run tests, how to read the result, and the two experimental run modes,
-parallel and shuffled. It supports rules TST-40 to TST-42 in
+This guide covers how to run tests and how to read the result. It also covers the two experimental
+run modes, parallel and shuffled. It supports rules TST-40 to TST-42 in
 [powershell-pester.instructions.md](../powershell-pester.instructions.md). The behavior described
-here was checked on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
+here was measured on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
 
 Do not use emoji in generated code, in documentation, or in test output. Use plain text and ASCII
-characters only.
+characters only (STY-06, TST-07).
 
 ## Loading the Right Pester Version
 
 A test file declares the minimum version with `#Requires` (TST-01). That line does not choose
-between installed versions, and Windows PowerShell 5.1 ships with Pester 3.4.0. Install the version
-the standard targets and import exactly that version before a run:
+between installed versions, and Windows PowerShell 5.1 includes Pester 3.4.0. Install the version
+that the standards target. Before a run, import exactly that version:
 
 ```powershell
 Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
@@ -41,14 +41,14 @@ Pester 6 treats as `Normal`.
 
 For coverage, reports, or any other option, pass a configuration object. See
 [Pester Configuration Guide](./pester-configuration.md). To run exactly what CI runs, call the
-script that CI calls: the [runner script](#the-test-runner-script) below, or the gate script in
-[CI/CD Integration Guide](./cicd-integration.md#the-gate-script).
+script that CI calls. That is the [runner script](#the-test-runner-script) below, or the gate script
+in [CI/CD Integration Guide](./cicd-integration.md#the-gate-script).
 
 ### Console Output
 
-A run in which every test passes prints one banner, one line for each test file, and one summary.
-A file with a failed test has no line of its own: each failed test is printed with its message
-([Output](./pester-configuration.md#output)).
+A run in which every test passes prints one banner, one line for each test file, and one summary. A
+file with a failed test has no line of its own. Instead, Pester prints each failed test with its
+message ([Output](./pester-configuration.md#output)).
 
 ```text
 Running tests from 4 files.
@@ -60,19 +60,23 @@ Tests Passed: 20, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 0
 A discovery-only run (`Run.SkipRun`) prints `Starting discovery in 4 files.`,
 `Discovery found 20 tests in 39ms.`, and `Test run was skipped.` instead.
 
-Do not read results from this text. Set `Run.PassThru` and use the result object.
+Do not read results from this text. Set `Run.PassThru`. Then use the result object.
 
 ## The Test Runner Script
 
-Keep one standard script, `Tests/Invoke-Tests.ps1`, so that tests run the same way on every machine
-and in CI. It takes the type of test and the environment, loads the configuration files of
-[Pester Configuration Guide](./pester-configuration.md#settings-for-each-environment), prints a
-summary, writes the reports, and applies the gate.
+Keep one standard script, `Tests/Invoke-Tests.ps1`, so that tests run the same way on every computer
+and in CI. The script takes the type of test and the environment. It does these things:
 
-The script, its helper file, and the settings files are kept in the `Tests` folder, as the layout
-in [Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows. A `build`
+- It loads the configuration files of
+  [Pester Configuration Guide](./pester-configuration.md#settings-for-each-environment).
+- It prints a summary.
+- It writes the reports.
+- It applies the gate.
+
+Keep the script, its helper file, and the settings files in the `Tests` folder, as the layout in
+[Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows. A `build`
 folder beside `Tests` is the alternative. Both are one level below the repository root, so the
-script is the same in either.
+script is the same in either folder.
 
 ```powershell
 #requires -Version 7.6
@@ -499,24 +503,24 @@ Write-Host 'All tests passed.' -ForegroundColor Green
 
 Notes on the script:
 
-- It fails by throwing (CIC-05), and the gate tests `Result`, not `FailedCount` alone (TST-42).
-- `-Tag` replaces the tag of the test type, because several tags select a test that has any one of
-  them and adding a tag would widen the run. The folder of the type still limits it, so
-  `-TestType Unit -Tag CrossPlatform` runs the tests under `Tests/Unit` that are tagged
-  `CrossPlatform`. Use `-ExcludeTag` to narrow a selection further.
-- A flat `Tests` folder (MOD-01) has no folder for a test type. The script then runs every test
-  file in `Tests`, and the tag of the test type alone selects the tests, so `-Tag` decides the
-  selection by itself there.
-- Every report has the test type and the time in its name, in `Tests/Results`, so that runs do not
-  overwrite each other and one artifact pattern collects them: `Tests/Results/TestResults*.xml`,
+- To fail, it throws (CIC-05). The gate checks `Result`, not `FailedCount` alone (TST-42).
+- `-Tag` replaces the tag of the test type. Several tags select a test that has any one of them, so
+  an added tag would select more tests. The folder of the type still limits the run. Thus
+  `-TestType Unit -Tag CrossPlatform` runs the tests under `Tests/Unit` that have the tag
+  `CrossPlatform`. To make a selection smaller, use `-ExcludeTag`.
+- A flat `Tests` folder (MOD-01) has no folder for a test type. The script then runs every test file
+  in `Tests`, and only the tag of the test type selects the tests. There, `-Tag` thus decides the
+  selection by itself.
+- Every report in `Tests/Results` has the test type and the time in its name. Runs thus do not
+  overwrite each other, and one artifact pattern collects them: `Tests/Results/TestResults*.xml`,
   `Tests/Results/Coverage*.xml`, and `Tests/Results/TestMetrics*.json`. Do not commit the folder.
-- `Run.Parallel` and `Run.Shuffle` are experimental. The script turns `Run.Parallel` on only when
-  the caller passes `-Parallel`. It shuffles every run except a run of performance tests (TST-46).
-  `-NoShuffle` runs the tests in their declared order, for example to compare with a shuffled
+- `Run.Parallel` and `Run.Shuffle` are experimental. The script enables `Run.Parallel` only when the
+  caller passes `-Parallel`. It shuffles every run except a run of performance tests (TST-46).
+  `-NoShuffle` runs the tests in their declared order, for example for a comparison with a shuffled
   failure.
 - The script targets PowerShell 7.6. For a project that declares Windows PowerShell 5.1 support,
-  change the first line to `#requires -Version 5.1`. The script and its helper functions were run
-  under Windows PowerShell 5.1 with that line, with and without `-Parallel`.
+  change the first line to `#requires -Version 5.1`. In a measurement with that line, the script and
+  its helper functions ran under Windows PowerShell 5.1, with and without `-Parallel`.
 
 ### Quick Commands
 
@@ -545,9 +549,8 @@ Notes on the script:
 
 ### Checking the Environment First
 
-The runner validates the environment before it loads Pester: the PowerShell version, the pinned
-Pester version, and the test data folder. The configuration is validated by
-`Test-PesterConfiguration`. See
+Before the runner loads Pester, it checks the environment: the PowerShell version, the pinned Pester
+version, and the test data folder. `Test-PesterConfiguration` checks the configuration. See
 [Pester Configuration Guide](./pester-configuration.md#validating-a-configuration-before-the-run).
 
 ```powershell
@@ -591,8 +594,8 @@ function Test-TestEnvironment {
 
 ### Failure Hints
 
-For each failed test the runner prints the error and, where the message is a known one, a hint. Add
-the messages that a project meets often.
+For each failed test, the runner prints the error. When it knows the message, it also prints a hint.
+Add the messages that occur often in the project.
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -630,13 +633,13 @@ function Get-TroubleshootingHint {
 }
 ```
 
-The Pester messages behind the last four hints are explained under
-[Messages and Their Causes](#messages-and-their-causes).
+[Messages and Their Causes](#messages-and-their-causes) explains the Pester messages for the last
+four hints.
 
 ### HTML Report
 
 `-ShowReport` writes an HTML report of the run. Test names and error messages often contain `<`,
-`>`, and `&`, which corrupt the report unless they are encoded.
+`>`, and `&`. These characters corrupt the report unless the function encodes them.
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -721,15 +724,15 @@ $($rows -join [Environment]::NewLine)
 }
 ```
 
-The function encodes with `[System.Net.WebUtility]::HtmlEncode`, which needs no assembly to be
-loaded. `[System.Web.HttpUtility]::HtmlEncode` gives the same text but, measured on Windows
-PowerShell 5.1, fails with `Unable to find type [System.Web.HttpUtility]` until
-`Add-Type -AssemblyName System.Web` has run. On PowerShell 7.6 it worked without that line.
+The function encodes with `[System.Net.WebUtility]::HtmlEncode`, for which the script loads no
+assembly. `[System.Web.HttpUtility]::HtmlEncode` gives the same text. But in a measurement on
+Windows PowerShell 5.1, it failed with `Unable to find type [System.Web.HttpUtility]` until
+`Add-Type -AssemblyName System.Web` ran. On PowerShell 7.6, it worked without that line.
 
 ### Metrics for Trending
 
 Each run writes its counts, the seed, and the versions to `TestMetrics-<type>-<time>.json`. Keep the
-files as build artifacts and read them back to see a trend:
+files as build artifacts. To see a trend, read them back:
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -768,16 +771,16 @@ With `-Environment CI` the runner publishes the counts to the CI system that it 
 | GitHub Actions | `GITHUB_STEP_SUMMARY` is set | A Markdown table of the counts, shown as the job summary |
 | Azure Pipelines | `BUILD_BUILDID` is set | The variables `TotalTests`, `PassedTests`, `FailedTests`, and `CodeCoverage`, with `##vso[task.setvariable]` |
 
-Do not use the `::set-output` workflow command for step outputs. GitHub deprecated it in 2022. The
-file that `GITHUB_OUTPUT` names replaces it. These three behaviors belong to the CI services and
-were not run there. Writing the two files was run locally with the variables pointing at temporary
-files.
+Do not use the `::set-output` workflow command for step outputs. GitHub deprecated it in 2022, and
+the file that `GITHUB_OUTPUT` names replaces it. The three behaviors in the table belong to the CI
+services and were not measured there. The code that writes the two files ran locally, and the
+variables contained the paths of temporary files.
 
 ### Cleaning Up After a Run
 
-Tests write their files to `$TestDrive`, which Pester removes (TST-03), and such tests need no
-cleanup. For a suite that still leaves files behind, in the temporary folder or as a temporary
-database, run a cleanup function after the tests:
+Tests write their files to `$TestDrive`, which Pester removes (TST-03). Such tests need no cleanup.
+A suite can still leave files behind, in the temporary folder or as a temporary database. For such a
+suite, run a cleanup function after the tests:
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -833,21 +836,21 @@ Clear-TestArtifact -DatabasePath $databasePath -Confirm:$false
 | Time | `Duration` on the run, on each file, and on each test. It is a `TimeSpan`. |
 | Settings the run used | `Configuration` |
 
-`CodeCoverage` is `$null` when coverage was not measured. The Pester 4 names `CoveredPercent`,
+When coverage was not measured, `CodeCoverage` is `$null`. The Pester 4 names `CoveredPercent`,
 `NumberOfCommandsExecuted`, and `NumberOfCommandsAnalyzed` do not exist.
 
-`Duration` is a `TimeSpan`, so compare `$test.Duration.TotalMilliseconds` with a number, not
+`Duration` is a `TimeSpan`. Compare `$test.Duration.TotalMilliseconds` with a number, not
 `$test.Duration` itself. The console shows one duration for each test, where Pester 5 printed the
-user and framework times separately. The result object also has `UserDuration` and
+user time and the framework time separately. The result object also has `UserDuration` and
 `FrameworkDuration`.
 
-A tag on a `Describe` or `Context` block is not copied to the `Tag` property of the tests inside
-it. Measured on 6.3.0, a test in a block tagged `Performance` has an empty `Tag`, and the tag is on
-`$test.Block.Tag`.
+Pester does not copy a tag on a `Describe` or `Context` block to the `Tag` property of the tests
+inside it. In a measurement on 6.3.0, a test in a block tagged `Performance` had an empty `Tag`, and
+the tag was on `$test.Block.Tag`.
 
 ### What a Failure Looks Like
 
-A failed run does not always have a failed test. Measured on Pester 6.3.0:
+A failed run does not always have a failed test. This table was measured on Pester 6.3.0:
 
 | What happened | `Result` | `FailedCount` | `FailedBlocksCount` | `FailedContainersCount` |
 | --- | --- | --- | --- | --- |
@@ -858,13 +861,18 @@ A failed run does not always have a failed test. Measured on Pester 6.3.0:
 | `-ForEach` receives an empty list | `Failed` | 0 | 0 | 1 |
 | A file contains no tests | `Passed` | 0 | 0 | 0 |
 
-When no test file is found at all, `Invoke-Pester` writes an error, returns no result object, and
-sets `$LASTEXITCODE` to `-1`.
+When Pester finds no test file at all, `Invoke-Pester` writes an error, returns no result object,
+and sets `$LASTEXITCODE` to `-1`.
 
-This is why the gate tests for a missing result, for a run in which no test ran, and for `Result`,
-and never for `FailedCount` alone (TST-42). `TotalCount` does not show that a test ran: it also
-counts the tests that a filter left out and the tests that were skipped. Measured on Pester 6.3.0
-with PowerShell 7.6.11 and Windows PowerShell 5.1:
+The gate thus checks these three things, and never `FailedCount` alone (TST-42):
+
+- That there is a result.
+- That a test ran.
+- The value of `Result`.
+
+`TotalCount` does not show that a test ran. It also counts the tests that a filter omitted and the
+tests that were skipped. This table was measured on Pester 6.3.0 with PowerShell 7.6.11 and Windows
+PowerShell 5.1:
 
 | Run | `Result` | `TotalCount` | `NotRunCount` | `SkippedCount` | `PassedCount` |
 | --- | --- | --- | --- | --- | --- |
@@ -872,11 +880,12 @@ with PowerShell 7.6.11 and Windows PowerShell 5.1:
 | Two tests, `Filter.Tag` set to the tag of one, which has `-Skip` | `Passed` | 2 | 1 | 1 | 0 |
 | One test, which calls `Set-ItResult -Skipped` | `Passed` | 1 | 0 | 1 | 0 |
 
-A job in which every selected test skips itself, as integration tests do when their service cannot
-be reached, is therefore a run in which no test ran. A project that means such a job to pass
-compares `TotalCount` with `NotRunCount`, which fails only when no test was selected. The gate
-counts the tests that ended as passed or failed, and fails when there is none, which is also the
-case when nothing was discovered:
+In some jobs, every selected test skips itself, as integration tests do when their service does not
+answer. Such a job is thus a run in which no test ran. When the project wants such a job to pass,
+compare `TotalCount` with `NotRunCount`. That comparison fails only when no test was selected.
+
+The gate counts the tests that passed or failed, and fails when there is none. It thus also fails
+when Pester discovered nothing:
 
 ```powershell
 if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {
@@ -894,22 +903,22 @@ if ($result.Result -ne 'Passed') {
 
 | Message | Cause |
 | --- | --- |
-| `was given an empty array for -ForEach`, or `was given $null for -ForEach` | A `-ForEach` list is empty or `$null`, usually because it was built in `BeforeAll`. Build it in `BeforeDiscovery`. |
+| `was given an empty array for -ForEach`, or `was given $null for -ForEach` | A `-ForEach` list is empty or `$null`, usually because the file built it in `BeforeAll`. Build the list in `BeforeDiscovery`. |
 | `No mock for command '...' matched the call` | Every mock of the command has a `-ParameterFilter` and none matched. Add a mock without a filter. |
 | `A parameter cannot be found that matches parameter name 'Focus'` | `-Focus` does not exist in Pester 6. |
 | `Pester Should -Be syntax is disabled` | `Should.DisableV5` is set and the file uses the `Should -Be` style. |
 | `Expected a [scriptblock] to measure or a [timespan] to compare` | `Should-BeFasterThan` or `Should-BeSlowerThan` received something else. Pipe the script block. |
-| `No test files were found and no scriptblocks were provided` | `Run.Path` points at a folder without test files, or `Run.ExcludePath` removed them all. |
-| `CommandNotFoundException` for a helper function | The helper was dot-sourced by another test file, or at the top level of a setup file. |
+| `No test files were found and no scriptblocks were provided` | `Run.Path` names a folder without test files, or `Run.ExcludePath` removed them all. |
+| `CommandNotFoundException` for a helper function | Another test file dot-sourced the helper, or the top level of a setup file did. |
 
 ## Checking Structure Without Running Tests
 
-`Run.SkipRun` discovers every file and runs nothing. Use it to find files that fail discovery, and
-with `Filter.Tag = 'None'` to find tests without a tag. Both scripts are in
+`Run.SkipRun` discovers every file and runs nothing. Use it to find files that fail discovery. With
+`Filter.Tag = 'None'`, it also finds tests without a tag. Both scripts are in
 [Pester Test Structure Guide](./test-structure-guide.md#checking-the-structure).
 
-Run the discovery-only check as the first CI step. A discovery failure is cheap to find there and
-confusing to diagnose inside a full run.
+Run the discovery-only check as the first CI step. It finds a discovery failure fast. In a full run,
+the same failure is difficult to diagnose.
 
 ## Parallel Test Execution
 
@@ -917,8 +926,8 @@ confusing to diagnose inside a full run.
 configuration that you generate (TST-48).
 
 With the option on, Pester runs test files at the same time, each file in its own runspace of the
-same process. It works on PowerShell 7 and on Windows PowerShell 5.1. In the examples, `$testRoot`
-holds the full path of the test folder.
+same process. The option works on PowerShell 7 and on Windows PowerShell 5.1. In the samples,
+`$testRoot` contains the full path of the test folder.
 
 ```powershell
 $configuration = New-PesterConfiguration
@@ -930,19 +939,23 @@ Invoke-Pester -Configuration $configuration
 ```
 
 `Run.ParallelThrottleLimit` is the number of files that run at once. The default `0` uses every
-processor. `1` does not turn the mode off: the files still run in worker runspaces, one after
+processor. `1` does not disable parallel mode. The files still run in worker runspaces, one after
 another.
 
-Each worker runs silently, and the calling session then replays the output of every file in
-discovery order. Console output, the `TestResult` report, and IDE integration therefore behave as
-they do in a sequential run. Only the concurrency differs. Measured on 6.3.0 with three files:
-apart from the durations, the console output of the two runs differed only in the banner, which
-reads `Running tests from 3 files in parallel.`, and the NUnit reports differed only in their
-times. A warning that a test writes is the exception: it appears once, when the worker writes it,
-and not at the place of its test in the replayed output. IDE integration was not tested.
+Each worker prints nothing while it runs. The calling session then replays the output of every file
+in discovery order. Console output, the `TestResult` report, and IDE integration thus behave as they
+do in a sequential run. Only the concurrency differs. IDE integration was not tested.
 
-In the result object the files are in the same order as in a sequential run. The `Duration` of the
-run is the elapsed time, not the sum of the files, and `UserDuration`, `FrameworkDuration`, and
+This was measured on 6.3.0 with three files:
+
+- Apart from the durations, the console output of the two runs differed only in the banner, which
+  reads `Running tests from 3 files in parallel.`
+- The NUnit reports differed only in their times.
+- A warning that a test writes is the exception. It appears once, when the worker writes it, and not
+  at the place of its test in the replayed output.
+
+In the result object, the files are in the same order as in a sequential run. The `Duration` of the
+run is the elapsed time, not the sum of the files. `UserDuration`, `FrameworkDuration`, and
 `DiscoveryDuration` of the run are zero. Each file still has its own values.
 
 ### When Pester Runs Sequentially Instead
@@ -957,8 +970,8 @@ A file passed with `New-PesterContainer -Path`, with or without `-Data`, runs in
 
 ### Which Files to Opt Out
 
-A file that cannot share the machine with other tests starts with the `#pester:no-parallel`
-directive:
+When a file cannot share the computer with other tests, start the file with the
+`#pester:no-parallel` directive:
 
 ```powershell
 #pester:no-parallel
@@ -968,36 +981,44 @@ Describe 'Service restart' -Tag 'Integration' {
 }
 ```
 
-Pester runs such files one after another in the calling session, after the parallel batch has
-finished. There they share the session state of the caller and write their output as they run.
-Measured on 6.3.0: an opted-out file read a global variable and a function of the calling session,
-and a value that an earlier opted-out file had left. A file in a worker saw none of them. Opt out:
+Pester runs such files one after another in the calling session, after the parallel batch ended.
+There, they share the session state of the caller and write their output as they run. In a
+measurement on 6.3.0, such a file read a global variable and a function of the calling session. It
+also read a value that an earlier file of the same kind left. A file in a worker saw none of them.
 
-- tests that use a fixed port, a shared database, or another resource that exists once
-- tests that change process-wide state, such as an environment variable or the current location
-- tests that measure time
+Use the directive for these tests:
+
+- Tests that use a fixed port, a shared database, or another resource of which there is only one.
+- Tests that change the state of the whole process, such as an environment variable or the current
+  location.
+- Tests that measure time.
 
 ### Coverage in a Parallel Run
 
-Coverage is collected in a parallel run: each worker measures its file and Pester merges the
-results into one report. Measured on 6.3.0, the percentage equals that of a sequential run.
+Pester also collects coverage in a parallel run. Each worker measures its file, and Pester merges
+the results into one report. In a measurement on 6.3.0, the percentage was equal to that of a
+sequential run.
 
 A parallel run always measures with breakpoints, even when `CodeCoverage.UseBreakpoints` is
-`$false`, because the profiler-based tracer cannot run in several runspaces at once. Breakpoints
-are usually described as the slower method, so a parallel run with coverage is not necessarily
-faster than a sequential one. Measure both before choosing. One measurement of the two methods is
-in [Pester Configuration Guide](./pester-configuration.md#profiler-and-breakpoints).
+`$false`. The reason is that the profiler-based tracer cannot run in several runspaces at once.
+Breakpoints are usually described as the slower method. A parallel run with coverage is thus not
+necessarily faster than a sequential one. Before you choose, measure both. One measurement of the
+two methods is in [Pester Configuration Guide](./pester-configuration.md#profiler-and-breakpoints).
 
-Splitting CI into two jobs is still the recommendation: a fast parallel job without coverage for
-feedback, and a sequential job with the profiler for the coverage gate. It is a performance choice
-that can be measured, not a hard requirement. The jobs are shown in
-[CI/CD Integration Guide](./cicd-integration.md#parallel-runs-and-coverage-in-ci).
+The recommendation is still to divide CI into two jobs:
+
+- A fast parallel job without coverage, for feedback.
+- A sequential job with the profiler, for the coverage gate.
+
+This division is a choice for performance that you can measure, and not a strict requirement.
+[CI/CD Integration Guide](./cicd-integration.md#parallel-runs-and-coverage-in-ci) shows the jobs.
 
 ### A Lost File Is an Error
 
-A worker that ends without returning a result fails the run. Measured on 6.3.0 with four files, one
-of which stops its worker because its top-level code throws a `PipelineStoppedException`: Pester
-writes the error of the worker, collects the other workers, and then fails with this message.
+When a worker ends and returns no result, the run fails. This was measured on 6.3.0 with four files.
+The top-level code of one of them throws a `PipelineStoppedException`, which stops its worker.
+Pester writes the error of the worker and collects the other workers. It then fails with this
+message:
 
 ```text
 Parallel run lost the results of 1 of 4 file(s), the worker(s) running them did not return a
@@ -1005,32 +1026,33 @@ result. See the errors above for why. Lost: C:\repo\Tests\Unit\Bad.Tests.ps1
 ```
 
 `Invoke-Pester` returns no result object, which the gate treats as a failure. The outcome is the
-same when the caller runs with `$ErrorActionPreference = 'Stop'`: the error of the worker is
-written as a non-terminating error, so the run does not end before the lost file is named.
+same when the caller runs with `$ErrorActionPreference = 'Stop'`. Pester writes the error of the
+worker as a non-terminating error, so the run does not end before the message names the lost file.
 
-Before 6.2 such a file disappeared. Measured on 6.1.0 with the same files: with the default error
-preference the run returned `Passed` with three files and three tests, one file fewer than it was
-given, and nothing in the result showed it. With `$ErrorActionPreference = 'Stop'` the run ended at
-the error of the worker, `The pipeline has been stopped`, without naming a file.
+Before 6.2, such a file disappeared. This was measured on 6.1.0 with the same files:
+
+- With the default error preference, the run returned `Passed` with three files and three tests.
+  That is one file fewer than it was given, and nothing in the result showed it.
+- With `$ErrorActionPreference = 'Stop'`, the run ended at the error of the worker,
+  `The pipeline has been stopped`, and named no file.
 
 ### Before Enabling Parallel Runs
 
-Each worker starts with an empty runspace. A test file that relies on a module, a variable, or a
-helper that another test file loaded fails in a parallel run. Check first that each file passes when
-it is run alone, and put shared helpers in a setup file. See
+Each worker starts with an empty runspace. A test file that needs a module, a variable, or a helper
+that another test file loaded fails in a parallel run. First check that each file passes when it
+runs alone. Put shared helpers in a setup file. See
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 ## Shuffled Test Order
 
-`Run.Shuffle` is experimental, and Pester leaves it off by default. Turn it on in every run, on a
-developer's computer and in CI, with the seed in the failure message (TST-46). Only performance
-tests keep their declared order. Shuffling is what keeps importing the module once for each run
-(TST-05) safe.
+`Run.Shuffle` is experimental and off by default. Enable it in every run, on the computer of a
+developer and in CI (TST-46). Put the seed in the failure message. Only performance tests keep their
+declared order. The shuffled order makes it safe to import the module once for each run (TST-05).
 
 With the option on, Pester changes the order of the test files, of the blocks in each file, and of
 the tests in each block. A test stays inside its `Context`, and a `Context` stays inside its
-`Describe`. A suite that depends on the declared order then fails, which exposes a breach of
-TST-31.
+`Describe`. A suite that depends on the declared order then fails. The failure shows that the suite
+does not comply with TST-31.
 
 ```powershell
 $configuration = New-PesterConfiguration
@@ -1041,7 +1063,7 @@ $configuration.Run.Shuffle = $true
 $result = Invoke-Pester -Configuration $configuration
 ```
 
-The run prints the seed that it used, and the result object holds it:
+The run prints the seed that it used, and the result object contains it:
 
 ```text
 Shuffling execution order using seed 314796220. Set 'Run.ShuffleSeed = 314796220' to repeat this order.
@@ -1051,8 +1073,8 @@ Shuffling execution order using seed 314796220. Set 'Run.ShuffleSeed = 314796220
 $seed = $result.Configuration.Run.ShuffleSeed.Value
 ```
 
-`Run.ShuffleSeed` is `0` by default, which picks a new seed for each run. Setting it to the seed of
-an earlier run repeats that order exactly:
+`Run.ShuffleSeed` is `0` by default, which selects a new seed for each run. To repeat the order of
+an earlier run exactly, set the option to the seed of that run:
 
 ```powershell
 $configuration.Run.ShuffleSeed = 314796220
@@ -1060,37 +1082,43 @@ $configuration.Run.ShuffleSeed = 314796220
 
 The option changes only the order. It does not change which tests run or how filters apply.
 
-The option combines with `Run.Parallel`. Measured on Pester 6.3.0, seed 1 gave each file the same
-order of blocks and tests in a sequential run, in a parallel run, and when the file ran alone, and
-each run repeated exactly. Only the order of the files differs between the two modes. A seed that
-Pester 6.2.0 printed gives another order on 6.3.0, so it does not replay a failure from before the
-update.
+You can use the option together with `Run.Parallel`. This was measured on Pester 6.3.0 with seed 1.
+Each file had the same order of blocks and tests in a sequential run, in a parallel run, and when it
+ran alone. Each run repeated exactly. Only the order of the files differs between the two modes.
 
-Do not shuffle performance tests. A performance baseline assumes a fixed order, so the runner
-script leaves the option off for a run of performance tests. A run of every test type is
-shuffled, so each performance test file also starts with `#pester:no-shuffle`, as the file in
-[Performance Test Template](./performance-test-template.md#the-run-is-not-shuffled) does.
+A seed that Pester 6.2.0 printed gives another order on 6.3.0. Such a seed thus does not replay a
+failure from before the update.
+
+Do not shuffle performance tests (TST-46). A performance baseline depends on a fixed order, so the
+runner script does not enable the option for a run of performance tests. The runner shuffles a run
+of every test type. Each performance test file thus also starts with `#pester:no-shuffle`, as the
+file in [Performance Test Template](./performance-test-template.md#the-run-is-not-shuffled) does.
 
 ### When a Test Fails Only in a Shuffled Run
 
-A failure that appears only in a shuffled run is a defect in the tests, not in Pester. Each file is
-discovered and run on its own, so most of the order dependence that is left is inside a file: a
-`Describe` block that leaves a `$script:` variable that another one reads, or a `BeforeAll` that
-creates a fixture that a later `Context` changes. State in module scope still crosses files when
-the module is imported once for each run (TST-05).
+A failure that appears only in a shuffled run is a defect in the tests, not in Pester. Pester
+discovers and runs each file on its own, so most of the remaining order dependence is inside a file.
+These are two examples:
 
-1. Record the seed from the output or from the result object. Without it the order cannot be
-   repeated.
-2. Run again with `Run.ShuffleSeed` set to that value and confirm that the failure repeats.
+- A `Describe` block leaves a `$script:` variable that another block reads.
+- A `BeforeAll` creates a fixture that a later `Context` changes.
+
+State in module scope still reaches other files when the module is imported once for each run
+(TST-05).
+
+1. Record the seed from the output or from the result object. Without it, you cannot repeat the
+   order.
+2. Run again with `Run.ShuffleSeed` set to that value. Check that the failure repeats.
 3. Find the state that the tests share. It is usually a `$script:` variable, a file outside
    `$TestDrive`, an environment variable, or a mock whose calls are counted across blocks.
-4. Correct the test, not the order: move the setup into the block that needs it, or restore the
+4. Correct the test, not the order. Move the setup into the block that needs it, or restore the
    state in `AfterEach`.
 
-A file whose blocks must run in the declared order starts with the `#pester:no-shuffle` directive.
-Its blocks and tests then keep their order. Measured on Pester 6.3.0 under eleven seeds, with the
-directive before or after the `#Requires` line: the blocks and tests of the file ran as written
-every time, and the position of the file among the other files still changed.
+When the blocks of a file must run in the declared order, start the file with the
+`#pester:no-shuffle` directive. Its blocks and tests then keep their order. This was measured on
+Pester 6.3.0 under eleven seeds, with the directive before or after the `#Requires` line. The blocks
+and tests of the file ran as written every time. The position of the file among the other files
+still changed.
 
 ```powershell
 #pester:no-shuffle
@@ -1100,6 +1128,9 @@ Describe 'Database migration steps' -Tag 'Integration' {
 }
 ```
 
-The directive states that the file depends on its order. That is acceptable for an integration
-scenario that is written as a sequence of steps and for a performance test file, and it is a
-defect in a unit test file.
+The directive states that the file depends on its order. That is acceptable for these files:
+
+- A file for an integration scenario that is written as a sequence of steps.
+- A performance test file.
+
+In a unit test file, it is a defect.
