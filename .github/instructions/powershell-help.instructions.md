@@ -9,8 +9,8 @@ description: "PowerShell comment-based help and code comment rules."
 > Its source is the `standards` folder of that repository. `Tools/Build-AgentInstructions.ps1` rebuilds it.
 
 These rules apply to every `.ps1` and `.psm1` file. They cover comment-based help and ordinary
-comments. Help for commands that a module exports is built from Markdown. That process is described
-in `.github/instructions/powershell-platyps.instructions.md`.
+comments. Help for the commands that a module exports comes from Markdown.
+`.github/instructions/powershell-platyps.instructions.md` describes that process.
 
 ## Rules
 
@@ -20,76 +20,101 @@ in `.github/instructions/powershell-platyps.instructions.md`.
   one `.PARAMETER` for each parameter, at least one `.EXAMPLE`, `.INPUTS`, and `.OUTPUTS`.
 - **DOC-02** In a function, the help block is the first thing inside the function body, before
   `[CmdletBinding()]`.
-- **DOC-03** In a script, the help block comes before the `param()` block, with a blank line between
-  it and any `#requires` line. In a script without a `param()` block, two blank lines separate the
-  help block from a function that follows it.
-- **DOC-04** Write new help as a `<# ... #>` block. Help written as consecutive `#` lines is equally
-  valid. Do not convert it, and keep a blank line between it and any comment above it.
-- **DOC-05** Help MUST describe what the code does. Performance figures, compliance claims, and
-  behavior that the code does not have MUST NOT be invented. If a fact is not known, leave it out.
-- **DOC-06** `.OUTPUTS` names the same type as `[OutputType()]`. `.INPUTS` names the type that can be
-  piped in, or says `None`.
-- **DOC-07** Help MUST NOT contain a version number, a date, or a change history. An author name is
-  added only when the user supplies one or `.github/powershell-attribution.md` lists one (DOC-18).
-- **DOC-08** Each `.EXAMPLE` starts with a command that runs as written, followed by a blank line and
-  a sentence saying what it does. An explanatory line placed before that blank line MUST start with
-  `#` and MUST NOT be the first line.
-- **DOC-09** A function that a module exports and documents as external help carries only
-  `.EXTERNALHELP <ModuleName>-Help.xml` and a one-line `.SYNOPSIS`. Private functions and scripts keep
-  full comment-based help.
+- **DOC-03** In a script, the help block comes before the `param()` block. Put a blank line between
+  the help block and a `#requires` line. In a script without a `param()` block, put two blank lines
+  between the help block and a function that follows.
+- **DOC-04** Write new help as a `<# ... #>` block. Help that uses consecutive `#` lines is equally
+  valid. Do not convert it. Keep a blank line between such help and a comment above it.
+- **DOC-05** Help MUST describe what the code does. It MUST NOT contain an invented performance
+  figure, an invented compliance claim, or behavior that the code does not have. If you do not know
+  a fact, omit it.
+- **DOC-06** `.OUTPUTS` names the same type as `[OutputType()]`. `.INPUTS` names the type that a
+  caller can pipe in, or says `None`.
+- **DOC-07** Help MUST NOT contain a version number, a date, or a change history. Add an author name
+  only when the user gives one or `.github/powershell-attribution.md` lists one (DOC-18).
+- **DOC-08** Each `.EXAMPLE` starts with a command that runs as written. After it come a blank line
+  and a sentence that says what the command does. An explanatory line before that blank line MUST
+  start with `#`. It MUST NOT be the first line.
+- **DOC-09** A function that a module exports and documents as external help has only
+  `.EXTERNALHELP <ModuleName>-Help.xml` and a one-line `.SYNOPSIS`. Private functions and scripts
+  keep full comment-based help.
 
 ### Help content
 
-- **DOC-10** `.SYNOPSIS` is one line of at most 80 characters. It uses the command's approved verb,
-  states the primary action and its value, and avoids technical jargon unless it is necessary. A
-  synopsis that is too long is rewritten as a shorter sentence that still says what the command
-  does. It is not cut off, and the detail that no longer fits moves to `.DESCRIPTION`.
-- **DOC-11** Structure `.DESCRIPTION` in this order, leaving out a part that does not apply: core
-  functionality (primary purpose and key features), why the command exists, common use cases,
-  dependencies (required modules, permissions, system requirements), performance considerations,
-  and side effects (changes to the system or environment).
-- **DOC-12** Each `.PARAMETER` SHOULD state the data type and its constraints, whether the
-  parameter is mandatory, its pipeline support (ByValue, ByPropertyName), the validation rules, why
-  the parameter exists and when to use it, and sample values.
-- **DOC-13** Full help SHOULD have at least three examples of increasing complexity: basic use, an
-  advanced scenario with several parameters, and use in a pipeline with other commands.
-- **DOC-14** The text after an example's blank line SHOULD state the scenario, the expected output
-  or behavior, and the use case, on the labeled lines `DESCRIPTION:`, `OUTPUT:`, and `USE CASE:`.
-  A `DURATION:` line is added only for a time that was measured.
-- **DOC-15** `.NOTES` holds security considerations (permissions and data handling), performance
-  characteristics, and known limitations with their workarounds. It holds the author's name, blog,
-  LinkedIn address, and other profiles only when the user supplies them or the project's
-  attribution file lists them (DOC-07, DOC-18).
-- **DOC-16** List references with one `.LINK` keyword for each: related commands, the online
+- **DOC-10** `.SYNOPSIS` is one line of at most 80 characters. It uses the approved verb of the
+  command, and it states the primary action and its value. It avoids technical jargon unless the
+  jargon is necessary. When a synopsis is too long, write a shorter sentence that still says what
+  the command does. Do not truncate the synopsis. Move the detail that no longer fits to
+  `.DESCRIPTION`.
+- **DOC-11** Give `.DESCRIPTION` only the parts that apply, in this order:
+
+  1. The core functionality: the primary purpose and the key features.
+  2. The reason why the command exists.
+  3. The common use cases.
+  4. The dependencies: required modules, permissions, and system requirements.
+  5. The performance considerations.
+  6. The side effects: changes to the system or environment.
+- **DOC-12** Each `.PARAMETER` SHOULD state these facts:
+
+  - The data type and its constraints.
+  - Whether the parameter is mandatory.
+  - Its pipeline support (ByValue, ByPropertyName).
+  - The validation rules.
+  - Why the parameter exists and when to use it.
+  - Sample values.
+- **DOC-13** Full help SHOULD have at least three examples of increasing complexity:
+
+  - Basic use.
+  - An advanced scenario with several parameters.
+  - Use in a pipeline with other commands.
+- **DOC-14** After its blank line, an example SHOULD have these labeled lines:
+
+  - `DESCRIPTION:` states the scenario.
+  - `OUTPUT:` states the expected output or behavior.
+  - `USE CASE:` states the use case.
+
+  Add a `DURATION:` line only for a time that was measured.
+- **DOC-15** `.NOTES` contains these parts:
+
+  - Security considerations: permissions and data handling.
+  - Performance characteristics.
+  - Known limitations, with their workarounds.
+
+  The author's name, blog, LinkedIn address, and other profiles are there only when the user gives
+  them or the project's attribution file lists them (DOC-07, DOC-18).
+- **DOC-16** List the references, with one `.LINK` keyword for each: related commands, the online
   documentation of the command, and Microsoft documentation.
-- **DOC-17** Where they have been measured, help documents typical execution time, memory use, and
-  scalability. It states no performance figure that was not measured (DOC-05).
+- **DOC-17** When they were measured, help documents the typical execution time, the memory use, and
+  the scalability. It states no performance figure that was not measured (DOC-05).
 - **DOC-18** When the project has `.github/powershell-attribution.md`, take the author details from
-  it: the `AUTHOR:` lines of `.NOTES` in new help, and the manifest keys of MOD-03. Use each line
-  that has a value, with its label, in the file's order. A line without a value is left out and
-  MUST NOT be filled in from anywhere else. Existing help is not changed only to add the details.
+  it. They are the `AUTHOR:` lines of `.NOTES` in new help, and the manifest keys of MOD-03. Use
+  each line that has a value, with its label, in the order of the file. Omit a line without a value.
+  You MUST NOT complete it from anywhere else. Do not change existing help only to add the details.
 
 ### Comments
 
-- **DOC-20** A comment explains why the code is the way it is. A comment MUST NOT restate what the
-  code does, and commented-out code MUST NOT be left in a file.
-- **DOC-21** A comment MUST stay true when read on its own. References to a conversation, a review, or
-  an earlier version of the code MUST NOT be written into a file.
-- **DOC-22** A deliberate departure from a rule is recorded where the code is, in a comment directly
-  above the statement or at the end of its line: `# Exception to <rule ID>: <reason>`. One comment
-  names one rule, and the reason says why the rule does not fit there. The user decides an
-  exception. Such a comment MUST NOT be added to make a check pass or to settle a review finding,
-  and MUST NOT name a security rule (SEC): a security finding is always reported.
+- **DOC-20** A comment explains why the code is the way it is. It MUST NOT restate what the code
+  does. Commented-out code MUST NOT stay in a file.
+- **DOC-21** A comment MUST stay true when read on its own. A file MUST NOT refer to a conversation,
+  a review, or an earlier version of the code.
+- **DOC-22** Record a deliberate departure from a rule in a comment of this form:
+  `# Exception to <rule ID>: <reason>`. Put the comment directly above the statement or at the end
+  of its line. One comment names one rule, and the reason says why the rule does not fit there. The
+  user decides an exception. You MUST NOT add such a comment to make a check pass or to settle a
+  review finding. The comment MUST NOT name a security rule (SEC), because a security finding is
+  always reported.
+- **DOC-23** When you suppress a finding of PSScriptAnalyzer, give the `SuppressMessageAttribute` a
+  `Justification`. The justification says why the rule does not apply at that place.
 
 ## Notes and examples
 
 The function template in the core instructions shows where help goes and the keywords that DOC-01
 requires. DOC-10 to DOC-17 describe the content of full help. For a command that a module exports
-(DOC-09), the same content goes into its PlatyPS Markdown, where PlatyPS generates each parameter's
-type, mandatory, and pipeline entries. The samples below are shortened.
+(DOC-09), the same content goes into its PlatyPS Markdown. PlatyPS generates the type, mandatory,
+and pipeline entries of each parameter there. The samples below are shortened.
 
-**DOC-02.** `Get-Help` finds a help block only in certain positions. Verified on PowerShell 7.6 and
-Windows PowerShell 5.1:
+**DOC-02.** `Get-Help` finds a help block only in certain positions. They were measured on
+PowerShell 7.6 and Windows PowerShell 5.1:
 
 | Position of the help block | Found by `Get-Help` |
 | --- | --- |
@@ -100,10 +125,11 @@ Windows PowerShell 5.1:
 | Between `[CmdletBinding()]` and `param()` | No |
 | After `param()`, before the code | No |
 
-A block that is not found produces no error. `Get-Help` shows only the generated syntax.
+A block that `Get-Help` does not find produces no error. `Get-Help` then shows only the generated
+syntax.
 
-**DOC-03.** A `#requires` line directly above the help block, with no blank line, stops `Get-Help`
-from finding the help:
+**DOC-03.** When a `#requires` line is directly above the help block, `Get-Help` does not find the
+help. This sample has the blank line that prevents that:
 
 ```powershell
 #requires -Version 7.6
@@ -136,17 +162,20 @@ param(
 )
 ```
 
-A help block that stands directly above a function is the help of that function (DOC-02), also when
-it was written for the script. Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows
-PowerShell 5.1, with strict mode off and on. With one blank line between the two, `Get-Help` on the
-script shows the file name and no synopsis. With two, or with another statement between them, it
-shows the synopsis. `param()` counts as one when `[CmdletBinding()]` stands above it, or a blank
-line before or after it.
+A help block directly above a function is the help of that function (DOC-02), also when it was
+written for the script. This was measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows
+PowerShell 5.1, with strict mode off and on:
+
+- With one blank line between the help block and the function, `Get-Help` on the script shows the
+  file name and no synopsis.
+- With two blank lines, or with another statement between them, it shows the synopsis.
+- `param()` counts as such a statement when `[CmdletBinding()]` is above it, or when a blank line is
+  before or after it.
 
 The two blank lines of STY-07 thus decide whose help the block is.
 
-**DOC-04.** In help written with `#` lines, an ordinary comment directly above the first keyword makes
-the whole block an ordinary comment:
+**DOC-04.** In help written with `#` lines, an ordinary comment directly above the first keyword
+makes the whole block an ordinary comment. This sample has the blank line that prevents that:
 
 ```powershell
 function Get-Example {
@@ -161,9 +190,10 @@ function Get-Example {
 
 Without the blank line after the first comment, `Get-Help Get-Example` shows no synopsis.
 
-**DOC-08.** `Get-Help` adds the prompt to the first line of an example, so do not type one. Text after
-the blank line is shown as the description. PowerShell 7 shows every line before the blank line as
-code. Windows PowerShell 5.1 shows only the first line as code, which is why the command comes first.
+**DOC-08.** `Get-Help` adds the prompt to the first line of an example, so do not type one. It shows
+the text after the blank line as the description. PowerShell 7 shows every line before the blank
+line as code. Windows PowerShell 5.1 shows only the first line as code, which is why the command
+comes first.
 
 ```powershell
 <#
@@ -180,8 +210,9 @@ Takes the names from the pipeline and keeps the results in a variable.
 #>
 ```
 
-**DOC-09.** `.EXTERNALHELP` makes `Get-Help` read the module's compiled help file and ignore the rest
-of the comment block, so detail written there is never shown:
+**DOC-09.** `.EXTERNALHELP` makes `Get-Help` read the module's compiled help file and ignore the
+rest of the comment block. Detail in that block is thus never shown. This sample has only the two
+keywords of the rule:
 
 ```powershell
 function Get-Widget {
@@ -196,7 +227,8 @@ function Get-Widget {
 }
 ```
 
-**DOC-12 to DOC-16.** The labeled layout, shortened to one parameter and one example:
+**DOC-12 to DOC-16.** This sample has the labeled layout, shortened to one parameter and one
+example:
 
 ```powershell
 <#
@@ -238,10 +270,10 @@ Test-Connection
 #>
 ```
 
-Tested on PowerShell 7.6 and Windows PowerShell 5.1: `Get-Help` keeps these lines and the blank
-lines between them, and lists each `.LINK` as one related link.
+On PowerShell 7.6 and Windows PowerShell 5.1, `Get-Help` kept these lines and the blank lines
+between them. It listed each `.LINK` as one related link.
 
-**DOC-18.** The attribution file is a list of labeled lines that the project fills in:
+**DOC-18.** The attribution file is a list of labeled lines that the project completes:
 
 ```markdown
 - Author: Alex Example
@@ -251,8 +283,8 @@ lines between them, and lists each `.LINK` as one related link.
 - LinkedIn: https://www.linkedin.com/in/alex-example
 ```
 
-New help then ends its `.NOTES` with the lines that have a value. `Company` is empty, so it is left
-out. `Copyright holder` belongs to the manifest only:
+New help then ends its `.NOTES` with the lines that have a value. `Company` is empty, so the sample
+omits it. `Copyright holder` belongs to the manifest only:
 
 ```powershell
 <#
@@ -267,12 +299,12 @@ AUTHOR:
 #>
 ```
 
-Tested on PowerShell 7.6 and Windows PowerShell 5.1: `Get-Help -Full` shows the `AUTHOR:` block as
+On PowerShell 7.6 and Windows PowerShell 5.1, `Get-Help -Full` showed the `AUTHOR:` block as
 written, after the other notes.
 
-The standards installer creates the file when it is missing and never changes it afterwards. It
-starts from the profile of the project's GitHub owner when the standards repository has one, and
-from an empty template otherwise.
+The standards installer creates the file when it is missing and never changes it afterwards. When
+the standards repository has a profile of the project's GitHub owner, the installer starts from that
+profile. Otherwise, it starts from an empty template.
 
 **DOC-20.**
 
@@ -307,22 +339,25 @@ function Get-StaleRecord {
 }
 ```
 
-The reason can run over several comment lines. A blank line between the comment and the statement
-separates the two, and the comment then excuses nothing.
+The reason can have several comment lines. When a blank line separates the comment from the
+statement, the comment excuses nothing.
 
-A review lists a recorded exception with its reason, apart from the findings, and reports one whose
-reason is missing or is no longer true (DOC-21). The compliance check of the standards repository,
+A review lists a recorded exception with its reason, apart from the findings. It reports one whose
+reason is missing or no longer true (DOC-21). The compliance check of the standards repository,
 `Test-StandardsCompliance.ps1`, reports the excused finding with the severity Information and does
-not fail on it. It reports the comment itself when the reason is missing, when the comment is not
-in this form, and when it names a rule that the check covers and excuses nothing.
+not fail on it. It reports the comment itself in these cases:
 
-A security rule is not excused this way. Under `# Exception to SEC-01: test data` a literal
-password would pass the check, and that comment is what an agent with a failing check is tempted to
-add. The check keeps a security finding at its severity and reports the comment as well. An
-ordinary comment can still say why the code is as it is (DOC-20).
+- The reason is missing.
+- The comment is not in this form.
+- The comment names a rule that the check covers, but the comment excuses nothing.
 
-The comment does not silence PSScriptAnalyzer. Suppress one of its findings with its own attribute
-on the function, and give the attribute a justification:
+A security rule is not excused this way. Under `# Exception to SEC-01: test data`, a literal
+password would pass the check. An agent with a failing check is tempted to add that comment. The
+check thus keeps a security finding at its severity and reports the comment as well. An ordinary
+comment can still say why the code is as it is (DOC-20).
+
+The comment does not silence PSScriptAnalyzer. To suppress a finding of PSScriptAnalyzer, put a
+`SuppressMessageAttribute` on the function, and give the attribute a justification (DOC-23):
 
 ```powershell
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
@@ -331,8 +366,8 @@ on the function, and give the attribute a justification:
 param()
 ```
 
-The justification says why the rule does not apply at that place. It keeps that reason when the
-line is too long (STY-09), and a review reports an attribute that has no justification and a
-justification whose reason is missing or is no longer true, as it does for an exception comment.
-The `powershell-review` and `powershell-security-review` skills read the suppressions for that.
-`Invoke-ScriptAnalyzer -SuppressedOnly` lists them with their justifications.
+The justification keeps its reason when the line is too long (STY-09). A review reports an attribute
+that has no justification. It also reports a justification whose reason is missing or no longer
+true, as it does for an exception comment. The `powershell-review` and `powershell-security-review`
+skills read the suppressions for that. `Invoke-ScriptAnalyzer -SuppressedOnly` lists them with their
+justifications.
