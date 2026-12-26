@@ -121,9 +121,6 @@
     'standards/pointer.md' = @{
         SentenceLength = 1
     }
-    'standards/skills/powershell-ci-pipeline/SKILL.md' = @{
-        SentenceLength = 2
-    }
     'standards/skills/powershell-credential-scan/SKILL.md' = @{
         SentenceLength = 14
     }
@@ -131,26 +128,11 @@
         ParagraphLength = 1
         SentenceLength = 6
     }
-    'standards/skills/powershell-module-help/SKILL.md' = @{
-        SentenceLength = 3
-    }
-    'standards/skills/powershell-new-function/SKILL.md' = @{
-        SentenceLength = 4
-    }
-    'standards/skills/powershell-new-module/SKILL.md' = @{
-        SentenceLength = 1
-    }
-    'standards/skills/powershell-performance-review/SKILL.md' = @{
-        SentenceLength = 2
-    }
     'standards/skills/powershell-review/SKILL.md' = @{
         SentenceLength = 2
     }
     'standards/skills/powershell-security-review/SKILL.md' = @{
         ParagraphLength = 1
-        SentenceLength = 4
-    }
-    'standards/skills/powershell-write-tests/SKILL.md' = @{
         SentenceLength = 4
     }
 }

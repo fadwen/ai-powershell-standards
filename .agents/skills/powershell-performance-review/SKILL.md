@@ -5,33 +5,39 @@ description: Find and fix performance problems in PowerShell code by measuring i
 
 # Performance review of PowerShell code
 
-The collection and string rules are in `.github/instructions/powershell-style.instructions.md`
-(STY-22, STY-40 to STY-45, and STY-50). Read them first, unless that file is already loaded.
+The rules about collections and strings are in `.github/instructions/powershell-style.instructions.md`
+(STY-22, STY-40 to STY-45, and STY-50). Unless that file is already loaded, read them first.
 
 ## Steps
 
-1. Ask what is slow and how large the real input is, if the user has not said. An improvement that
-   matters at 100,000 items can be noise at 100.
-2. Measure before changing anything. Use `Measure-Command` around the code with realistic input, and
-   repeat the run several times. If you cannot run the code, say so and present your suggestions as
+1. When the user did not say it, ask what is slow and how large the real input is. An improvement that
+   matters at 100,000 items can be too small to notice at 100.
+2. Measure before you change anything. Use `Measure-Command` around the code with realistic input.
+   Repeat the run several times. When you cannot run the code, say so and present your suggestions as
    unmeasured.
-3. Look for the causes that usually dominate:
-   - An array grown with `+=` inside a loop, or a string extended with `+=` about 100 times or
-     more. Below that, `+=` on a string is fine (STY-22). Do not report it.
-   - A command called once for each item when it accepts all items at once, or a remote or disk call
-     inside a loop that could be made once outside it.
-   - Filtering with `Where-Object` what the source command could have filtered.
-   - A lookup that scans a collection inside a loop, where a hashtable built once would do.
+3. Look for the causes that usually take the most time:
+   - An array that the code extends with `+=` inside a loop.
+   - A string that the code extends with `+=` about 100 times or more. Below that, `+=` on a string is
+     fine (STY-22). Do not report it.
+   - A command that the code calls once for each item, when the command accepts all items at once.
+   - A remote call or a disk call inside a loop, when one call outside the loop is sufficient.
+   - A `Where-Object` filter, when the source command can do the same filtering.
+   - A lookup that scans a collection inside a loop, when a hashtable that is built once is
+     sufficient.
    - `ForEach-Object` over a large collection that is already in memory.
-   - Output piped to `Out-Null` in a tight loop.
-4. Change one thing at a time and measure again with the same input. Keep a change only if it is
-   faster and the output is the same.
-5. Do not trade correctness or clarity for a small gain, and do not add parallelism
-   (`ForEach-Object -Parallel`, thread jobs) unless the work is slow per item and the items are
-   independent.
+   - Output that goes to `Out-Null` in a loop that runs many times.
+4. Change one thing at a time. Measure again with the same input. Keep a change only when it is faster
+   and the output is the same.
+5. Do not trade correctness or clarity for a small gain. Add parallelism (`ForEach-Object -Parallel`,
+   thread jobs) only when the work is slow for each item and the items are independent.
 
 ## Report
 
-Give the measurements before and after, with the input size and the PowerShell version, for each
-change you kept. Performance figures MUST come from runs you made. Do not estimate percentages. List
-what you tried that did not help.
+For each change that you kept, give these things:
+
+- The measurements before and after the change.
+- The size of the input.
+- The PowerShell version.
+
+A performance figure MUST come from a run that you made. Do not estimate percentages. List what you
+tried that did not help.

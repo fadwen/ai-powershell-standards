@@ -5,45 +5,64 @@ description: Write a new PowerShell function with its comment-based help and Pes
 
 # Write a new PowerShell function
 
-Read these before writing code, unless they are already loaded:
+Unless they are already loaded, read these files before you write code:
 
-- `.github/copilot-instructions.md`, or `AGENTS.md` if the repository has no such file (the core rules
-  and the function template)
+- `.github/copilot-instructions.md`, or `AGENTS.md` when the repository has no such file. The file that
+  you read has the core rules and the function template.
 - `.github/instructions/powershell-functions.instructions.md`
 - `.github/instructions/powershell-error-handling.instructions.md`
-- `.github/instructions/powershell-help.instructions.md`
+- `.github/instructions/powershell-help.instructions.md`.
 
 ## Steps
 
-1. Find the target version. Read the `#requires -Version` lines and the nearest module manifest. If the
-   project declares nothing and it is not clear which target applies, ask. If you cannot ask, target
-   PowerShell 7.6 and say that you assumed it.
-2. Choose the name. Use a verb that `Get-Verb` lists and a singular noun. Search the repository for an
-   existing function with that name or purpose before creating a new one.
-3. Decide where the file goes. In a module, an exported function goes in `Public/<Name>.ps1` and its
-   name is added to `FunctionsToExport` in the manifest. An internal one goes in `Private/<Name>.ps1`.
-   Outside a module, put it where the user asked.
-4. Write the function in the shape of the function template: help first, `[CmdletBinding()]`,
-   `[OutputType()]`, typed and validated parameters, a `process` block for pipeline input, `try` and
-   `$PSCmdlet.ThrowTerminatingError()` for a failure that ends the function,
-   `$PSCmdlet.WriteError()` for a failure of one item, and objects written to the pipeline as they are
-   produced.
-5. If the function changes state, add `SupportsShouldProcess` and guard each change with
-   `$PSCmdlet.ShouldProcess()`. If it only reads, do not.
-6. Write the tests following `.github/instructions/powershell-pester.instructions.md`, in
-   `Tests/Unit/<Name>.Tests.ps1` (MOD-01) or beside the tests the project already has. Cover each
-   parameter set, the documented output, each validation failure, and each error path. Test a path
-   that goes on past a failed item under `-ErrorAction Continue` and under `-ErrorAction Stop`
-   (TST-41), and never call the function under test with `SilentlyContinue` or `Ignore` (TST-19).
-7. Run PSScriptAnalyzer on the new files, with `-Settings ./PSScriptAnalyzerSettings.psd1` when that
-   file exists, and run the tests. Fix what they report.
-8. Run each new test against the fault (TST-18): take the line it guards out of the function, see
-   the test fail for the reason its name gives, and restore the function. Fix a test that still
-   passes.
+1. Find the target version. Read the `#requires -Version` lines and the nearest module manifest. When
+   the project declares nothing and it is not clear which target applies, ask. When you cannot ask,
+   target PowerShell 7.6 and say that you assumed it.
+2. Choose the name. Use a verb that `Get-Verb` lists and a singular noun. Before you create a function,
+   search the repository for one that has that name or purpose.
+3. Decide where the file goes:
+   - In a module, an exported function goes in `Public/<Name>.ps1`. Add its name to
+     `FunctionsToExport` in the manifest.
+   - In a module, an internal function goes in `Private/<Name>.ps1`.
+   - Outside a module, put the file where the user asked.
+4. Write the function in the shape of the function template. It has these parts:
+   - The help, as the first thing in the body.
+   - `[CmdletBinding()]` and `[OutputType()]`.
+   - Parameters that have a type and validation.
+   - A `process` block for pipeline input.
+   - `try` and `$PSCmdlet.ThrowTerminatingError()`, for a failure that ends the function.
+   - `$PSCmdlet.WriteError()`, for a failure of one item.
+   - Output that goes to the pipeline one object at a time, when each object is ready.
+5. When the function changes state, add `SupportsShouldProcess`. Guard each change with
+   `$PSCmdlet.ShouldProcess()`. When the function only reads, do not add them.
+6. Write the tests as `.github/instructions/powershell-pester.instructions.md` says. Put them in
+   `Tests/Unit/<Name>.Tests.ps1` (MOD-01), or beside the tests that the project already has. Cover
+   these things:
+   - Each parameter set.
+   - The documented output.
+   - Each validation failure.
+   - Each error path.
+
+   Some paths continue past a failed item. Test such a path under `-ErrorAction Continue` and under
+   `-ErrorAction Stop` (TST-41). Never call the function under test with `SilentlyContinue` or
+   `Ignore` (TST-19).
+7. Run PSScriptAnalyzer on the new files. When `./PSScriptAnalyzerSettings.psd1` exists, pass it with
+   `-Settings`. Run the tests. Fix what PSScriptAnalyzer and the tests report.
+8. Run each new test against the fault (TST-18). Do these steps for each test:
+   1. In the function, remove the line that the test guards.
+   2. Run the test. Check that it fails for the reason that its name gives.
+   3. Restore the function.
+
+   When a test still passes against the fault, correct the test.
 
 ## Report
 
-Say which files you created or changed, which PowerShell version you targeted and why, what you ran
-and what it reported, and anything you could not verify. For each new test, say which change to the
-function made it fail, or that it was not run against the fault. Ask instead of guessing when the
-purpose, the inputs, or the output of the function is unclear.
+Say these things:
+
+- Which files you created or changed.
+- Which PowerShell version you targeted, and why.
+- What you ran, and what it reported.
+- What you could not verify.
+- For each new test, which code change made it fail, or that it did not run against the fault.
+
+When the purpose, the inputs, or the output of the function is not clear, ask. Do not guess.
