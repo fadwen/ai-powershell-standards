@@ -170,7 +170,8 @@ in this list.
 - **DOC-02** In a function, the help block is the first thing inside the function body, before
   `[CmdletBinding()]`.
 - **DOC-05** Help MUST describe what the code does. It MUST NOT contain an invented performance
-  figure, compliance claim, or behavior. If you do not know a fact, omit it.
+  figure, an invented compliance claim, or behavior that the code does not have. If you do not know
+  a fact, omit it.
 - **DOC-07** Help MUST NOT contain a version number, a date, or a change history. Add an author name
   only when the user gives one or `.github/powershell-attribution.md` lists one (DOC-18).
 

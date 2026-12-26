@@ -28,6 +28,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   for. In a loop that means `.GetNewClosure()`, without which every block reads the last value.
   The note says what a closed block no longer sees, a private function and the `$script:` state of
   its module, and how to hand it both.
+- DOC-23: the suppression of a finding of PSScriptAnalyzer has a justification, which says why the rule
+  does not apply there. The requirement was only in a note, and a review already reported its absence.
 - A writing profile for the text of this repository, `Documentation/Writing/writing-profile.md`. It is
   based on ASD-STE100 Simplified Technical English, issue 9. It has limits for sentences and
   paragraphs, and a glossary with one term for each thing. The installer does not copy it, and it does
@@ -40,6 +42,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about help have shorter sentences and lists. No rule ID and no other requirement changed.
 - The text of the core has shorter sentences. It calls a departure that a code comment records a
   recorded exception, as DOC-22 does. No requirement changed.
 - The rules about pull requests have one instruction in each sentence. PRQ-52 now says clearly that
