@@ -7,10 +7,10 @@ description: Create a new PowerShell module with a manifest, a root module, Publ
 
 Unless they are already loaded, read these files before you write a file:
 
-- `.github/copilot-instructions.md`, or `AGENTS.md` when the repository has no such file. It has the
-  core rules and the function template.
+- `.github/copilot-instructions.md`, or `AGENTS.md` when the repository has no such file. The file that
+  you read has the core rules and the function template.
 - `.github/instructions/powershell-modules.instructions.md`
-- `.github/instructions/powershell-version.instructions.md`
+- `.github/instructions/powershell-version.instructions.md`.
 
 ## Steps
 
@@ -19,10 +19,12 @@ Unless they are already loaded, read these files before you write a file:
    - What the module is for.
    - Whether it must run on Windows PowerShell 5.1. When it does not have to, target PowerShell 7.6.
 2. Create the layout from the module rules: `ModuleName.psd1`, `ModuleName.psm1`, `Public/`,
-   `Private/`, and `Tests/`. Put the unit tests in `Tests/Unit/`. Add another folder only when the
-   module has something to put in it (MOD-01). These are the usual ones:
+   `Private/`, and `Tests/`. Put the unit tests in `Tests/Unit/`. Add these folders in these
+   cases:
    - `Tests/Integration/` and `Tests/Performance/`, when the module has such tests.
    - `Classes/`, only when the module defines a class.
+
+   Add another folder only when the module has something to put in it (MOD-01).
 3. Write the manifest with literal values only:
    - Generate the GUID once with `New-Guid`. Paste the result.
    - Set `PowerShellVersion` and `CompatiblePSEditions` for the target.
