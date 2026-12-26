@@ -125,9 +125,6 @@
         ParagraphLength = 1
         SentenceLength = 31
     }
-    'standards/rules/powershell-error-handling.md' = @{
-        SentenceLength = 18
-    }
     'standards/rules/powershell-functions.md' = @{
         RejectedWord = 4
         SentenceLength = 15

@@ -6,6 +6,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- ERR-24 also covers text for callers, such as a README or a help example. ERR-30 says that an agent
+  does not change the `Write-PSFMessage` calls of a project that requires PSFramework. Both
+  requirements were only in notes.
 - MOD-03 says who the copyright holder is when the attribution file names none: the author. The
   requirement was only in a note.
 - PLT-07 says when a related link is a bare topic name and when it is a URL. The choice was only in
@@ -54,6 +57,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about errors have shorter sentences and lists. No rule ID and no other requirement
+  changed.
 - The rules about modules have shorter sentences and lists. Some details about the tags and the
   release notes of a package are now in the evidence file. No rule ID and no other requirement
   changed.

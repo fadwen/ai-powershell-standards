@@ -127,24 +127,27 @@ in this list.
   `$ErrorActionPreference = 'Stop'` immediately after its `param()` block.
 - **ERR-02** Module code MUST NOT set `$ErrorActionPreference`, at module scope or inside a function.
   A module sets `Set-StrictMode -Version Latest` once, at the top of its `.psm1`.
-- **ERR-03** Code MUST run without errors under strict mode: assign a variable before reading it, test
-  for an optional property with `$object.PSObject.Properties['Name']`, test for a hashtable key with
-  `.ContainsKey()`, and wrap a result in `@()` before reading `.Count` or an index.
-- **ERR-10** In an advanced function, put the work that can fail inside `try`, and end the function
-  on an unrecoverable failure by calling `$PSCmdlet.ThrowTerminatingError()` in `catch`.
-- **ERR-11** `throw` and `Write-Error -ErrorAction Stop` MUST NOT be used in an advanced function. Use
+- **ERR-03** Code MUST run without errors under strict mode:
+
+  - Assign a variable before you read it.
+  - Check for an optional property with `$object.PSObject.Properties['Name']`.
+  - Check for a hashtable key with `.ContainsKey()`.
+  - Wrap a result in `@()` before you read `.Count` or an index.
+- **ERR-10** In an advanced function, put the work that can fail inside `try`. On an unrecoverable
+  failure, end the function with `$PSCmdlet.ThrowTerminatingError()` in `catch`.
+- **ERR-11** An advanced function MUST NOT use `throw` or `Write-Error -ErrorAction Stop`. Use
   `throw` only where `$PSCmdlet` does not exist: top-level script code, class methods, and plain
   script blocks.
 - **ERR-12** Inside `try`, pass `-ErrorAction Stop` to every command whose failure the `catch` must
   see. A non-terminating error does not enter `catch`.
-- **ERR-13** When one input item fails and the rest can still be processed, report the failure with
-  `$PSCmdlet.WriteError()` and continue with the next item.
-- **ERR-15** Write output to the pipeline after the `try` block, not inside it. An error raised by a
-  command further down the pipeline is otherwise caught by this function's `catch`.
+- **ERR-13** When one input item fails and the code can still process the rest, report the failure
+  with `$PSCmdlet.WriteError()`. Then continue with the next item.
+- **ERR-15** Write output to the pipeline after the `try` block, not inside it. Otherwise, the
+  `catch` of this function catches an error that a command further down the pipeline raises.
 - **ERR-20** A `catch` block MUST NOT be empty and MUST NOT hide the error. To tolerate one expected
-  failure, catch that exception type and state the reason in a comment.
-- **ERR-23** After running a native executable, test `$LASTEXITCODE` and fail when it reports an
-  error. A non-zero exit code does not raise a PowerShell error by default.
+  failure, catch that exception type. State the reason in a comment.
+- **ERR-23** After a native executable runs, check `$LASTEXITCODE`. When it reports an error, fail.
+  A non-zero exit code does not raise a PowerShell error by default.
 
 ### Security
 
