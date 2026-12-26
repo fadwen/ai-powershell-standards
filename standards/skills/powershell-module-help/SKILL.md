@@ -45,7 +45,7 @@ has the rules, and each command that the steps below use.
 List these things:
 
 - The Markdown files that you created or changed.
-- The result of each check.
+- The result of each check of step 6.
 - What `Get-Help` showed.
 
 Name each command whose description or examples you could not write from the code alone. Ask the user

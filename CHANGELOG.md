@@ -78,7 +78,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Six skills have shorter sentences, lists, and numbered steps: `powershell-new-function`,
   `powershell-new-module`, `powershell-write-tests`, `powershell-module-help`,
-  `powershell-ci-pipeline`, and `powershell-performance-review`. No requirement changed.
+  `powershell-ci-pipeline`, and `powershell-performance-review`. The
+  `powershell-ci-pipeline` skill now also says which paths to set for the test runner. No other
+  requirement changed.
 - The rules about style have shorter sentences and lists. STY-52 now lists the ways to discard an
   error. The compliance check reports a missing byte order mark under STY-36 in place of STY-06. No
   other rule ID and no other requirement changed.
