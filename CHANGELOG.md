@@ -6,6 +6,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- TST-15 says what to assert when it is not certain how an error reaches `Should-Throw`: the message
+  or the error ID. The requirement was only in a note.
 - SEC-54 says that the permissions of a file for a secret are set before the secret is written. The
   requirement was only in a note.
 - FUN-13 says that the help of a command whose purpose is to change its input says so. The
@@ -64,6 +66,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about testing have shorter sentences and lists. No rule ID and no other requirement
+  changed.
 - The rules about security have shorter sentences and lists. SEC-11 has the conditions of its
   exception in a list. The SEC-12 note refers to the evidence file for the result of each error
   preference. No rule ID and no other requirement changed.

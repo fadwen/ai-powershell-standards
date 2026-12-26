@@ -121,10 +121,6 @@
     'standards/pointer.md' = @{
         SentenceLength = 1
     }
-    'standards/rules/powershell-pester.md' = @{
-        RejectedWord = 1
-        SentenceLength = 16
-    }
     'standards/rules/powershell-style.md' = @{
         RejectedWord = 2
         SentenceLength = 21

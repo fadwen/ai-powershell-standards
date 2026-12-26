@@ -11,14 +11,14 @@ specific topics are listed at the end.
 - **TST-01** A test file is named after the file it tests, `<FileName>.Tests.ps1`, and starts with
   `#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }`.
 - **TST-02** Every test file is self-contained. It loads the code under test in its own top-level
-  `BeforeAll`, and builds the data for `-ForEach` in `BeforeDiscovery`.
+  `BeforeAll`. It builds the data for `-ForEach` in `BeforeDiscovery`.
 - **TST-03** Build paths from `$PSScriptRoot`. Files that a test creates go in `$TestDrive`.
 - **TST-04** Tag every `Describe` block. Use consistent tags: the test type, such as `Unit` or
-  `Integration`, and a second tag for the category within it, as in `-Tag 'Unit', 'Public'`. `None`
-  is reserved by Pester and MUST NOT be used as a tag.
-- **TST-05** Import a module under test only when the copy under test is not the only copy loaded,
-  and do not remove it afterwards. Tell the copy by the folder it was loaded from, not by its name,
-  and remove every other copy before the import. Only the module's contract test imports it with
+  `Integration`, and a second tag for the category within it, as in `-Tag 'Unit', 'Public'`. Pester
+  reserves `None`, so you MUST NOT use it as a tag.
+- **TST-05** Import a module under test only when the copy under test is not the only copy loaded.
+  Do not remove it afterwards. Identify the copy by the folder that it was loaded from, not by its
+  name. Before the import, remove every other copy. Only the module's contract test imports it with
   `-Force`.
 - **TST-06** The tests of a function SHOULD have the standard structure: one `Describe` named after
   the function, with the contexts `Parameter Validation`, `Core Functionality`, `Error Handling`,
@@ -28,76 +28,88 @@ specific topics are listed at the end.
 
 ### Assertions
 
-- **TST-10** In a new test file use the Pester 6 assertions (`Should-Be`, `Should-Throw`). In an
-  existing file keep the style it already uses. The two styles MUST NOT be mixed in one file.
+- **TST-10** In a new test file, use the Pester 6 assertions (`Should-Be`, `Should-Throw`). In an
+  existing file, keep the style that it already uses. One file MUST NOT mix the two styles.
 - **TST-11** Every `It` block MUST contain at least one assertion that fails when the behavior is
-  wrong. Asserting only that a result is not null is not enough when a specific value is known.
-- **TST-12** Assert the number of results before reading one by index, and use `Should-All` instead of
-  assertions inside a `foreach` loop, so that an empty result cannot pass.
-- **TST-13** Assert a type with `Should-HaveType`, not by comparing `.GetType().Name` with a string.
-  For a custom object give its type name: `Should-HaveType '<TypeName>'`.
-  `Should-HaveType ([PSCustomObject])` MUST NOT be used. It passes for any value.
-- **TST-14** `Should-BeCollection` compares the items in order, from Pester 6.3.0. Pass `-IgnoreOrder`
-  when the source has no defined order. Pester 6.2.0 does not check order: there, assert the count
-  and then the element at each index.
-- **TST-15** Assert an expected failure with `Should-Throw`, giving the exception type or the error ID
-  where the code defines one. A message pattern needs wildcards: `-ExceptionMessage '*not found*'`.
+  wrong. When a specific value is known, an assertion that the result is not null is not enough.
+- **TST-12** Before you read a result by index, assert the number of results. Use `Should-All`
+  instead of assertions inside a `foreach` loop. An empty result then cannot pass.
+- **TST-13** Assert a type with `Should-HaveType`. Do not compare `.GetType().Name` with a string.
+  For a custom object, give its type name: `Should-HaveType '<TypeName>'`. You MUST NOT use
+  `Should-HaveType ([PSCustomObject])`. It passes for any value.
+- **TST-14** `Should-BeCollection` compares the items in order, from Pester 6.3.0. When the source
+  has no defined order, pass `-IgnoreOrder`. Pester 6.2.0 does not check order. There, assert the
+  count and then the element at each index.
+- **TST-15** Assert an expected failure with `Should-Throw`. Give the exception type, or the error
+  ID where the code defines one. When the path of the error is not certain, assert the message or
+  the error ID. A message pattern needs wildcards: `-ExceptionMessage '*not found*'`.
 - **TST-16** There is no `Should-NotThrow`. To assert that a command does not fail, call it with
   `-ErrorAction Stop`. Any error then fails the test. Without it, a non-terminating error does not.
-- **TST-17** Assert a non-terminating error by calling the command with `-ErrorAction Continue`,
-  merging the error stream (`2>&1`), and counting the `ErrorRecord` objects.
-- **TST-18** Before a new test is committed, run it once against the fault: take the guarded line
-  out, or put the old code back, and confirm that the test fails for the reason its name gives. A
-  test that guards a fix or a rule MUST be checked this way, and a contract test once for each part
-  of its rule. Any other new test SHOULD be.
-- **TST-19** A test of a path on which the command reports an error and goes on passes
-  `-ErrorAction Continue` to the command under test, or `-ErrorAction Stop` where it asserts the
-  throw. `-ErrorAction SilentlyContinue` and `Ignore` MUST NOT be passed to the command under test.
-  The one exception is a test of what a caller sees who asked for silence, recorded as DOC-22 says.
+- **TST-17** To assert a non-terminating error, call the command with `-ErrorAction Continue` and
+  merge the error stream (`2>&1`). Then count the `ErrorRecord` objects.
+- **TST-18** Before you commit a new test, run it once against the fault: remove the guarded line,
+  or restore the old code. Make sure that the test fails for the reason that its name gives. You
+  MUST do this for a test that guards a fix or a rule. For a contract test, do it once for each part
+  of its rule. You SHOULD do it for any other new test.
+- **TST-19** A test of a path on which the command reports an error and continues passes
+  `-ErrorAction Continue` to the command under test. Where the test asserts the throw, it passes
+  `-ErrorAction Stop`. A test MUST NOT pass `-ErrorAction SilentlyContinue` or `Ignore` to the
+  command under test. The one exception is a test of what a caller sees who asked for silence,
+  recorded as DOC-22 says.
 
 ### Mocks
 
-- **TST-20** Mock only what crosses a boundary: network, file system, clock, other modules. The
-  function under test MUST NOT be mocked, and a helper in the same module is mocked only when the
-  helper is itself the boundary. A unit test file for a module also mocks `Write-Verbose` and
+- **TST-20** Mock only what crosses a boundary: network, file system, clock, other modules. A test
+  MUST NOT mock the function under test. Mock a helper in the same module only when the helper is
+  itself the boundary. A unit test file for a module also mocks `Write-Verbose` and
   `Write-Information` at module level.
-- **TST-21** A mock for a command that a module calls MUST name the module, with `Mock -ModuleName`
-  or by being declared inside `InModuleScope`. Run assertions against private functions and module
-  classes inside `InModuleScope`.
+- **TST-21** A mock for a command that a module calls MUST name the module with `Mock -ModuleName`,
+  or be declared inside `InModuleScope`. Run assertions against private functions and module classes
+  inside `InModuleScope`.
 - **TST-22** Assert calls with `Should-Invoke -Times <n> -Exactly`. A count with `-ParameterFilter`
-  says nothing about the calls that do not match: where no other call may be made, count with
+  says nothing about the calls that do not match. Where no other call is permitted, count with
   `-ExclusiveFilter`. `Assert-MockCalled` was removed in Pester 6.
-- **TST-23** Define a mock that setup code depends on in an enclosing `BeforeAll`, and assert a call
-  that was made in `BeforeAll` with `Should-Invoke -Scope Context`.
-- **TST-24** Keep mocks isolated between tests: each `Context` declares the mocks that its tests
+- **TST-23** When setup code depends on a mock, define the mock in an enclosing `BeforeAll`. Assert
+  a call that was made in `BeforeAll` with `Should-Invoke -Scope Context`.
+- **TST-24** Keep mocks isolated between tests. Each `Context` declares the mocks that its tests
   call in its own `BeforeEach`. When two groups of mocks serve different tests, use separate
-  `Context` blocks rather than several `BeforeEach` blocks in one.
+  `Context` blocks, not several `BeforeEach` blocks in one.
 
 ### Test data
 
 - **TST-30** Pass cases with `-ForEach` as hashtables. The list MUST NOT be empty or `$null`, and a key
   MUST NOT have the name of an automatic variable such as `Input` or `Args`.
 - **TST-31** Tests MUST NOT depend on each other, on execution order, on the real network, or on the
-  current time. Mock `Get-Date` when time matters, and restore anything the test changes.
+  current time. When time matters, mock `Get-Date`. Restore anything that the test changes.
 
 ### Coverage and CI
 
 - **TST-40** Tests cover at least 80% of shipped code, as Pester's `CoveragePercent` reports it, and
   CI fails below that.
-- **TST-41** Cover the contract, not only the lines: each parameter set, each documented output, each
-  validation failure, each error path, and both outcomes of a `Test-` function. Where a function
-  does work for several items and goes on past a failed one, test that path under `Continue` and
-  under `Stop`, and assert under both what was done for the items and what state the function
-  keeps.
-- **TST-42** CI fails when the Pester result is not `Passed` or when no tests ran. Checking
+- **TST-41** Cover the contract, not only the lines:
+
+  - Each parameter set.
+  - Each documented output.
+  - Each validation failure.
+  - Each error path.
+  - Both outcomes of a `Test-` function.
+
+  Where a function does work for several items and continues past a failed one, test that path under
+  `Continue` and under `Stop`. Under both, assert what was done for the items and what state the
+  function keeps.
+- **TST-42** CI fails when the Pester result is not `Passed` or when no tests ran. A check of
   `FailedCount` alone misses a failed `BeforeAll` or `AfterAll` and a file that failed discovery.
-- **TST-43** Unit tests are mandatory. Integration tests are required for code that has external
-  dependencies, performance tests for a function that processes more than 100 items, and security
-  tests for credential handling and input validation. Performance tests validate timing and memory
-  use. Security tests cover input sanitization and credential handling. A test of an injection
-  attempt also asserts that the input did not run.
+- **TST-43** Unit tests are mandatory. These tests are also required:
+
+  - Integration tests, for code that has external dependencies.
+  - Performance tests, for a function that processes more than 100 items. They validate timing and
+    memory use.
+  - Security tests, for credential handling and input validation. They cover input sanitization and
+    credential handling.
+
+  A test of an injection attempt also asserts that the input did not run.
 - **TST-44** For every parameter that accepts pipeline input, test both the piped call and the call
-  by parameter, piping what the real upstream command emits.
+  by parameter. Pipe what the real upstream command returns.
 - **TST-45** Every usage example in the README and in help has a test that runs it as written.
 - **TST-46** Every test run uses `Run.Shuffle`, on a developer's computer and in CI, and puts the
   seed in the failure message. Only performance tests keep their declared order.
@@ -116,7 +128,7 @@ The function under test is the template in the core instructions.
 
 <!-- include: standards/examples/Get-ConfigValue.Tests.ps1 -->
 
-This file passes on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
+The sample passes on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
 
 ### Loading the code under test (TST-02, TST-03, TST-21)
 
@@ -150,47 +162,49 @@ Describe 'Get-Thing' -Tag 'Unit', 'Public' {
 }
 ```
 
-A mock declared without `-ModuleName` replaces the command only for calls made from the test file. A
-call made inside the module still reaches the real command. The exception is a mock declared inside
-`InModuleScope`, which applies inside that module. `InModuleScope` is also how a test reaches a
-class that the module defines. A test file that imports the module does not see the type.
+A mock that is declared without `-ModuleName` replaces the command only for calls from the test
+file. A call inside the module still reaches the real command. The exception is a mock that is
+declared inside `InModuleScope`, which applies inside that module. `InModuleScope` is also how a
+test reaches a class that the module defines. A test file that imports the module does not see the
+type.
 
 A mock of a native executable reports its exit code with `$global:LASTEXITCODE = 3`. An assignment
 to `$LASTEXITCODE` without the scope creates a local variable that the code under test never reads.
 
 **TST-05.** Self-contained does not mean imported again. `Import-Module -Force` in every `BeforeAll`
 and `Remove-Module` in every `AfterAll` reloads the module once for each file. The contract test,
-which asserts what a newly imported module looks like, is the one file that passes `-Force`. Two
-consequences follow. State that one file leaves in module scope is visible to the next, which is
-what the shuffled run in TST-46 exists to catch. And an interactive session keeps the code it
-loaded, so after editing the module, import it once with `-Force` or run the tests in a new process,
-as CI does.
+which asserts what a newly imported module looks like, is the one file that passes `-Force`.
 
-The guard asks two things: that one copy is loaded, and that its `ModuleBase`, the folder it came
-from, is the folder under test. A test of the name alone, `if (-not (Get-Module -Name ModuleName))`,
-is satisfied by any copy. With an installed release of the module loaded, the tests then run the
-installed code. A guard that only looks for the source among the loaded copies is satisfied while a
-second copy is loaded beside it. With two copies loaded, `Mock -ModuleName` and `InModuleScope` end
-with an error that says so. The guard above leaves one copy loaded in each of these cases.
+Two consequences follow. The next file sees the state that one file leaves in module scope. The
+shuffled run in TST-46 exists to find a test that depends on it. An interactive session also keeps
+the code that it loaded. After you change the module, import it once with `-Force`, or run the tests
+in a new process, as CI does.
 
-The guard makes a test file run the copy beside it, whatever was imported before the run. A
-pipeline that imports a staged or built copy and then runs these tests therefore tests the source:
-the guard removes the staged copy, and it writes no message. The staged copy has its own check,
-the import in a new process of MOD-11. A project whose tests are meant to run the staged copy sets
-`$moduleRoot` to that folder in the test files, for example from an environment variable that the
-pipeline sets, so that the choice is written where the tests are.
+The guard checks two things: that one copy is loaded, and that its `ModuleBase`, the folder that it
+came from, is the folder under test. A check of the name alone,
+`if (-not (Get-Module -Name ModuleName))`, accepts any copy. With an installed release of the module
+loaded, the tests then run the installed code. A guard that only looks for the source among the
+loaded copies accepts a second copy beside it. With two copies loaded, `Mock -ModuleName` and
+`InModuleScope` end with an error that says so. The guard above leaves one copy loaded in each of
+these cases.
 
-**TST-22.** `-ParameterFilter` counts the calls that match it and passes over the rest. Take a
-function that calls `Remove-PartialAccount` for the failed name and for one other name.
-`Should-Invoke -Times 1 -Exactly -ParameterFilter { $Name -eq 'beta' }` passes. With
-`-ExclusiveFilter` in its place the assertion fails and names the call that did not match. The
-sample under TST-19 counts that way.
+The guard makes a test file run the copy beside it, whatever was imported before the run. A CI
+pipeline that imports a staged or built copy and then runs these tests therefore tests the source.
+The guard removes the staged copy, and it writes no message. The staged copy has its own check, the
+import in a new process of MOD-11.
 
-**TST-23.** A `BeforeAll` in a `Context` runs before any `BeforeEach`, so a mock defined in the
-parent's `BeforeEach` is not active while it runs, and the command it calls runs for real.
-`Should-Invoke` counts only the calls made inside the current `It` unless a scope is given. Both
-were measured on Pester 6.3.0. Keep `BeforeEach` for mocks that only the tests themselves call
-(TST-24).
+In some projects, the tests are meant to run the staged copy. Such a project sets `$moduleRoot` to
+that folder in the test files, for example from an environment variable that the CI pipeline sets.
+The choice is then written where the tests are.
+
+**TST-22.** `-ParameterFilter` counts the calls that match it and ignores the rest. With
+`-ExclusiveFilter` in its place, the assertion fails when another call was made, and names the call
+that did not match. The sample under TST-19 counts that way.
+
+**TST-23.** A `BeforeAll` in a `Context` runs before any `BeforeEach`. While that `BeforeAll` runs,
+a mock from the parent's `BeforeEach` is thus not active, and the real command runs. Unless a scope
+is given, `Should-Invoke` counts only the calls made inside the current `It`. Both were measured on
+Pester 6.3.0. Keep `BeforeEach` for mocks that only the tests themselves call (TST-24).
 
 ```powershell
 Describe 'Get-ServerHealth' -Tag 'Unit', 'Public' {
@@ -213,29 +227,29 @@ Describe 'Get-ServerHealth' -Tag 'Unit', 'Public' {
 }
 ```
 
-`Split-Path` and a two-argument `Join-Path` also work on Windows PowerShell 5.1, and so does a path
-written as one string, `"$PSScriptRoot/../../ModuleName.psd1"`. `Join-Path` with several child paths
-fails there.
+`Split-Path` and a two-argument `Join-Path` also work on Windows PowerShell 5.1. So does a path that
+is written as one string, `"$PSScriptRoot/../../ModuleName.psd1"`. `Join-Path` with several child
+paths fails there.
 
 ### Assertions that cannot pass by accident (TST-11 to TST-17)
 
-Each statement was verified on Pester 6.3.0.
+Each statement was measured on Pester 6.3.0.
 
 | Assertion | Behavior |
 | --- | --- |
-| `5 \| Should-HaveType ([PSCustomObject])` | Passes. Every piped value is wrapped, so this proves nothing. |
+| `5 \| Should-HaveType ([PSCustomObject])` | Passes. Every piped value is wrapped, so this shows nothing. |
 | `$widget \| Should-HaveType 'Contoso.Widget'` | Passes only when that is the object's type name. |
 | `$widget.PSTypeName \| Should-Be 'Contoso.Widget'` | Always fails. `PSTypeName` is not a property. |
 | `1, 2, 3 \| Should-BeCollection @(3, 2, 1)` | Fails. The items are compared in order. |
 | `1, 2, 3 \| Should-BeCollection @(3, 2, 1) -IgnoreOrder` | Passes. |
-| `1, 2, 3 \| Should-BeCollection -Count 3` | Passes. Use this before indexing. |
+| `1, 2, 3 \| Should-BeCollection -Count 3` | Passes. Use this before you read a result by index. |
 | `@() \| Should-All { $_ -gt 0 }` | Fails. An empty input cannot pass. |
 | `@() \| Should-NotBeNull` | Fails. |
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage 'b'` | Fails. The pattern must match the whole message. |
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage '*b*'` | Passes. |
 
-Pin the Pester version in CI. On Pester 6.2.0 the first `Should-BeCollection` row above passes
-(TST-14). An unpinned install can thus change what a test means.
+In CI, install Pester at a fixed version (CIC-02). On Pester 6.2.0, the first `Should-BeCollection`
+row above passes (TST-14). An unpinned install can thus change what a test means.
 
 For a typed array, pass the value with `-Actual` so that the pipeline does not unroll it:
 
@@ -243,27 +257,28 @@ For a typed array, pass the value with `-Actual` so that the pipeline does not u
 Should-HaveType -Actual $result.Names -Expected ([string[]])
 ```
 
-`-ErrorVariable` can hold more than one record for a single failure, so count records from the merged
-stream as the complete test file does.
+`-ErrorVariable` can contain more than one record for a single failure, so count records from the
+merged stream, as the complete test file does.
 
-Pass `-ErrorAction Continue` on a call that is expected to write a non-terminating error. Without it
-the outcome depends on `$ErrorActionPreference` in the session that runs the tests. GitHub Actions
-sets that to `Stop` for `pwsh` steps, which turns the error into a terminating one, so the test fails
-in CI and passes on a developer's computer.
+Pass `-ErrorAction Continue` on a call that is expected to write a non-terminating error (TST-17).
+Without it, the outcome depends on `$ErrorActionPreference` in the session that runs the tests.
+GitHub Actions sets that to `Stop` for `pwsh` steps, which turns the error into a terminating one.
+The test then fails in CI and passes on a developer's computer.
 
 `Should-Throw -ExceptionType` compares the outer exception, and PowerShell wraps the failure of a
 .NET method call in a `MethodInvocationException`. Assert that type when the failure comes through
 an advanced function or a `throw $_`. A `[Parameter()]` attribute makes a function advanced too.
 Otherwise, and after a bare `throw` in the `catch` around the call, Pester 6.3.0 compares the
-exception that the method raised. When the path is not certain, assert the message or the error ID.
+exception that the method raised. When the path is not certain, assert the message or the error ID
+(TST-15).
 
-`Should-Throw -FullyQualifiedErrorId` compares the whole ID with `-like`. The ID that a function gives
-its `ErrorRecord` is followed by a comma and the command name, so write
+`Should-Throw -FullyQualifiedErrorId` compares the whole ID with `-like`. A comma and the command
+name follow the ID that a function gives its `ErrorRecord`. Thus write
 `'ConfigValueNotFound,Get-ConfigValue'` or `'ConfigValueNotFound,*'`, not `'ConfigValueNotFound'`.
 
-`Should-Throw` runs its script block with the error preference `Stop`, so a non-terminating error
-from a compiled cmdlet, or from a function defined in the test file, counts as thrown. A function in
-a module does not see that preference. Its non-terminating error counts only where the session
+`Should-Throw` runs its script block with the error preference `Stop`. A non-terminating error from
+a cmdlet, or from a function that the test file defines, thus counts as thrown. A function in a
+module does not see that preference. Its non-terminating error counts only where the session
 preference is `Stop`, so the same test passes in CI and fails on a developer's computer. To assert
 that a module function fails when its caller asks it to stop, pass `-ErrorAction Stop` inside the
 script block. With `-AllowNonTerminatingError`, only a terminating error passes.
@@ -271,10 +286,10 @@ script block. With `-AllowNonTerminatingError`, only a terminating error passes.
 ### Running a test against the fault (TST-18)
 
 A test for a fix is written when the code is already right, so it has only ever been seen to pass.
-What usually keeps it from failing is a mock, a preference, or an argument on the call, which stops
-the guarded path from running. For example, a test named for a function that turns strict mode off
-passed with that line removed. Pester runs a test file without strict mode unless the file sets it.
-With `Set-StrictMode -Version Latest` in the `BeforeAll` of the test file, the same run failed.
+Usually, a mock, a preference, or an argument on the call stops the guarded path from running, and
+the test cannot fail. For example, a test named for a function that disables strict mode passed with
+that line removed. Pester runs a test file without strict mode unless the file sets it. With
+`Set-StrictMode -Version Latest` in the `BeforeAll` of the test file, the same run failed.
 
 ```powershell
 $sourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Public/Get-Total.ps1'
@@ -299,13 +314,13 @@ try {
 }
 ```
 
-The restore is in `finally`, because a failing run can throw before a restore that is written after
-it. The file is changed and restored as bytes. The changed copy and the restored file thus keep the
-encoding, the byte order mark, and the line endings. A file read as text and written back without
-its byte order mark is read in the ANSI code page by Windows PowerShell 5.1 (STY-06), and the test
-can then fail for a reason that is not the missing line.
+The restore is in `finally`, because a failing run can throw before a restore that comes after it.
+The sample changes and restores the file as bytes. The changed copy and the restored file thus keep
+the encoding, the byte order mark, and the line endings. Take a file that is read as text and
+written back without its byte order mark. Windows PowerShell 5.1 reads it in the ANSI code page
+(STY-06), and the test can then fail for a reason that is not the missing line.
 
-The text that is taken out has to be ASCII, and the file UTF-8 or a single-byte code page. Change a
+The text that you remove must be ASCII, and the file UTF-8 or a single-byte code page. Change a
 UTF-16 file in a separate worktree. That is the alternative for any file: make the change there, run
 the test, and remove the worktree.
 
@@ -316,22 +331,21 @@ Make the run on a PowerShell version that the project's CI runs. A test that can
 version that no job runs guards nothing there. When the guarded behavior differs between the
 versions that the project declares, make the run on each of them.
 
-Read the output of the run. The test has to fail, and with a message that the missing line explains.
-A run that fails for another reason, or that runs no test, shows nothing about the test. The exit
-code does not settle it: the `pwsh -Command` call ends with exit code 0 after a failed test.
-`-Command` ends with the success of its last statement, and `Invoke-Pester` returns without an
-error.
+Read the output of the run. The test must fail, and with a message that the missing line explains. A
+run that fails for another reason, or that runs no test, shows nothing about the test. The exit code
+does not show this: the `pwsh -Command` call ends with exit code 0 after a failed test. `-Command`
+ends with the success of its last statement, and `Invoke-Pester` returns without an error.
 
-For a contract test, which holds a rule with several parts, make one change for each part. A part
-that can be deleted without a failure has no case.
+For a contract test, which guards a rule with several parts, make one change for each part. When you
+can remove a part without a failure, that part has no case.
 
 ### A failure path under both preferences (TST-19, TST-41)
 
 Under a session preference of `Stop`, which GitHub Actions sets, a non-terminating error from the
 command under test fails the test. `-ErrorAction SilentlyContinue` on the call is the shortest way
-to make that stop, and it hides what the test is there to see. A function that reports a failed
-item also behaves in two ways: it goes on for a caller that lets it, and it ends at the report for
-a caller that asked to stop (ERR-17). One test shows one of them.
+to make that stop, but it hides what the test is there to see. A function that reports a failed item
+also behaves in two ways. It continues for a caller that lets it, and it ends at the report for a
+caller that asked to stop (ERR-17). One test shows one of them.
 
 `New-Account` calls `Add-AccountRecord` for each name. When that fails, it calls
 `Remove-PartialAccount` for the name and reports the error.
@@ -366,16 +380,15 @@ Context 'Error Handling' {
 }
 ```
 
-Under `Stop` the call throws, so there is no return value to assert. The assertions are on the
-mocks and on the state that the function keeps, and they include that the next item was not
-started.
+Under `Stop`, the call throws, so there is no return value to assert. The assertions are on the
+mocks and on the state that the function keeps. They include that the next item was not started.
 
 For a function that reports the error before it calls `Remove-PartialAccount`, only the test under
 `Stop` fails. A test that makes the call with `-ErrorAction SilentlyContinue` passes.
 
 The one test that passes `SilentlyContinue` on purpose asserts what a caller who asked for silence
-receives. It records that above the statement that makes the call, in the form of DOC-22, and a
-test under `Continue` stands beside it:
+receives. A comment in the form of DOC-22 records that above the statement that makes the call. A
+test under `Continue` is beside it:
 
 ```powershell
 It 'Gives a caller who asked for silence nothing on any stream' {
@@ -388,8 +401,9 @@ It 'Gives a caller who asked for silence nothing on any stream' {
 ```
 
 `Tools/Test-StandardsCompliance.ps1` reports a silent call of the command or script that a test file
-is named after, and lists a recorded one with its reason. It reads the call as it is written. A call
-through a wrapper function, or a preference that is not written on the call, is left to a reader.
+is named after, and lists a recorded one with its reason. It reads the call as it is written. A
+reader must check a call through a wrapper function, or a preference that is not written on the
+call.
 
 ### Pipeline input and documented examples (TST-44, TST-45)
 
@@ -405,9 +419,9 @@ It 'Gives the same summary for piped input and for an array argument' {
 }
 ```
 
-The call by parameter passes whether or not the function collects its input (FUN-25). Only the piped
-call proves that it does. A usage example in the README or in help is an untested claim until a test
-runs it as written.
+The call by parameter passes also when the function does not collect its input (FUN-25). Only the
+piped call shows that it does. A usage example in the README or in help is an untested claim until a
+test runs it as written.
 
 ### Test data (TST-30)
 
@@ -467,35 +481,35 @@ if ($coverage -lt $target) {
 ```
 
 `CodeCoverage.CoveragePercentTarget` only sets the figure that Pester reports against. It does not
-fail the run, so the script compares the percentage with it and lists the uncovered commands of
-each file. When Pester 6.3.0 finds no test files it reports an error and returns nothing, which is
-why the script tests for `$null` first.
+fail the run, so the script compares the percentage with it and lists the uncovered commands of each
+file. When Pester 6.3.0 finds no test files, it reports an error and returns nothing. That is why
+the script checks for `$null` first.
 
-`CoveragePercent` is the share of commands that ran, not of lines. A line that holds several
+`CoveragePercent` is the share of commands that ran, not of lines. A line that contains several
 commands counts once for each of them.
 
-Every entry of `CodeCoverage.Path` must point at something that exists. With
+Every entry of `CodeCoverage.Path` must name something that exists. With
 `'./Public/*.ps1', './Classes/*.ps1'` and no `Classes` folder, Pester 6.3.0 writes an error that
 names the path. It then analyzes 0 commands in 0 files and reports 0 percent, and the result is
 still `Passed`. A project without a coverage gate can miss it.
 
 ### Pester 6 specifics
 
-- A second `BeforeAll`, `BeforeEach`, `AfterAll`, or `AfterEach` in one block is allowed from 6.2.
-  Pester 6.1 reports it as an error. Setup blocks run in the order they are written and teardown
-  blocks in reverse, so group setup by what it sets up rather than merging unrelated work into one
-  block.
-- `Run.Parallel`, `Mock.Global`, and shared setup in `Pester.BeforeContainer.ps1` files are marked
-  experimental in 6.3.0. Do not enable or add them unless the user asks. TST-02 keeps each test file
-  self-contained. When the same setup is repeated in many test files, propose a
+- From Pester 6.2, a second `BeforeAll`, `BeforeEach`, `AfterAll`, or `AfterEach` in one block is
+  permitted. Pester 6.1 reports it as an error. Setup blocks run in the order in which they are
+  written, and teardown blocks in reverse. Thus group setup by what it sets up. Do not merge
+  unrelated work into one block.
+- Pester 6.3.0 marks `Run.Parallel`, `Mock.Global`, and shared setup in `Pester.BeforeContainer.ps1`
+  files as experimental. Unless the user asks, do not enable or add them. TST-02 keeps each test
+  file self-contained. When many test files repeat the same setup, propose a
   `Pester.BeforeContainer.ps1` file to the user instead of adding one.
 - The exception for `Run.Parallel` is the fast-feedback job of the CI workflow in
-  `.github/instructions/pester-supporting-docs/cicd-integration.md`: it runs the unit tests in
-  parallel without coverage, and a second, sequential job holds the coverage gate.
+  `.github/instructions/pester-supporting-docs/cicd-integration.md`. It runs the unit tests in
+  parallel without coverage. A second, sequential job has the coverage gate.
 - `Run.Shuffle` is marked experimental too, and is the exception (TST-46). It randomizes the order
   of files, blocks, and tests, which exposes a test that passes only after another one has run.
-  Leave `Run.ShuffleSeed` at `0` for a new seed on each run, and replay a failure by setting it to
-  the seed in the message. A file opts out with a `#pester:no-shuffle` comment.
+  Leave `Run.ShuffleSeed` at `0` for a new seed on each run. To replay a failure, set it to the seed
+  in the message. A file opts out with a `#pester:no-shuffle` comment.
 - `Run.Parallel`, `Run.Shuffle`, and `Mock.Global` are set for a whole run, not for one file. The
   only per-file controls are the `#pester:no-parallel` and `#pester:no-shuffle` comments.
 - Do not set `Should.DisableV5` while any test file still uses the `Should -Be` style.
