@@ -27,7 +27,7 @@ date with today's date, and do not rely on the wording here.
   past its end-of-support date.
 - **VER-06** Code that targets PowerShell 7 MUST NOT use a command that exists only in Windows
   PowerShell. Use `Get-CimInstance` in place of `Get-WmiObject`, and `Get-WinEvent` in place of
-  `Get-EventLog`.
+  `Get-EventLog`. Do not use `Send-MailMessage` in new code, because it is obsolete.
 - **VER-07** Compare versions as `[version]` values, never by `Major` alone. Detect the operating
   system in a way that also works where `$IsWindows` does not exist.
 - **VER-08** Install and publish modules with Microsoft.PowerShell.PSResourceGet (`Install-PSResource`,
@@ -38,14 +38,14 @@ date with today's date, and do not rely on the wording here.
 - **VER-10** Code that works on some operating systems only MUST do these two things:
 
   - Test for them before its first platform-specific operation.
-  - On another system, fail with an error that names the systems it supports.
-- **VER-11** Code MUST NOT depend on behavior that a later version changed. The table under
-  "Behavior that changed" lists it.
+  - On another system, fail with an error that names the supported systems.
+- **VER-11** Code MUST NOT depend on the older behavior of a feature that a PowerShell version
+  changed. The table under "Behavior that changed" lists the changes.
 - **VER-12** When a project is pinned to a version that is past its end-of-support date, say so.
   Recommend the current LTS. Do not silently change the declared target of the project.
-- **VER-13** When the project declares no target and it is not clear which target applies, ask
-  before you write code. If you cannot ask, write for 7.6 (VER-01) and say that you assumed the
-  target.
+- **VER-13** The table under "Choosing and declaring a target" has the target for each situation.
+  When the project declares no target and it is not clear which row applies, ask before you write
+  code. If you cannot ask, write for 7.6 (VER-01) and say that you assumed the target.
 
 ## Support lifecycle
 
@@ -58,9 +58,9 @@ date with today's date, and do not rely on the wording here.
 | 5.1 | Windows component | Aug-2016 | Follows the Windows lifecycle | .NET Framework 4.x |
 
 PowerShell 7.7 is a Stable release, so the default target stays 7.6, the LTS release (VER-01). Both
-end support on the same day. On 2026-11-17, Microsoft's lifecycle page did not list 7.7 yet. Its
-release date here is that of the release on GitHub. Its end of support is the date that the .NET
-release index gives for .NET 11, which the lifecycle of PowerShell follows.
+end support on the same day. On 2026-11-17, Microsoft's lifecycle page did not list 7.7 yet. The
+release date of 7.7 here is that of the release on GitHub. The end of support is the date that the
+.NET release index gives for .NET 11, which the lifecycle of PowerShell follows.
 
 Versions 6.x and 7.0 to 7.3 ended support earlier. Windows PowerShell 5.1 ships with Windows and is
 still supported, but it receives no new features. Treat it as a compatibility target, never as the
@@ -71,7 +71,7 @@ version to design for (VER-02).
 | Situation | Target | Manifest keys |
 | --- | --- | --- |
 | New automation, CI, containers | 7.6 | `PowerShellVersion = '7.6'`, `CompatiblePSEditions = @('Core')` |
-| Module for computers that do not all have PowerShell 7 | 5.1 | `PowerShellVersion = '5.1'`, `CompatiblePSEditions = @('Desktop', 'Core')` |
+| Module for computers that possibly do not have PowerShell 7 | 5.1 | `PowerShellVersion = '5.1'`, `CompatiblePSEditions = @('Desktop', 'Core')` |
 | Code that needs a feature added in 7.7 | 7.7 | `PowerShellVersion = '7.7'`, `CompatiblePSEditions = @('Core')` |
 
 ```powershell
@@ -233,8 +233,8 @@ warning appeared, and the file started with the header line.
 
 On Windows, some of these still resolve in PowerShell 7 through the Windows PowerShell compatibility
 session. Do not rely on that path (VER-06). It is slow, exists only on Windows, and returns
-deserialized objects without methods. `Send-MailMessage` exists in PowerShell 7 but is obsolete. Do
-not use it in new code.
+deserialized objects without methods. `Send-MailMessage` exists in PowerShell 7 but is obsolete, so
+VER-06 names it too.
 
 ### Behavior that differs on Windows PowerShell 5.1
 
@@ -249,7 +249,7 @@ None of these raises a parse error. Each was measured on PowerShell 7.6 and Wind
 | `[System.Net.HttpStatusCode]` | Defines 429 | Does not define 429 |
 | A 4xx or 5xx reply to `Invoke-WebRequest` | Returned when `-SkipHttpErrorCheck` is passed | Thrown as a `WebException` |
 
-Code that runs on both versions (VER-02) needs these precautions:
+Take these precautions against the differences:
 
 - Keep a JSON array whole before the code counts or loops over it. Pass `-NoEnumerate` where
   `ConvertFrom-Json` has the parameter (VER-09). `@()` around the call counts some arrays wrongly on

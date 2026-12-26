@@ -60,7 +60,7 @@ mean that a rule is missing. A rule that is only in a topic file counts as much 
   not have. The feature tables in the PowerShell version rules list the differences.
 - **VER-06** Code that targets PowerShell 7 MUST NOT use a command that exists only in Windows
   PowerShell. Use `Get-CimInstance` in place of `Get-WmiObject`, and `Get-WinEvent` in place of
-  `Get-EventLog`.
+  `Get-EventLog`. Do not use `Send-MailMessage` in new code, because it is obsolete.
 
 ### Style
 
