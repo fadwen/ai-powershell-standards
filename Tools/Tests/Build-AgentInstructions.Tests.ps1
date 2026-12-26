@@ -995,6 +995,20 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
             Should-Throw -ExceptionMessage 'Rule SMP-01 continues on a line without an indentation of two spaces*'
     }
 
+    It 'Ends a rule at a heading when it copies the rule into the core' {
+        $fixture = @{
+            Root = Join-Path -Path $TestDrive -ChildPath 'heading'
+            RuleText = "# Sample rules`n`n- **SMP-01** First rule.`n## Notes`n"
+            CoreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
+        }
+        & $newFixtureRepository @fixture
+
+        & $buildScript -RepositoryRoot $fixture.Root | Out-Null
+        $core = & $readFile -Root $fixture.Root -RelativePath '.github/copilot-instructions.md'
+
+        $core.Replace("`r`n", "`n").TrimEnd().EndsWith("`n- **SMP-01** First rule.") | Should-BeTrue
+    }
+
     It 'Keeps a rule''s continuation line when it copies the rule into the core' {
         $coreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
         & $newFixtureRepository -Root $fixtureRoot -RuleText $sampleRuleText -CoreText $coreText
