@@ -87,8 +87,8 @@ in this list.
   are case-insensitive, so `$settings = @{}` replaces the value that was passed as `-Settings`.
 - **STY-20** Put `$null` on the left of a comparison: `$null -eq $value`.
 - **STY-21** Use single quotes for a string that needs no expansion and contains no single quote. In
-  an expandable string write `$($object.Property)` for member access, and `${name}` when a colon or
-  a name character follows the variable.
+  an expandable string, write `$($object.Property)` for member access. When a colon or a name
+  character follows the variable, write `${name}`.
 - **STY-32** Use `-LiteralPath` whenever the path names one specific item, and always for a path held
   in a variable. `-Path` is for wildcard patterns.
 - **STY-40** To build a collection, assign the output of a loop or pipeline to a variable. You MUST

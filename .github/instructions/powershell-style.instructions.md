@@ -44,15 +44,20 @@ change. Do not reformat code that the task does not otherwise touch.
   line, break it after a comma. Indent the continuation lines by four spaces.
 - **STY-09** To meet a length limit, break the line or reword the text. Never remove content. An
   error message, a comment, and the `Justification` of a suppression still say all that they said.
-  Wrap a comment, build a long string over two lines, and continue a string that must be one literal
-  on the next line. A change of layout alone leaves the structure as readable as it was. The nesting
-  of a condition and the arguments of a call still show in the indentation.
+  Keep the text in one of these ways:
+
+  - Wrap a comment.
+  - Build a long string over two lines.
+  - Continue a string that must be one literal on the next line.
+
+  A change of layout alone leaves the structure as readable as it was. The nesting of a condition
+  and the arguments of a call still show in the indentation.
 
 ### Naming
 
 - **STY-10** Name a function `Verb-Noun`, with a verb that `Get-Verb` lists and a singular PascalCase
   noun.
-- **STY-11** Name parameters in PascalCase. Where they fit, use the standard names again: `Path`,
+- **STY-11** Name parameters in PascalCase. Where a standard name fits, use it: `Path`,
   `LiteralPath`, `Name`, `Id`, `ComputerName`, `Credential`, `Force`, `PassThru`.
 - **STY-12** Name local variables in descriptive camelCase without a type prefix: `$retryCount`, not
   `$RetryCount` or `$intRetryCount`.
@@ -71,26 +76,22 @@ change. Do not reformat code that the task does not otherwise touch.
 
 - **STY-20** Put `$null` on the left of a comparison: `$null -eq $value`.
 - **STY-21** Use single quotes for a string that needs no expansion and contains no single quote. In
-  an expandable string write `$($object.Property)` for member access, and `${name}` when a colon or
-  a name character follows the variable.
+  an expandable string, write `$($object.Property)` for member access. When a colon or a name
+  character follows the variable, write `${name}`.
 - **STY-22** Choose by size. For fewer than about 100 concatenations, `+=` is fine and more
-  readable, and `[System.Text.StringBuilder]` SHOULD NOT be used. For a longer string, or one whose
+  readable, and you SHOULD NOT use `[System.Text.StringBuilder]`. For a longer string, or one whose
   size is not known, use `-join`, the `-f` operator, or `[System.Text.StringBuilder]`. In that case,
   you MUST NOT extend a string with `+=` inside a loop.
 - **STY-23** Apply the `-f` operator inside the parentheses of a command argument:
   `Write-Verbose ('{0} items' -f $count)`. Written after the closing parenthesis, `-f` is passed to
   the command as an argument.
-- **STY-24** Wherever a value that only looks like the expected one must not count as it, use an
-  ordinal comparison that states its case rule. This applies to a key or identifier from input, such
-  as a file name, an account name, a host name, or a hash. Compare with `[string]::Equals()` and
-  `[System.StringComparison]::Ordinal` or `OrdinalIgnoreCase`. Create a dictionary or a set of such
-  keys with the matching `[System.StringComparer]`.
-
-  `-eq` and `-ceq` compare by the rules of a language on every version. So do the operators and
-  commands that compare as they do: `-ne`, `-in`, `-notin`, `-contains`, a `switch` clause,
-  `Compare-Object`, and `Where-Object -EQ`. `@{}` and `[ordered]@{}` do so on Windows PowerShell 5.1
-  only. `-Unique` does not mean the same on every command. A comparison that only chooses a branch
-  by a keyword of the code's own, as in `$InputType -eq 'FileName'`, stays on `-eq`.
+- **STY-24** A key or an identifier from input can be a value that only looks like the expected one.
+  Examples are a file name, an account name, a host name, and a hash. Where such a value must not
+  count as the expected one, use an ordinal comparison that states its case rule. Compare with
+  `[string]::Equals()` and `[System.StringComparison]::Ordinal` or `OrdinalIgnoreCase`. Create a
+  dictionary or a set of such keys with the matching `[System.StringComparer]`. A comparison that
+  only chooses a branch by a keyword of the code's own, as in `$InputType -eq 'FileName'`, stays on
+  `-eq`.
 
 ### Paths and files
 
@@ -105,8 +106,10 @@ change. Do not reformat code that the task does not otherwise touch.
   normalize its line endings. Do the same before you write a file that is compared exactly. Read the
   whole file with `Get-Content -Raw` or `[System.IO.File]::ReadAllText()`. Compare bytes with
   `[System.IO.File]::ReadAllBytes()`.
-- **STY-35** Code that does long work and then writes a file SHOULD check, before the work starts,
-  that it can write the file. The check does not truncate a file that is already there.
+- **STY-35** Before long work whose result goes to a file, code SHOULD check that it can write the
+  file. In that check, do not truncate a file that is already there.
+- **STY-36** Some source files contain a character that is not ASCII and also run on Windows
+  PowerShell 5.1. Save such a file as UTF-8 with a byte order mark.
 
 ### Collections
 
@@ -118,35 +121,36 @@ change. Do not reformat code that the task does not otherwise touch.
 - **STY-42** Wrap a command call in `@()` before the code reads `.Count` or an index from its
   result. Do the same before the code passes the result to a parameter that needs a collection.
 - **STY-43** Filter at the source. Prefer a command's own filtering parameters (`-Filter`,
-  `-Include`, a query). Do not pipe everything into `Where-Object` instead. The exception is a
+  `-Include`, a query) to a pipeline that sends everything to `Where-Object`. The exception is a
   listing whose answer decides a removal or a reported state. There, `-Filter` and a wildcard path
   can hide a listing that failed (STY-52).
 - **STY-44** Prefer the `foreach` statement for a collection that is already in memory. Use the
   pipeline to stream a large dataset from its source, or input whose size is unknown.
-- **STY-45** Where speed matters, prefer a language feature to a cmdlet that does the same job, as
-  in `foreach` with `if` instead of `ForEach-Object` and `Where-Object`. Measure the difference.
-  When `Where-Object` tests one property, prefer its comparison form,
+- **STY-45** Where speed matters, prefer a language feature to a cmdlet that does the same job. An
+  example is `foreach` with `if` instead of `ForEach-Object` and `Where-Object`. Measure the
+  difference. When `Where-Object` checks one property, prefer its comparison form,
   `Where-Object -Property Status -EQ -Value 'Running'`, to a script block.
 
 ### Preferred constructs
 
 - **STY-50** Create a .NET object with the type's constructor, `[TypeName]::new()`, as in
-  `[PSCredential]::new($userName, $securePassword)`. Do not use `New-Object`.
-- **STY-51** To learn only whether something exists, for a message or an optional feature, call the
-  command with `-ErrorAction SilentlyContinue` and check the result for `$null`. Do not force an
-  exception for that. When you need the error detail, or the failure must stop the work, use `try`
-  and `catch` with `-ErrorAction Stop`.
+  `[PSCredential]::new($userName, $securePassword)`. Do not create it with `New-Object`.
+- **STY-51** To learn only whether something exists, for a message or an optional feature, do not
+  force an exception. Call the command with `-ErrorAction SilentlyContinue`. Then check the result
+  for `$null`. When you need the error detail, or the failure must stop the work, use `try` and
+  `catch` with `-ErrorAction Stop`.
 - **STY-52** The answer of a lookup can decide what the code removes, keeps, reuses, or reports as
-  the state of a system. Such a lookup MUST NOT discard its error in any of these ways:
+  the state of a system. Such a lookup MUST NOT discard its error, so do not use any of these:
 
   - `-ErrorAction SilentlyContinue` or `Ignore`.
   - `2>$null`.
   - A preference that silences the error.
   - A `catch` that turns every failure into an empty answer.
 
-  Call it with `-ErrorAction Stop` inside `try`. In `catch`, distinguish "not found" from every
-  other failure. Not found is an answer. Report any other failure, and take the branch that changes
-  nothing.
+  Call the lookup with `-ErrorAction Stop` inside `try`. In `catch`, distinguish "not found", which
+  is an answer, from every other failure. Report each other failure. Then take the branch that
+  changes nothing.
+- **STY-53** A check that decides a removal covers everything that the removal covers.
 
 ## Notes and examples
 
@@ -173,8 +177,7 @@ if (Test-Path -LiteralPath $sourcePath) {
 ```
 
 **STY-06.** Windows PowerShell 5.1 reads a UTF-8 file that has no byte order mark in the system ANSI
-code page. A typographic quote or dash can thus change how PowerShell parses the file. When a file
-must contain non-ASCII characters and must also run on 5.1, save it as UTF-8 with a byte order mark.
+code page. A typographic quote or dash can thus change how PowerShell parses the file (STY-36).
 
 **STY-07.** A file that contains a single function needs no blank lines around it. A comment that
 describes a function is directly above it, after the two blank lines.
@@ -220,7 +223,7 @@ param()
 A single-quoted here-string also works, and its text has no indentation. Its closing `'@` must start
 in the first column.
 
-The last sentence of the rule is for a change that only moves text, such as one that indents
+The last two sentences of the rule are for a change that only moves text, such as one that indents
 continuation lines again. No check fails for it, and none passes either. Compare the changed lines
 with what they were. Keep an operand under the condition that it belongs to, and an argument under
 its call.
@@ -261,12 +264,16 @@ Write-Warning ('{0} of {1} items failed.' -f $failedCount, $totalCount)
 Write-Warning ('{0} of {1} items failed.') -f $failedCount, $totalCount
 ```
 
-**STY-24.** A composed and a decomposed `e` with an acute accent look the same, but they are
-different sequences of characters, U+00E9 against U+0065 U+0301. `-eq`, `-ceq`, and the operators
-and commands that compare as they do take the two as equal. `-eq`, `-in`, and a `switch` clause also
-ignore some characters, such as a soft hyphen. `[string]::Equals()` with `Ordinal` or
-`OrdinalIgnoreCase` finds each of these differences. A literal that has only ASCII letters does not
-make `-eq` safe when the other side comes from input.
+**STY-24.** `-eq` and `-ceq` compare by the rules of a language on every version. So do the
+operators and commands that compare as they do: `-ne`, `-in`, `-notin`, `-contains`, a `switch`
+clause, `Compare-Object`, and `Where-Object -EQ`. `@{}` and `[ordered]@{}` do so on Windows
+PowerShell 5.1 only. `-Unique` does not mean the same on every command.
+
+A composed and a decomposed `e` with an acute accent look the same, but they are different sequences
+of characters, U+00E9 against U+0065 U+0301. The language rules take the two as equal. `-eq`, `-in`,
+and a `switch` clause also ignore some characters, such as a soft hyphen. `[string]::Equals()` with
+`Ordinal` or `OrdinalIgnoreCase` finds each of these differences. A literal that has only ASCII
+letters does not make `-eq` safe when the other side comes from input.
 
 A `@{}` compares its keys with `OrdinalIgnoreCase` on PowerShell 7 and by the rules of the
 current culture on Windows PowerShell 5.1. On PowerShell 7 it is already the dictionary that the
@@ -282,8 +289,8 @@ The rule is for a comparison where that matters, such as one of these:
 Two comparisons stay on `-eq`. One chooses a branch by a keyword of the code's own.
 `[ValidateSet()]` accepted `FileName` with a soft hyphen in it on all three versions, so the
 parameter and the comparison in the body agree. The other looks up a name among values from one
-source, such as the `Link` header of a reply. Whoever could send a name that only looks like it can
-send the header itself.
+source, such as the `Link` header of a reply. Whoever can send a similar name there can send the
+name itself.
 
 For `a` and `A`, `Select-Object -Unique` and `Get-Unique` returned both, and `Sort-Object -Unique`
 and `Group-Object` returned one. An identifier is the same only when its characters are. The
@@ -334,8 +341,8 @@ PowerShell 7. To write UTF-8 without a byte order mark on both:
 In code that targets PowerShell 7 only, `-Encoding utf8NoBOM` and `-Encoding utf8BOM` state the choice
 directly.
 
-**STY-34.** The same text has different line endings depending on where it comes from. Measured on
-PowerShell 7.6 and Windows PowerShell 5.1:
+**STY-34.** The line endings of the same text depend on where the text comes from. These results
+were measured on PowerShell 7.6 and Windows PowerShell 5.1:
 
 - A here-string takes the line endings of the script file that contains it. It thus has CRLF or LF
   according to how git checked out the file.
@@ -357,8 +364,8 @@ $json = ($settings | ConvertTo-Json -Depth 5).Replace("`r`n", "`n") + "`n"
 A `.gitattributes` file removes the difference between checkouts. See CIC-11 in
 `.github/instructions/powershell-cicd.instructions.md`.
 
-**STY-35.** A report that takes an hour to build and then cannot be saved has wasted the hour. Check
-the destination first:
+**STY-35.** A report that takes an hour to build and then cannot be saved wastes the hour. Check the
+destination first:
 
 ```powershell
 $fullPath = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($OutputPath)
@@ -411,9 +418,9 @@ foreach ($server in $servers) {
 
 Each `+=` allocates a new array and copies the old one. On PowerShell 7.6, `+=` kept pace with
 `List.Add()` up to about 10,000 elements. By 40,000, it was more than ten times slower. On Windows
-PowerShell 5.1, it was slower at every size. In a review of code that targets PowerShell 7.5 or
-later only, do not report `+=` on a collection that is known to stay small. Do not write it in new
-code.
+PowerShell 5.1, it was slower at every size. In existing code that targets PowerShell 7.5 or later
+only, `+=` on a collection that is known to stay small is not a defect (STY-40). Do not write it in
+new code.
 
 `$list.Add((Get-Thing))` adds one element even when the command returns several objects. When each
 object must be an element, use `foreach` with `Add()`, or `AddRange()`.
@@ -440,11 +447,10 @@ array unless it has `[AllowEmptyCollection()]`.
 
 `ConvertFrom-Json` on Windows PowerShell 5.1 is such a command: it writes a JSON array as one
 object. On 5.1, `@()` around the call thus counts one item for each array. With parentheses inside,
-as in `@(($json | ConvertFrom-Json))`, the count is correct there. But PowerShell 7 then counts an
-array whose one element is an array, such as `[[1,2]]`, by the elements of that element. The same
-occurs when you assign the result to a variable and wrap the variable.
+as in `@(($json | ConvertFrom-Json))`, PowerShell 7 counts some arrays incorrectly, such as
+`[[1,2]]`.
 
-Neither form counts each shape on both versions, so keep the array whole and do not let the pipeline
+Neither form counts each shape on both versions. Keep the array whole, and do not let the pipeline
 carry its elements. `-NoEnumerate` does that on PowerShell 7, and Windows PowerShell 5.1 does it
 without the switch (VER-09):
 
@@ -476,7 +482,7 @@ comes from data is read as a pattern there, and the filter then returns no rows 
 **STY-50.** `::new()` is available from PowerShell 5.0. It is faster than `New-Object`, most of all
 for a type with a cheap constructor.
 
-**STY-51.** A null test is enough when only the presence matters:
+**STY-51.** A null check is enough when only the presence matters:
 
 ```powershell
 $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
@@ -491,8 +497,8 @@ terminating error, as `ConvertFrom-Json` does for invalid text, still needs `try
 **STY-52.** The null check gives one answer for "it is not there" and for "the lookup failed". On
 Windows, `Get-ChildItem` with `-ErrorAction SilentlyContinue` returns nothing for a folder that does
 not exist. It also returns nothing, and shows no error, for a folder with files that the user cannot
-list. Code that removes a folder when the listing is empty removes the second one. The other ways to
-discard the error that the rule lists give the same answer.
+list. Code that removes a folder when the listing is empty removes the second one. The other items
+of the rule's list give the same answer.
 
 On Windows with `-ErrorAction Stop`, the first folder raises an `ItemNotFoundException` and the
 second an `UnauthorizedAccessException`. The code can then distinguish the three outcomes:
@@ -530,16 +536,16 @@ if ($canRemove -and $PSCmdlet.ShouldProcess($folderPath, 'Remove folder')) {
 The typed `catch` is the one that ERR-20 describes: one expected failure, with its reason. When a
 command has no exception type for "not found", use the error ID or the status code of the reply.
 Never use the text of the message, because it differs between versions and languages. The safe
-branch is the one that changes nothing. Keep a folder that could not be listed. Report a count that
-could not be read as unknown, not as zero.
+branch is the one that changes nothing. Keep a folder that could not be listed. Report an unreadable
+count as unknown, not as zero.
 
 The sample makes the set itself, because `.Contains()` on one string searches that string for the
 name. A folder that has only `other.txt` is then removed for the path `another.txt`. With `-notin`
 in place of the set, the code removes a folder whose file differs from its own only by a soft hyphen
 (STY-24).
 
-The check must cover what the removal covers. A listing of one level does not show a file in a
-subfolder, but the removal with `-Recurse` takes it.
+A listing of one level does not show a file in a subfolder, but the removal with `-Recurse` takes it
+(STY-53).
 
 `-ErrorAction Stop` does not make every form of the listing report the failure. For a folder on
 Windows that the user cannot list, a wildcard in the path, as in

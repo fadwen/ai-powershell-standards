@@ -988,6 +988,17 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
                 Should-BeCollection -Count 1
         }
 
+        It 'Reports STY-36 when a file with a non-ASCII string has no byte order mark' {
+            $code = "'caf$([char]0xE9)'"
+            $filePath = & $newFixtureFile -Code $code -FileName 'Fixture.ps1'
+
+            $findings = @(& $complianceScript -Path $filePath -PassThru)
+
+            @($findings | Where-Object { $_.RuleId -eq 'STY-36' -and $_.Source -eq 'PSScriptAnalyzer' }) |
+                Should-BeCollection -Count 1
+            @($findings | Where-Object { $_.RuleId -eq 'STY-06' }).Count | Should-Be 0
+        }
+
         It 'Gives a finding the file, the line, a message, and its source' {
             $code = "`$first = 1`n`$items = [System.Collections.ArrayList]::new()`n`$first, `$items"
             $filePath = & $newFixtureFile -Code $code -FileName 'Fixture.ps1'
