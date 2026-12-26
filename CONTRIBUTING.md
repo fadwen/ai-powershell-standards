@@ -43,7 +43,8 @@ that the agents read from them.
 - **Follow the writing profile.** New and changed text follows
   [the writing profile](Documentation/Writing/writing-profile.md), which is based on ASD-STE100. It
   has the limits for a sentence and a paragraph, and the glossary. Existing text changes in its own
-  pull requests ([#142](https://github.com/fadwen/ai-powershell-standards/issues/142)).
+  pull requests ([#142](https://github.com/fadwen/ai-powershell-standards/issues/142)). The gate
+  counts what a script can find. See [The writing profile check](#the-writing-profile-check).
 - **Test a claim before writing it down.** Run a statement about how PowerShell, Pester, or a tool
   behaves on PowerShell 7.6 and Windows PowerShell 5.1 first, and say in the rule what was measured.
   Run a statement about PowerShell 7.7 on PowerShell 7.7 as well.
@@ -115,6 +116,38 @@ fingerprint goes into `.betterleaksignore` or `.trufflehogignore` only for a val
 and is not a credential, under a comment that says what it is. A line of `.betterleaksignore` is
 the SHA-256 of the value and leaves it out in every place, and a line of `.trufflehogignore` names
 one place.
+
+### The writing profile check
+
+The gate also compares the text of this repository with the writing profile.
+`Tools/Test-WritingProfile.ps1` counts these findings in the Markdown sources:
+
+- Sentences of more than 25 words, and paragraphs of more than six sentences.
+- Semicolons, contractions, and Latin abbreviations.
+- British spelling, and the words that the glossary rejects with each meaning.
+
+The check also reads headings and table cells, but does not count their length. In the comments of
+PowerShell files, it counts only the contractions, the abbreviations, the spelling, and the rejected
+words.
+
+`Tools/WritingProfileBaseline.psd1` has the permitted count for each file. The gate fails when a count
+is higher than the baseline, and names the lines. It also fails when a count is lower, because the
+baseline must always state the truth. After you correct a text, lower the baseline:
+
+```powershell
+./Tools/Update-WritingProfileBaseline.ps1
+```
+
+A release makes the counts of `CHANGELOG.md` lower too, because the check does not read the entries
+of a released version. The script does not raise a count. When you move a text to a different file,
+change the two counts by hand. This command lists the findings of one file, with the line of each:
+
+```powershell
+./Tools/Test-WritingProfile.ps1 -PassThru | Where-Object -Property File -EQ -Value 'README.md'
+```
+
+The check does not find each departure from the profile. The active voice, the tenses, one topic for
+each paragraph, and the limit of 20 words for an instruction need a reader.
 
 ## Pull requests
 

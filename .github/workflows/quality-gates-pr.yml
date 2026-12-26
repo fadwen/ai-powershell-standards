@@ -63,9 +63,10 @@ jobs:
           # The logging examples write through the real module. Without it their tests are skipped.
           Install-PSResource -Name PSFramework -Version 1.15.479 -TrustRepository
 
-      # The tests cover three things besides the tools' own behaviour: generated instruction
-      # files match their sources, every code sample in them parses, and the repository's own
-      # PowerShell passes Test-StandardsCompliance.ps1.
+      # The tests cover four things besides the tools' own behaviour: generated instruction
+      # files match their sources, every code sample in them parses, the repository's own
+      # PowerShell passes Test-StandardsCompliance.ps1, and its text passes
+      # Test-WritingProfile.ps1.
       - name: Run tests and the coverage gate
         shell: pwsh
         run: ./Tools/Invoke-QualityGate.ps1

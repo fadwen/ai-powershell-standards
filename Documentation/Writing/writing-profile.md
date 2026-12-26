@@ -46,7 +46,7 @@ STE has different limits for an instruction and for a description. This table sa
 | Comment-based help, code comment | Description | The DOC rules also apply |
 | Error message | Description, then an instruction | Say what is wrong. Then say what to do |
 | Pull request, issue, commit message | Description | The PRQ rules also apply |
-| Heading, table cell | Neither | No limit. Use the glossary. Keep the text short |
+| Heading, table cell | Neither | No limit. Use the glossary. No semicolons. Keep the text short |
 | Code, output, quoted text | Neither | Do not change it to agree with this profile |
 
 The profile does not apply to generated files. Change their sources.
@@ -54,6 +54,10 @@ The profile does not apply to generated files. Change their sources.
 ## Rules
 
 Each rule is a requirement, unless it says SHOULD.
+
+`Tools/Test-WritingProfile.ps1` checks WRT-01, WRT-07, WRT-11, WRT-24, and WRT-25, the contractions of
+WRT-06, and the words that the glossary rejects with each meaning (WRT-20). The other rules need a
+reader. `CONTRIBUTING.md` has the procedure.
 
 ### Sentences
 
