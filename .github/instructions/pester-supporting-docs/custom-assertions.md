@@ -292,9 +292,10 @@ BeforeAll {
 }
 ```
 
-To load them for every test file, put the same import in a `BeforeAll` block of
-`Pester.BeforeContainer.ps1` in the repository root. It must be inside `BeforeAll`: top-level code in
-that file runs during discovery only. The [configuration guide](./pester-configuration.md) describes
+A shared setup file, `Pester.BeforeContainer.ps1` in the repository root, can load them for every
+test file. When the user asks or the project already has the file, put the same import in a
+`BeforeAll` block of that file (TST-48). The import must be inside `BeforeAll`: top-level code in
+the file runs during discovery only. The [configuration guide](./pester-configuration.md) describes
 `Run.RepoRoot`, where Pester starts looking for that file. Pester marks the setup file as
 experimental. The import in each test file's own `BeforeAll` needs no such file.
 

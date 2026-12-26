@@ -82,8 +82,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The rules about testing have shorter sentences and lists. No other rule ID and no other
   requirement changed.
 - The rules about security have shorter sentences and lists. SEC-11 has the conditions of its
-  exception in a list. The SEC-12 note refers to the evidence file for the result of each error
-  preference. No rule ID and no other requirement changed.
+  exception in a list. The SEC-12 note no longer has the result of each error preference. The
+  evidence file has these results. No rule ID and no other requirement changed.
 - The rules about functions have shorter sentences and lists. The FUN-28 note no longer has the
   result of each command for an escaped name, or for a name that matches no other column. The
   evidence file has these results. No rule ID and no other requirement changed.

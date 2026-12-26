@@ -138,8 +138,18 @@ for them, for `COM1`, and for `NUL.txt`, and the device path only for `NUL`.
 
 ## SEC-32
 
-The sample ran with stand-ins for the certificate and the signing command. No file was signed with
-it.
+The sample ran with stand-ins for the configuration, the certificate, the scan, and the signing
+command. No file was signed with it.
+
+The run had six files. The sample returned an object for the two that had an approved extension, a
+low risk, and a valid signature. It wrote one error for each of these files:
+
+- A `.txt` file.
+- A file with a high risk.
+- A file whose signature had the status `UnknownError`.
+- A file that did not exist.
+
+Without a configuration or a certificate, the sample ended with a terminating error.
 
 ## SEC-54
 

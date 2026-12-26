@@ -220,9 +220,9 @@ does not fail a run. Every option is listed in
 - `None` is a reserved tag filter value that selects tests without a tag. In a run with that
   filter, read the `Passed` count in the summary, not the count of discovered tests. See
   [Pester Test Structure Guide](./test-structure-guide.md#the-reserved-tag-none).
-- Test files can run in parallel with `Run.Parallel`. Treat it as opt-in: the directive name, the
-  shape of the configuration, and the behavior may still change before the option is declared
-  stable. See [Test Execution Guide](./test-execution.md#parallel-test-execution).
+- Test files can run in parallel with `Run.Parallel`. Treat it as opt-in (TST-48): the directive
+  name, the shape of the configuration, and the behavior may still change before the option is
+  declared stable. See [Test Execution Guide](./test-execution.md#parallel-test-execution).
 - Pester 6 adds the `Should-*` assertions, and the `Should -Be` style still works. New test files
   use the new assertions, existing files keep their style, and one file does not mix the two
   (TST-10). Do not set `Should.DisableV5` until no file uses the old style. See

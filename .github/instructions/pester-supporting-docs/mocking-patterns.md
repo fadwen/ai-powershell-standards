@@ -677,8 +677,9 @@ its failure message shows the whole sequence.
 ## Shared Mocks
 
 Each test file declares the mocks it needs (TST-02). When many files need the same set, put it in a
-function and load that function from `Pester.BeforeContainer.ps1`, the setup file that Pester runs
-for every test file below its folder:
+function. When the user asks or the project already has the file, load the function from
+`Pester.BeforeContainer.ps1` (TST-48). Otherwise, load it in the `BeforeAll` of each test file. Pester
+runs the setup file for every test file below its folder:
 
 ```powershell
 # Tests/TestHelpers/MockFactory.ps1

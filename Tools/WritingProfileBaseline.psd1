@@ -16,7 +16,7 @@
         SentenceLength = 10
     }
     '.github/instructions/pester-supporting-docs/mocking-patterns.md' = @{
-        SentenceLength = 13
+        SentenceLength = 12
     }
     '.github/instructions/pester-supporting-docs/performance-test-template.md' = @{
         RejectedWord = 1

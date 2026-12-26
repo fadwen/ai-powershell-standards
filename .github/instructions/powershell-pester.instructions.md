@@ -358,9 +358,9 @@ Should-HaveType -Actual $result.Names -Expected ([string[]])
 the merged stream, as the complete test file does (TST-17).
 
 Pass `-ErrorAction Continue` on a call that is expected to write a non-terminating error (TST-17).
-Without it, the outcome depends on `$ErrorActionPreference` in the session that runs the tests.
-GitHub Actions sets that to `Stop` for `pwsh` steps, which turns the error into a terminating one.
-The test then fails in CI and passes on a developer's computer.
+Without `-ErrorAction Continue`, the outcome depends on `$ErrorActionPreference` in the session that
+runs the tests. GitHub Actions sets that to `Stop` for `pwsh` steps, which turns the error into a
+terminating one. The test then fails in CI and passes on a developer's computer.
 
 `Should-Throw -ExceptionType` compares the outer exception, and PowerShell wraps the failure of a
 .NET method call in a `MethodInvocationException`. When the failure comes through an advanced
