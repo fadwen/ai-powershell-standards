@@ -6,6 +6,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- PLT-07 says when a related link is a bare topic name and when it is a URL. The choice was only in
+  a note.
 - FUN-13: an object that a function received as input belongs to the caller. The function does
   not add a member to it or change its properties, unless that is what the command is for, and
   emits a new object to add a property. `Add-Member` on the input left the new property on the
@@ -50,6 +52,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about command help have shorter sentences and lists. No rule ID and no other requirement
+  changed.
 - The rules about PowerShell versions have shorter sentences. No rule ID and no other requirement
   changed.
 - The rules about help have shorter sentences and lists. No rule ID and no other requirement changed.
