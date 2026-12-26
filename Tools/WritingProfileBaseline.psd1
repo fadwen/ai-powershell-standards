@@ -132,9 +132,6 @@
         RejectedWord = 4
         SentenceLength = 15
     }
-    'standards/rules/powershell-help.md' = @{
-        SentenceLength = 10
-    }
     'standards/rules/powershell-modules.md' = @{
         SentenceLength = 10
     }

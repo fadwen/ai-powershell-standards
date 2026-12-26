@@ -168,10 +168,10 @@ mean that a rule is missing. A rule that is only in a topic file counts as much 
   one `.PARAMETER` for each parameter, at least one `.EXAMPLE`, `.INPUTS`, and `.OUTPUTS`.
 - **DOC-02** In a function, the help block is the first thing inside the function body, before
   `[CmdletBinding()]`.
-- **DOC-05** Help MUST describe what the code does. Performance figures, compliance claims, and
-  behavior that the code does not have MUST NOT be invented. If a fact is not known, leave it out.
-- **DOC-07** Help MUST NOT contain a version number, a date, or a change history. An author name is
-  added only when the user supplies one or `.github/powershell-attribution.md` lists one (DOC-18).
+- **DOC-05** Help MUST describe what the code does. It MUST NOT contain an invented performance
+  figure, compliance claim, or behavior. If you do not know a fact, omit it.
+- **DOC-07** Help MUST NOT contain a version number, a date, or a change history. Add an author name
+  only when the user gives one or `.github/powershell-attribution.md` lists one (DOC-18).
 
 ## Function template
 
