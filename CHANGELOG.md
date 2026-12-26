@@ -6,6 +6,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- SEC-54 says that the permissions of a file for a secret are set before the secret is written. The
+  requirement was only in a note.
 - FUN-13 says that the help of a command whose purpose is to change its input says so. The
   requirement was only in a note.
 - CIC-12 says that the findings of the security gate go to the security monitoring system of the
@@ -62,6 +64,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about security have shorter sentences and lists. SEC-11 has the conditions of its
+  exception in a list. The SEC-12 note refers to the evidence file for the result of each error
+  preference. No rule ID and no other requirement changed.
 - The rules about functions have shorter sentences and lists. The FUN-28 note refers to the evidence
   file for the result of each command. No rule ID and no other requirement changed.
 - The rules about CI have shorter sentences and lists, and use the term "CI pipeline". No rule ID

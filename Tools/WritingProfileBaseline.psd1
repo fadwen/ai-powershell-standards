@@ -125,10 +125,6 @@
         RejectedWord = 1
         SentenceLength = 16
     }
-    'standards/rules/powershell-security.md' = @{
-        ParagraphLength = 1
-        SentenceLength = 23
-    }
     'standards/rules/powershell-style.md' = @{
         RejectedWord = 2
         SentenceLength = 21

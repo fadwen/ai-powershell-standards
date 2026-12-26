@@ -155,16 +155,16 @@ in this list.
 
 - **SEC-01** Secrets MUST NOT appear in source: no passwords, tokens, keys, or connection strings in
   code, parameter defaults, comments, or example values.
-- **SEC-03** Accept a credential as a `[PSCredential]` parameter carrying the
-  `[System.Management.Automation.Credential()]` attribute. A password MUST NOT be accepted as a
+- **SEC-03** Accept a credential as a `[PSCredential]` parameter that has the
+  `[System.Management.Automation.Credential()]` attribute. Code MUST NOT accept a password as a
   `[string]` parameter.
 - **SEC-05** A function or an unattended script MUST NOT fall back to an interactive prompt
   (`Get-Credential`, `Read-Host`) when a credential or value is missing. It fails with an error that
   names what is missing.
-- **SEC-06** Secrets and personal data MUST NOT be written to any stream, log, error message, or
-  file. This includes dumping `$PSBoundParameters` or a whole input object. A file that exists to
-  hold a secret is a credential store (SEC-54, SEC-55).
-- **SEC-10** Commands MUST NOT be built from strings: no `Invoke-Expression`, and no
+- **SEC-06** Code MUST NOT write secrets or personal data to any stream, log, error message, or
+  file. This includes a dump of `$PSBoundParameters` or of a whole input object. A file that exists
+  to hold a secret is a credential store (SEC-54, SEC-55).
+- **SEC-10** Code MUST NOT build a command from strings: no `Invoke-Expression`, and no
   `[scriptblock]::Create()` on text that includes input. Pass arguments with splatting, or as an
   array for a native executable.
 
