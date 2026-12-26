@@ -415,7 +415,7 @@ The restore is in `finally`, because a failing run can throw before a restore th
 The sample changes and restores the file as bytes. The changed copy and the restored file thus keep
 the encoding, the byte order mark, and the line endings. Code that reads the file as text can write
 it back without its byte order mark. Windows PowerShell 5.1 then reads the file in the ANSI code
-page (STY-06). The test can then fail for a reason that is not the missing line.
+page (STY-36). The test can then fail for a reason that is not the missing line.
 
 The sample works only when the text that you remove is ASCII and the file uses UTF-8 or a
 single-byte code page. Change a UTF-16 file in a separate worktree. That is the alternative for any

@@ -6,6 +6,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- STY-36 and STY-53 are new. STY-36 is about a source file that is not ASCII and that also runs on
+  Windows PowerShell 5.1. It is saved as UTF-8 with a byte order mark. STY-53 says that a check that
+  decides a removal covers everything that the removal covers. Both requirements were only in notes.
 - TST-48 is new. Unless the user asks, an agent does not enable `Run.Parallel` or `Mock.Global`, or
   add a `Pester.BeforeContainer.ps1` file. TST-15 now covers a failed .NET method call when it is
   not certain how the error reaches `Should-Throw`. The test then asserts the message or the error
@@ -73,6 +76,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about style have shorter sentences and lists. STY-52 now lists the ways to discard an
+  error. The compliance check reports a missing byte order mark under STY-36 in place of STY-06. No
+  other rule ID and no other requirement changed.
 - The rules about testing have shorter sentences and lists. No other rule ID and no other
   requirement changed.
 - The rules about security have shorter sentences and lists. SEC-11 has the conditions of its
