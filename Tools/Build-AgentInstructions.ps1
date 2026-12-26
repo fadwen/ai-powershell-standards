@@ -173,8 +173,9 @@ function Get-RuleEntry {
     Gets the numbered rules from the text of a rule file.
 
     .DESCRIPTION
-    A rule is a list item that starts with an ID in bold, such as '- **ERR-10** ...'. Lines that
-    follow it and are indented by two spaces belong to the same rule.
+    A rule is a list item that starts with an ID in bold, such as '- **ERR-10** ...'. The lines that
+    follow it with an indentation of two spaces or more belong to the same rule, such as the items of
+    a nested list and their second lines. An empty line belongs to it when such a line comes next.
 
     .PARAMETER Text
     Markdown text of a rule file, with LF line endings.
@@ -199,16 +200,25 @@ function Get-RuleEntry {
 
     $ruleId = $null
     $ruleLines = [System.Collections.Generic.List[string]]::new()
+    $emptyLineCount = 0
 
-    # The extra empty line at the end closes a rule that is the last line of the text.
-    foreach ($line in @($Text -split "`n") + '') {
+    # The extra line at the end closes a rule that is the last line of the text.
+    foreach ($line in @($Text -split "`n") + '#') {
+        if ($null -ne $ruleId -and $line.Trim() -eq '') {
+            # The next line decides whether this one is inside the rule or after it.
+            $emptyLineCount++
+            continue
+        }
+
         $startsRule = $line -match '^- \*\*(?<id>[A-Z]{3}-\d{2})\*\* '
-        $continuesRule = $null -ne $ruleId -and -not $startsRule -and $line -match '^  \S'
-
-        if ($continuesRule) {
+        if ($null -ne $ruleId -and $line -match '^  ') {
+            for (; $emptyLineCount -gt 0; $emptyLineCount--) {
+                $ruleLines.Add('')
+            }
             $ruleLines.Add($line)
             continue
         }
+        $emptyLineCount = 0
 
         if ($null -ne $ruleId) {
             [PSCustomObject]@{

@@ -952,6 +952,33 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
             Should-Throw -ExceptionMessage '*must start with a level-one heading*'
     }
 
+    It 'Keeps the whole nested list of a rule when it copies the rule into the core' {
+        $ruleWithList = @(
+            '- **SMP-01** First rule, when all of these are true:'
+            ''
+            '  - The first item, which continues'
+            '    on a second line.'
+            '  - The second item.'
+            ''
+            '  The end of the first rule.'
+        )
+        $secondRule = @('- **SMP-02** Second rule, which continues', '  on a second line.')
+        $ruleText = @('# Sample rules', '') + $ruleWithList + @('') + $secondRule + @('', 'A note.')
+        $root = Join-Path -Path $TestDrive -ChildPath 'nested-list'
+        $fixture = @{
+            Root = $root
+            RuleText = ($ruleText -join "`n") + "`n"
+            CoreText = "# Core`n`n<!-- rules: SMP-01, SMP-02 -->`n"
+        }
+        & $newFixtureRepository @fixture
+
+        & $buildScript -RepositoryRoot $root | Out-Null
+        $core = & $readFile -Root $root -RelativePath '.github/copilot-instructions.md'
+
+        $expected = ($ruleWithList + $secondRule) -join "`n"
+        $core.Replace("`r`n", "`n").TrimEnd().EndsWith("`n$expected") | Should-BeTrue
+    }
+
     It 'Keeps a rule''s continuation line when it copies the rule into the core' {
         $coreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
         & $newFixtureRepository -Root $fixtureRoot -RuleText $sampleRuleText -CoreText $coreText
