@@ -6,6 +6,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- ERR-02 says that a file that a caller dot-sources does not set strict mode. ERR-24 also covers
+  text for callers, such as a README or a help example. ERR-30 says that an agent does not change
+  the `Write-PSFMessage` calls of a project that requires PSFramework. The three requirements were
+  only in notes.
 - MOD-01 says when to add another folder. MOD-03 says who the copyright holder is when the
   attribution file names none: the author. MOD-11 says that the release refuses a tag that differs
   from `ModuleVersion`. The three requirements were only in notes.
@@ -55,6 +59,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about errors have shorter sentences and lists. No rule ID and no other requirement
+  changed.
 - The rules about modules have shorter sentences and lists. Some details about the tags, the release
   notes, and the icon of a package are now in the evidence file. No rule ID and no other requirement
   changed.
