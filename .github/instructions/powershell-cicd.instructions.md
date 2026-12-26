@@ -581,7 +581,7 @@ Server 2025, and macOS 15 images on 2026-11-17.
 
 ### Azure DevOps (CIC-22)
 
-The CI pipeline has these stages:
+The CI pipeline can, for example, have these stages:
 
 ```text
 Build and Validate

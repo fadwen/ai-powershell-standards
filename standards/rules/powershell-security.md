@@ -446,18 +446,18 @@ contains a null character. Without the outer `try`, the failed read ends only it
 function then answers `$true`, unless the caller made the call inside `try` or the function sees the
 error preference `Stop`.
 
-The answer is `$false` and not a terminating error, because the function is a guard. A terminating
-error in the condition of an `if` ends only that `if` statement. The caller then continues with the
-next one, unless its own error preference is `Stop` (ERR-24).
+The answer is `$false` and not a terminating error, because the function is a guard. When a function
+in the condition of an `if` calls `$PSCmdlet.ThrowTerminatingError()`, only that `if` statement ends.
+The caller then continues, unless its own error preference is `Stop` (ERR-24).
 
 A caller without `try` can have the call in `if (-not (Test-PathInRoot ...)) { return }` and then
-read the file. When the function ended with a terminating error, that caller read a file behind a
-junction that the function could not look at. `-ErrorAction Stop` on the call did not prevent it.
-Only the preference `Stop` in the script did. When the function answered `$false` and wrote the
-error, that caller refused, or the script ended and read nothing.
+read the file. After a terminating error, that caller read a file behind a junction that the function
+could not look at. `-ErrorAction Stop` on the call did not prevent it. Only the preference `Stop` in
+the script did. When the function answered `$false` and wrote the error, that caller refused, or the
+script ended and read nothing.
 
-The function still reports the failure, as ERR-13 says for an item that fails. The answer that the
-caller receives is the one that changes nothing (STY-52).
+The function still reports the failure (ERR-13). The answer that the caller receives is the one that
+changes nothing (STY-52).
 
 The walk starts at the root as it was resolved, with its separator. On Windows PowerShell 5.1,
 `[System.IO.Path]::Combine('R:', 'out')` is `R:out`, a path relative to the current directory of
