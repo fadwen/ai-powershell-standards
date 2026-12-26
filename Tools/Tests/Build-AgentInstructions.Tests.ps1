@@ -952,6 +952,90 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
             Should-Throw -ExceptionMessage '*must start with a level-one heading*'
     }
 
+    It 'Keeps the whole nested list of a rule when it copies the rule into the core' {
+        $ruleWithList = @(
+            '- **SMP-01** First rule, when all of these are true:'
+            ''
+            '  - The first item, which continues'
+            '    on a second line.'
+            '  - The second item.'
+            ''
+            '  The end of the first rule.'
+        )
+        $secondRule = @('- **SMP-02** Second rule, which continues', '  on a second line.')
+        $ruleText = @('# Sample rules', '') + $ruleWithList + @('') + $secondRule + @('', 'A note.')
+        $root = Join-Path -Path $TestDrive -ChildPath 'nested-list'
+        $fixture = @{
+            Root = $root
+            RuleText = ($ruleText -join "`n") + "`n"
+            CoreText = "# Core`n`n<!-- rules: SMP-01, SMP-02 -->`n"
+        }
+        & $newFixtureRepository @fixture
+
+        & $buildScript -RepositoryRoot $root | Out-Null
+        $core = & $readFile -Root $root -RelativePath '.github/copilot-instructions.md'
+
+        $expected = ($ruleWithList + $secondRule) -join "`n"
+        $core.Replace("`r`n", "`n").TrimEnd().EndsWith("`n$expected") | Should-BeTrue
+    }
+
+    It 'Fails when a line of a rule has an indentation of <Count> spaces' -ForEach @(
+        @{ Count = 0 }
+        @{ Count = 1 }
+    ) {
+        $secondLine = (' ' * $Count) + 'with too little indentation.'
+        $fixture = @{
+            Root = Join-Path -Path $TestDrive -ChildPath "indentation-$Count"
+            RuleText = "# Sample rules`n`n- **SMP-01** First rule, which continues`n$secondLine`n"
+            CoreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
+        }
+        & $newFixtureRepository @fixture
+
+        { & $buildScript -RepositoryRoot $fixture.Root } |
+            Should-Throw -ExceptionMessage 'Rule SMP-01 continues on a line without an indentation of two spaces*'
+    }
+
+    It 'Fails when a line of a rule starts with <Text>, which is not a heading' -ForEach @(
+        @{ Text = '#148 for the reason.' }
+        @{ Text = '####### seven number signs.' }
+    ) {
+        $ruleText = "# Sample rules`n`n- **SMP-01** First rule, see`n$Text`n"
+        $coreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
+        & $newFixtureRepository -Root $fixtureRoot -RuleText $ruleText -CoreText $coreText
+
+        { & $buildScript -RepositoryRoot $fixtureRoot } |
+            Should-Throw -ExceptionMessage 'Rule SMP-01 continues on a line without an indentation of two spaces*'
+    }
+
+    It 'Keeps a line that has a tab as its indentation when it copies the rule into the core' {
+        $rule = "- **SMP-01** First rule:`n`n`t- The first item."
+        $fixture = @{
+            Root = Join-Path -Path $TestDrive -ChildPath 'tab'
+            RuleText = "# Sample rules`n`n$rule`n"
+            CoreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
+        }
+        & $newFixtureRepository @fixture
+
+        & $buildScript -RepositoryRoot $fixture.Root | Out-Null
+        $core = & $readFile -Root $fixture.Root -RelativePath '.github/copilot-instructions.md'
+
+        $core.Replace("`r`n", "`n").TrimEnd().EndsWith("`n$rule") | Should-BeTrue
+    }
+
+    It 'Ends a rule at a heading when it copies the rule into the core' {
+        $fixture = @{
+            Root = Join-Path -Path $TestDrive -ChildPath 'heading'
+            RuleText = "# Sample rules`n`n- **SMP-01** First rule.`n## Notes`n"
+            CoreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
+        }
+        & $newFixtureRepository @fixture
+
+        & $buildScript -RepositoryRoot $fixture.Root | Out-Null
+        $core = & $readFile -Root $fixture.Root -RelativePath '.github/copilot-instructions.md'
+
+        $core.Replace("`r`n", "`n").TrimEnd().EndsWith("`n- **SMP-01** First rule.") | Should-BeTrue
+    }
+
     It 'Keeps a rule''s continuation line when it copies the rule into the core' {
         $coreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
         & $newFixtureRepository -Root $fixtureRoot -RuleText $sampleRuleText -CoreText $coreText
