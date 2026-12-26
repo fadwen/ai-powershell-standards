@@ -115,12 +115,6 @@
     'standards/attribution/template.md' = @{
         SentenceLength = 1
     }
-    'standards/core.md' = @{
-        SentenceLength = 2
-    }
-    'standards/examples/Get-ConfigValue.ps1' = @{
-        RejectedWord = 1
-    }
     'standards/examples/Get-FolderSize.ps1' = @{
         RejectedWord = 1
     }

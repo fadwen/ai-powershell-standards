@@ -4,7 +4,7 @@ function Get-ConfigValue {
     Gets named values from a JSON configuration file.
 
     .DESCRIPTION
-    Reads the JSON file once, then emits one object for each requested name. A name that is
+    Reads the JSON file once, then returns one object for each requested name. A name that is
     not in the file is reported as a non-terminating error and the remaining names are still
     processed. A file that cannot be read, or that does not contain a JSON object, is a
     terminating error.
