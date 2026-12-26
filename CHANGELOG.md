@@ -6,6 +6,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- FUN-10 also covers a class of the module. FUN-13 says that the help of a command whose purpose is
+  to change its input says so. FUN-32 says what counts as a refusal when a command compares the
+  answer with a word. The three requirements were only in notes.
 - CIC-12 says that the findings of the security gate go to the security monitoring system of the
   organization, when there is one. CIC-20 says that production needs several manual approvals.
   CIC-22 names the parallel jobs, the artifact management, and the automated rollback of a CI
@@ -64,6 +67,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about functions have shorter sentences and lists. The FUN-28 note no longer has the
+  result of each command for an escaped name, or for a name that matches no other column. The
+  evidence file has these results. No rule ID and no other requirement changed.
 - The rules about CI have shorter sentences and lists, and use the term "CI pipeline". No rule ID
   and no other requirement changed.
 - The rules about errors have shorter sentences and lists. No rule ID and no other requirement

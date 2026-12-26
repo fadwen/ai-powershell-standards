@@ -97,27 +97,29 @@ in this list.
 ### Functions
 
 - **FUN-01** Write every function as an advanced function, with `[CmdletBinding()]` and a `param()`
-  block. `$args` MUST NOT be used.
-- **FUN-04** `return` in a `begin` block ends only that block. `process` and `end` still run. To stop
-  the command there, call `$PSCmdlet.ThrowTerminatingError()`, or set a variable and test it at the
-  top of `process`.
-- **FUN-10** Declare `[OutputType()]` with the type the function emits. For a custom object, name the
-  type as a string and set `PSTypeName` on the object. `[OutputType([PSCustomObject])]` MUST NOT be
-  used.
+  block. A function MUST NOT use `$args`.
+- **FUN-04** `return` in a `begin` block ends only that block. `process` and `end` still run. To
+  stop the command there, call `$PSCmdlet.ThrowTerminatingError()`, or set a variable and check it
+  at the top of `process`.
+- **FUN-10** Declare `[OutputType()]` with the type that the function returns. For a custom object
+  or a class of the module, name the type as a string. On a custom object, also set `PSTypeName`.
+  You MUST NOT use `[OutputType([PSCustomObject])]`.
 - **FUN-11** Write each object to the pipeline as soon as it is ready. A function MUST NOT collect
   its results in a list and return the list at the end.
-- **FUN-12** Only intended output may reach the success stream. Discard a value returned by a method
-  or command that is called for its side effect, with `$null = ...` or `[void](...)`.
-- **FUN-21** A parameter that accepts pipeline input MUST be handled in a `process` block. Declare it
-  as an array and loop over it there, so that pipeline input and a directly passed array behave the
-  same way.
-- **FUN-25** A function that reduces its pipeline input to one result collects the input in `process`
-  and emits the result in `end`, so that piped input and an array argument give the same answer.
-- **FUN-26** Read data that came from an API or a file through one accessor that handles both a
+- **FUN-12** Write only intended output to the success stream. When you call a method or a command
+  for its side effect, discard its return value with `$null = ...` or `[void](...)`.
+- **FUN-21** A function MUST use a `process` block to handle a parameter that accepts pipeline
+  input. Declare the parameter as an array. Loop over it in that block, so that pipeline input and a
+  directly passed array behave the same way.
+- **FUN-25** A function that reduces its pipeline input to one result collects the input in
+  `process` and returns the result in `end`. Piped input and an array argument then give the same
+  answer.
+- **FUN-26** Read data that came from an API or a file through one accessor that handles a
   dictionary and an object. Index syntax (`$data['key']`) reads only a dictionary, and member syntax
   (`$data.key`) can return a dictionary's own property instead of the data.
-- **FUN-30** A function that changes state MUST declare `SupportsShouldProcess` and guard every change
-  with `$PSCmdlet.ShouldProcess()`. Add `ConfirmImpact = 'High'` when the change is destructive.
+- **FUN-30** A function that changes state MUST declare `SupportsShouldProcess` and guard every
+  change with `$PSCmdlet.ShouldProcess()`. When the change is destructive, add
+  `ConfirmImpact = 'High'`.
 - **FUN-31** A read-only function, such as one with the verb `Get`, `Test`, or `Find`, MUST NOT
   declare `SupportsShouldProcess`.
 
