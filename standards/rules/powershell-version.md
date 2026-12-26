@@ -3,40 +3,49 @@
 These rules apply to every `.ps1`, `.psm1`, and `.psd1` file. They say which PowerShell version to
 write for and which features that version has.
 
-The support lifecycle and its dates were checked against Microsoft's documentation, the
-PowerShell releases on GitHub, and the .NET release index on 2026-11-17. A statement that was
-measured names the release that it was run on. A version is supported until its end-of-support
-date. Compare that date with today's date instead of relying on the wording here.
+The support lifecycle and its dates were checked against Microsoft's documentation, the PowerShell
+releases on GitHub, and the .NET release index on 2026-11-17. A statement that was measured names
+the release that it was run on. A version is supported until its end-of-support date. Compare that
+date with today's date, and do not rely on the wording here.
 
 ## Rules
 
-- **VER-01** Write for PowerShell 7.6 (LTS) unless the project declares another target. The
-  declaration is the project's `#requires -Version` lines and the `PowerShellVersion` and
+- **VER-01** Write for PowerShell 7.6 (LTS) unless the project declares another target. The project
+  declares it in its `#requires -Version` lines, and in the `PowerShellVersion` and
   `CompatiblePSEditions` keys of its module manifest.
-- **VER-02** Write code that also runs on Windows PowerShell 5.1 only when the project declares it:
-  `PowerShellVersion = '5.1'`, `CompatiblePSEditions` containing `Desktop`, or
+- **VER-02** Write code that also runs on Windows PowerShell 5.1 only when the project declares it.
+  The declaration is `PowerShellVersion = '5.1'`, `CompatiblePSEditions` with `Desktop`, or
   `#requires -Version 5.1`.
 - **VER-03** Declare the target. A script that is run directly starts with
-  `#requires -Version <target>`, and a module manifest sets `PowerShellVersion` and
-  `CompatiblePSEditions`. A file that only defines functions for a module or script to load needs no
-  `#requires` line. A root module repeats the manifest's version in a `#Requires -Version` line
-  (MOD-08).
+  `#requires -Version <target>`. A module manifest sets `PowerShellVersion` and
+  `CompatiblePSEditions`. A root module repeats the version of the manifest in a
+  `#Requires -Version` line (MOD-08). A file that only defines functions for a module or script to
+  load needs no `#requires` line.
 - **VER-04** Code MUST NOT use a command, parameter, operator, or type that the declared target does
-  not have. The feature tables in the PowerShell version rules list the ones that differ.
+  not have. The feature tables in the PowerShell version rules list the differences.
 - **VER-05** Code, `#requires` lines, and CI matrices MUST NOT target a PowerShell version that is
   past its end-of-support date.
-- **VER-06** Commands that exist only in Windows PowerShell MUST NOT be used in code that targets
-  PowerShell 7: use `Get-CimInstance` in place of `Get-WmiObject`, and `Get-WinEvent` in place of
+- **VER-06** Code that targets PowerShell 7 MUST NOT use a command that exists only in Windows
+  PowerShell. Use `Get-CimInstance` in place of `Get-WmiObject`, and `Get-WinEvent` in place of
   `Get-EventLog`.
-- **VER-07** Compare versions as `[version]` values, never by `Major` alone, and detect the operating
+- **VER-07** Compare versions as `[version]` values, never by `Major` alone. Detect the operating
   system in a way that also works where `$IsWindows` does not exist.
 - **VER-08** Install and publish modules with Microsoft.PowerShell.PSResourceGet (`Install-PSResource`,
   `Find-PSResource`, `Publish-PSResource`). Use `Install-Module` only on Windows PowerShell 5.1 where
   PSResourceGet is not installed.
-- **VER-09** Detect a parameter that only some versions have on the command itself, with
-  `(Get-Command -Name <Command>).Parameters.ContainsKey('<Parameter>')`, not from the version number.
-- **VER-10** Code that works on some operating systems only MUST test for them before its first
-  platform-specific operation, and fail with an error that names the systems it supports.
+- **VER-09** To detect a parameter that only some versions have, look at the command itself, not at
+  the version number: `(Get-Command -Name <Command>).Parameters.ContainsKey('<Parameter>')`.
+- **VER-10** Code that works on some operating systems only MUST do these two things:
+
+  - Test for them before its first platform-specific operation.
+  - On another system, fail with an error that names the systems it supports.
+- **VER-11** Code MUST NOT depend on behavior that a later version changed. The table under
+  "Behavior that changed" lists it.
+- **VER-12** When a project is pinned to a version that is past its end-of-support date, say so.
+  Recommend the current LTS. Do not silently change the declared target of the project.
+- **VER-13** When the project declares no target and it is not clear which target applies, ask
+  before you write code. If you cannot ask, write for 7.6 (VER-01) and say that you assumed the
+  target.
 
 ## Support lifecycle
 
@@ -49,51 +58,45 @@ date. Compare that date with today's date instead of relying on the wording here
 | 5.1 | Windows component | Aug-2016 | Follows the Windows lifecycle | .NET Framework 4.x |
 
 PowerShell 7.7 is a Stable release, so the default target stays 7.6, the LTS release (VER-01). Both
-end support on the same day. Microsoft's lifecycle page did not yet list 7.7 on 2026-11-17: its
-release date here is that of the release on GitHub, and its end of support is the date that the
-.NET release index gives for .NET 11, which the lifecycle of PowerShell follows.
+end support on the same day. On 2026-11-17, Microsoft's lifecycle page did not list 7.7 yet. Its
+release date here is that of the release on GitHub. Its end of support is the date that the .NET
+release index gives for .NET 11, which the lifecycle of PowerShell follows.
 
 Versions 6.x and 7.0 to 7.3 ended support earlier. Windows PowerShell 5.1 ships with Windows and is
-still supported, but it receives no new features: treat it as a compatibility target, never as the
-version to design for.
-
-When a project is pinned to a version whose end-of-support date has passed, say so and recommend
-moving to the current LTS. Do not silently change the project's declared target.
+still supported, but it receives no new features. Treat it as a compatibility target, never as the
+version to design for (VER-02).
 
 ## Choosing and declaring a target
 
 | Situation | Target | Manifest keys |
 | --- | --- | --- |
 | New automation, CI, containers | 7.6 | `PowerShellVersion = '7.6'`, `CompatiblePSEditions = @('Core')` |
-| Module for machines that may not have PowerShell 7 | 5.1 | `PowerShellVersion = '5.1'`, `CompatiblePSEditions = @('Desktop', 'Core')` |
+| Module for computers that do not all have PowerShell 7 | 5.1 | `PowerShellVersion = '5.1'`, `CompatiblePSEditions = @('Desktop', 'Core')` |
 | Code that needs a feature added in 7.7 | 7.7 | `PowerShellVersion = '7.7'`, `CompatiblePSEditions = @('Core')` |
 
 ```powershell
 #requires -Version 7.6
 ```
 
-When the project declares no target and it is not clear which row applies, ask before generating
-code. If the question cannot be asked, VER-01 applies: write for 7.6 and say that the target was
-assumed.
-
 PowerShell 7.7 is opt-in. Use a feature that 7.7 added only when the project declares 7.7, with
-`#requires -Version 7.7` or `PowerShellVersion = '7.7'`. Without that declaration the target is 7.6
-(VER-01, VER-04). Code written for 7.6 is also run on 7.7 by anyone who has installed it, so check
-it against the behavior that 7.7 changed, which is listed below.
+`#requires -Version 7.7` or `PowerShellVersion = '7.7'`. Without that declaration, the target is 7.6
+(VER-01, VER-04). A person who installed 7.7 also runs code on it that was written for 7.6. Thus
+check that code against the behavior that 7.7 changed (VER-11).
 
 `#requires -Version 7.0` is obsolete, because that version is retired. To say "any PowerShell 7",
-name the lowest supported version: 7.6 since 10-Nov-2026, when 7.4 and 7.5 left support.
+name the lowest supported version. That is 7.6 since 10-Nov-2026, when support for 7.4 and 7.5
+ended.
 
-A module that targets 5.1 gates each command that only PowerShell 7 has behind a version check
-(VER-07), or a test of the command for a parameter (VER-09), and gives 5.1 the replacement from the
-table below. Syntax cannot be gated: a file that contains 7-only syntax does not parse on 5.1,
-whichever branch would run.
+A module that targets 5.1 guards each command that only PowerShell 7 has. The guard is a version
+check (VER-07) or a test of the command for a parameter (VER-09). The module gives 5.1 the
+replacement from the table below. A check cannot guard syntax: a file that contains 7-only syntax
+does not parse on 5.1, whichever branch would run.
 
 ## Features by version
 
 ### Not available in Windows PowerShell 5.1
 
-Code that must run on 5.1 MUST NOT use these:
+Code that must run on 5.1 MUST NOT use these (VER-04):
 
 | Feature | Use on 5.1 |
 | --- | --- |
@@ -111,8 +114,8 @@ Code that must run on 5.1 MUST NOT use these:
 | `Invoke-WebRequest` without `-UseBasicParsing` | Pass `-UseBasicParsing` in unattended code |
 | `-SkipHttpErrorCheck`, and other parameters added in PowerShell 7 | Test for the parameter on the command (VER-09) |
 
-One use of 7-only syntax in any file that a root module dot-sources fails the whole import on 5.1,
-so one helper can take every command of the module with it.
+One use of 7-only syntax in any file that a root module dot-sources fails the whole import on 5.1.
+One helper can thus take every command of the module with it.
 
 ### Added in PowerShell 7.5
 
@@ -130,7 +133,7 @@ so one helper can take every command of the module with it.
 
 | Feature | Notes |
 | --- | --- |
-| `Get-Command -ExcludeModule` | Leaves out commands from the named modules |
+| `Get-Command -ExcludeModule` | Omits commands from the named modules |
 | `Get-Clipboard -Delimiter` | Splits clipboard text while reading it |
 | `Register-ArgumentCompleter -NativeFallback` | One completer for native commands that have none |
 | `.PSForEach()`, `.PSWhere()` | Aliases for the `.ForEach()` and `.Where()` intrinsic methods. Prefer them when `.ForEach()` or `.Where()` collides with a method of the object's own type, as `.ForEach()` does on a `List[T]`. |
@@ -140,8 +143,9 @@ so one helper can take every command of the module with it.
 ### Added in PowerShell 7.7
 
 Code that targets 7.6 MUST NOT use these (VER-04). Each was run on PowerShell 7.7.1 and is absent
-from PowerShell 7.6.11 and Windows PowerShell 5.1. A comparison of every command and parameter that
-7.6.11 and 7.7.1 ship found nothing else added outside PSResourceGet, and nothing removed.
+from PowerShell 7.6.11 and Windows PowerShell 5.1. A comparison of 7.6.11 and 7.7.1 covered every
+command and parameter that they ship. It found nothing else added outside PSResourceGet, and nothing
+removed.
 
 | Feature | Use on 7.6 |
 | --- | --- |
@@ -151,8 +155,9 @@ from PowerShell 7.6.11 and Windows PowerShell 5.1. A comparison of every command
 | `[WildcardPattern]::ToRegex()` | Match with the pattern's own `IsMatch()` method |
 | `$PSApplicationOutputEncoding`, the encoding used to read the output of a native executable | Set `[Console]::OutputEncoding`, and restore it in `finally` |
 
-Assigning `$PSApplicationOutputEncoding` on 7.6 raises no error and changes nothing: it creates an
-ordinary variable, and the output is still read with `[Console]::OutputEncoding`.
+On 7.6, an assignment to `$PSApplicationOutputEncoding` raises no error and changes nothing. It
+creates an ordinary variable, and PowerShell still reads the output with
+`[Console]::OutputEncoding`.
 
 ### Promoted from experimental
 
@@ -171,10 +176,10 @@ PowerShell 7.7 promotes no feature. `PSLoadAssemblyFromNativeCode`,
 
 ### Behavior that changed
 
-Code MUST NOT depend on the older behavior.
+Code MUST NOT depend on the older behavior (VER-11).
 
 Each row for 7.7 was measured on PowerShell 7.7.1, and the older behavior on PowerShell 7.6.11 and
-Windows PowerShell 5.1. The rows for 7.6.5, 7.6.7, and 7.6.10 are servicing releases of 7.6: they
+Windows PowerShell 5.1. The rows for 7.6.5, 7.6.7, and 7.6.10 are servicing releases of 7.6. They
 were measured on 7.6.11, and 7.7.1 behaves the same way.
 
 | Version | Change |
@@ -198,8 +203,8 @@ were measured on 7.6.11, and 7.7.1 behaves the same way.
 | 7.5 | `Select-String` returns `LineNumber` as `[ulong]`. |
 | 7.4 | `Test-Json` accepts only strictly valid JSON and no longer supports Draft 4 schemas. |
 
-**CSV type information.** On 7.7.1 each call that passes the switch writes
-`Parameter 'NoTypeInformation' is obsolete`, followed by the reason. Code that also runs on Windows
+**CSV type information.** On 7.7.1, each call that passes the switch writes
+`Parameter 'NoTypeInformation' is obsolete` and the reason. Code that also runs on Windows
 PowerShell 5.1 passes the switch only there:
 
 ```powershell
@@ -214,8 +219,8 @@ if ($PSVersionTable.PSVersion -lt [version]'6.0') {
 $rows | Export-Csv @exportParameters
 ```
 
-Run on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1: no warning, and the file
-starts with the header line on all three.
+This was run on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1. On all three, no
+warning appeared, and the file started with the header line.
 
 ### Windows PowerShell commands that are not part of PowerShell 7 (VER-06)
 
@@ -227,9 +232,9 @@ starts with the header line on all three.
 | `Add-PSSnapin`, workflows, `*-Transaction` | Modules. No equivalent for workflows and transactions |
 
 On Windows, some of these still resolve in PowerShell 7 through the Windows PowerShell compatibility
-session. That path is slow, exists only on Windows, and returns deserialized objects without methods,
-so do not rely on it. `Send-MailMessage` exists in PowerShell 7 but is obsolete. Do not use it in new
-code.
+session. Do not rely on that path (VER-06). It is slow, exists only on Windows, and returns
+deserialized objects without methods. `Send-MailMessage` exists in PowerShell 7 but is obsolete. Do
+not use it in new code.
 
 ### Behavior that differs on Windows PowerShell 5.1
 
@@ -244,28 +249,31 @@ None of these raises a parse error. Each was measured on PowerShell 7.6 and Wind
 | `[System.Net.HttpStatusCode]` | Defines 429 | Does not define 429 |
 | A 4xx or 5xx reply to `Invoke-WebRequest` | Returned when `-SkipHttpErrorCheck` is passed | Thrown as a `WebException` |
 
-Keep a JSON array whole before the code counts or loops over it: pass `-NoEnumerate` where
-`ConvertFrom-Json` has the parameter (VER-09). `@()` around the call counts some arrays wrongly on
-one version or the other, with and without parentheses inside it. STY-42 has the sample, and its
-evidence has the measurement. Sort explicitly before relying on the order of groups. Build an
-archive entry by entry, with `/` in the names, when it must open on another platform. Read an HTTP
-status as an integer, not by name.
+Code that runs on both versions (VER-02) needs these precautions:
+
+- Keep a JSON array whole before the code counts or loops over it. Pass `-NoEnumerate` where
+  `ConvertFrom-Json` has the parameter (VER-09). `@()` around the call counts some arrays wrongly on
+  one version or the other, with and without parentheses inside it. STY-42 has the sample, and its
+  evidence has the measurement.
+- Sort explicitly before the code relies on the order of groups.
+- When an archive must open on another platform, build it entry by entry, with `/` in the names.
+- Read an HTTP status as an integer, not by name.
 
 A statement used as an expression enumerates its output on both versions. A `WebHeaderCollection`
-assigned from an `if` expression therefore arrives as an array of its key names. Assign it inside
-the branch instead.
+that comes from an `if` expression thus arrives as an array of its key names. Assign it inside the
+branch instead.
 
 Windows PowerShell 5.1 uses `[System.Net.ServicePointManager]::SecurityProtocol`. Where that is
-`SystemDefault`, the operating system chooses the protocols and the code should leave it alone:
-adding `Tls12` with `-bor` to `SystemDefault` restricts the session to TLS 1.2. Add `Tls12` only when
-the value names specific protocols and TLS 1.2 is not one of them.
+`SystemDefault`, the operating system chooses the protocols. Leave it alone: `Tls12` added with
+`-bor` to `SystemDefault` restricts the session to TLS 1.2. Add `Tls12` only when the value names
+specific protocols and TLS 1.2 is not one of them.
 
 ### Reading a failed HTTP reply on both versions (VER-09)
 
 On PowerShell 7, `-SkipHttpErrorCheck` returns a 4xx or 5xx reply like any other. Windows PowerShell
-5.1 has no such parameter: the cmdlet throws a `WebException`, and the reply is on the exception.
-The function below gives callers one error on both versions and was run against a local server on
-each. On 5.1 the body came back empty until the stream was moved back to its start.
+5.1 has no such parameter. The cmdlet throws a `WebException` there, and the reply is on the
+exception. The function below gives callers one error on both versions, and it was run against a
+local server on each. On 5.1, the body came back empty until the stream was moved back to its start.
 
 ```powershell
 # Detected once, when the module is imported
@@ -325,12 +333,12 @@ function Invoke-ModuleWebRequest {
 }
 ```
 
-The message names the status and the request URI. The URI is written without its query string,
-which can carry a token, and the body goes into the exception's `Data`, not into the message,
-because a reply can carry personal data (SEC-06).
+The message names the status and the request URI. The URI has no query string there, because that
+can carry a token. The body goes into the exception's `Data` and not into the message, because a
+reply can carry personal data (SEC-06).
 
-Both calls pass `-MaximumRedirection 0`, which SEC-09 requires of a request that carries a
-credential. A redirect then ends the function with the error of the cmdlet, on both versions.
+Both calls pass `-MaximumRedirection 0`, which SEC-09 requires of a request that has a credential. A
+redirect then ends the function with the error of the cmdlet, on both versions.
 
 ## Detecting the version and operating system (VER-07, VER-10)
 
@@ -362,10 +370,10 @@ if (-not $onWindows) {
 }
 ```
 
-The test also runs under strict mode on Windows PowerShell 5.1, where `$IsWindows` does not exist:
-`-or` does not evaluate its right side when the left side is true.
+The test also runs under strict mode on Windows PowerShell 5.1, where `$IsWindows` does not exist.
+When the left side of `-or` is true, PowerShell does not evaluate the right side.
 
-Report the .NET runtime when diagnosing behavior that differs by platform. The value starts with
+When you diagnose behavior that differs by platform, report the .NET runtime. The value starts with
 `.NET 10` on PowerShell 7.6 and with `.NET Framework 4.8` on Windows PowerShell 5.1:
 
 ```powershell
@@ -378,10 +386,10 @@ Report the .NET runtime when diagnosing behavior that differs by platform. The v
 Install-PSResource -Name Pester -Version 6.3.0 -Scope CurrentUser -TrustRepository
 ```
 
-Microsoft.PowerShell.PSResourceGet is included with PowerShell 7.4 and later. PowerShellGet 2.2.5
-still ships with PowerShell 7.6, so `Install-Module` and `Find-Module` still exist there, but new
-instructions use the PSResourceGet commands. On Windows PowerShell 5.1 PSResourceGet has to be
-installed first, so a script that must bootstrap on both checks for it:
+PowerShell 7.4 and later include Microsoft.PowerShell.PSResourceGet. PowerShellGet 2.2.5 still ships
+with PowerShell 7.6, so `Install-Module` and `Find-Module` still exist there. New instructions use
+the PSResourceGet commands (VER-08). Windows PowerShell 5.1 does not include PSResourceGet, so a
+script that must bootstrap on both versions checks for it:
 
 ```powershell
 if (Get-Command -Name Install-PSResource -ErrorAction SilentlyContinue) {
@@ -391,14 +399,14 @@ if (Get-Command -Name Install-PSResource -ErrorAction SilentlyContinue) {
 }
 ```
 
-`-SkipPublisherCheck` is needed when Windows ships an older copy of the module under another
+`-SkipPublisherCheck` is necessary when Windows ships an older copy of the module under another
 publisher, as it ships Pester 3.4.0.
 
 ## Tool versions
 
-The first three tools are installed from the PowerShell Gallery. The version of each is the one
-that the standards repository pins, and the one that the statements about the tool were last
-measured on. The other three are included with PowerShell.
+The first three tools come from the PowerShell Gallery. The version of each is the one that the
+standards repository pins. The statements about the tool were last measured on that version.
+PowerShell includes the other three.
 
 | Tool | Version | Notes |
 | --- | --- | --- |
@@ -409,5 +417,5 @@ measured on. The other three are included with PowerShell.
 | Microsoft.PowerShell.ThreadJob | 2.2.0 | Included with PowerShell 7.6 |
 | PSReadLine | 2.4.5 | Included with PowerShell 7.6 |
 
-PSScriptAnalyzer 1.25.0 and Pester 6.3.0 run on PowerShell 7.7.1 as well: the quality gate of the
+PSScriptAnalyzer 1.25.0 and Pester 6.3.0 also run on PowerShell 7.7.1. The quality gate of the
 standards repository passes under it.

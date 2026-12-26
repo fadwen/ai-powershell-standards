@@ -150,9 +150,6 @@
         RejectedWord = 2
         SentenceLength = 21
     }
-    'standards/rules/powershell-version.md' = @{
-        SentenceLength = 10
-    }
     'standards/skills/powershell-ci-pipeline/SKILL.md' = @{
         SentenceLength = 2
     }

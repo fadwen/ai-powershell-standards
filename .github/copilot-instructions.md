@@ -50,16 +50,16 @@ mean that a rule is missing. A rule that is only in a topic file counts as much 
 
 ### Version
 
-- **VER-01** Write for PowerShell 7.6 (LTS) unless the project declares another target. The
-  declaration is the project's `#requires -Version` lines and the `PowerShellVersion` and
+- **VER-01** Write for PowerShell 7.6 (LTS) unless the project declares another target. The project
+  declares it in its `#requires -Version` lines, and in the `PowerShellVersion` and
   `CompatiblePSEditions` keys of its module manifest.
-- **VER-02** Write code that also runs on Windows PowerShell 5.1 only when the project declares it:
-  `PowerShellVersion = '5.1'`, `CompatiblePSEditions` containing `Desktop`, or
+- **VER-02** Write code that also runs on Windows PowerShell 5.1 only when the project declares it.
+  The declaration is `PowerShellVersion = '5.1'`, `CompatiblePSEditions` with `Desktop`, or
   `#requires -Version 5.1`.
 - **VER-04** Code MUST NOT use a command, parameter, operator, or type that the declared target does
-  not have. The feature tables in the PowerShell version rules list the ones that differ.
-- **VER-06** Commands that exist only in Windows PowerShell MUST NOT be used in code that targets
-  PowerShell 7: use `Get-CimInstance` in place of `Get-WmiObject`, and `Get-WinEvent` in place of
+  not have. The feature tables in the PowerShell version rules list the differences.
+- **VER-06** Code that targets PowerShell 7 MUST NOT use a command that exists only in Windows
+  PowerShell. Use `Get-CimInstance` in place of `Get-WmiObject`, and `Get-WinEvent` in place of
   `Get-EventLog`.
 
 ### Style
