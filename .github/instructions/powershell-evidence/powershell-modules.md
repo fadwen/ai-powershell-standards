@@ -50,8 +50,10 @@ Two modules built to these standards were refused for their release notes:
 | First | 11,190 | 11,319 |
 | Second | 12,523 | 12,699 |
 
-Both were released afterwards under the number of the refused upload, after the tag was moved to the
-new merge commit.
+Both modules were released afterwards under the number of the refused upload, after the tag was moved
+to the new merge commit.
+
+In April 2023, the refusal of the Gallery named a limit of 10,000 characters.
 
 The Gallery's feed was read on 2026-11-19. It had 776,860 package versions. None published after
 January 2016 has release notes of more than 10,600 characters, and one has exactly 10,600. No

@@ -701,7 +701,8 @@ try {
 
     # --- The probe -----------------------------------------------------------------------------
 
-    # The values are put together from parts, so that no file holds one, this script included.
+    # The values are put together from parts, so that no file of the repository holds one, this
+    # script included.
     # There are four values of each form, because a scanner leaves out a random value now and
     # then: trufflehog 3.100.1 did not report 2 to 7 of 1,500 values of the first form and 1 to 4
     # of 1,500 of the second, in four runs. A rule that reports one of its four values has shown
@@ -797,8 +798,8 @@ try {
     # --- What the project leaves out -----------------------------------------------------------
 
     # The ignore file and the configuration come from the commit that is scanned, so a change can
-    # leave out the finding that it adds. Every run says how much is left out, so that a list
-    # that grows shows in the log of the run.
+    # leave out the finding that it adds. Every run that completes says how much is left out, so
+    # that a list that grows shows in the log of the run.
     $leftOut = [System.Collections.Generic.List[string]]::new()
     $countEntries = {
         param([string]$Path)

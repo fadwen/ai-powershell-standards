@@ -23,31 +23,32 @@ instructions shows them together.
 - **FUN-06** Inside a nested function, `$PSBoundParameters` is that function's own. Before you
   define the nested function, capture what it needs from the outer one in a plain variable.
 - **FUN-07** A script block that is made in one place and run later MUST read the values that it was
-  made for. A block keeps the name of a variable, not its value, so every block that a loop makes
-  reads the last value. Close the block over its variables with `.GetNewClosure()`. A closed block
-  no longer runs in its module. Thus, before you make the block, capture a private function and
-  `$script:` state in local variables. A block for a job or a runspace takes its values as FUN-05
-  says.
+  made for. A script block keeps the name of a variable, not its value, so every one that a loop
+  makes reads the last value. Close the script block over its variables with `.GetNewClosure()`. A
+  closed script block no longer runs in its module. Thus, before you make the script block, capture
+  a private function and `$script:` state in local variables. A script block for a job or a runspace
+  takes its values as FUN-05 says.
 
 ### Output
 
-- **FUN-10** Declare `[OutputType()]` with the type that the function returns. For a custom object,
-  name the type as a string and set `PSTypeName` on the object. You MUST NOT use
-  `[OutputType([PSCustomObject])]`.
+- **FUN-10** Declare `[OutputType()]` with the type that the function returns. For a custom object
+  or a class of the module, name the type as a string. On a custom object, also set `PSTypeName`.
+  You MUST NOT use `[OutputType([PSCustomObject])]`.
 - **FUN-11** Write each object to the pipeline as soon as it is ready. A function MUST NOT collect
   its results in a list and return the list at the end.
-- **FUN-12** Write only intended output to the success stream. When a method or a command is called
-  for its side effect, discard the value that it returns, with `$null = ...` or `[void](...)`.
+- **FUN-12** Write only intended output to the success stream. When you call a method or a command
+  for its side effect, discard its return value with `$null = ...` or `[void](...)`.
 - **FUN-13** An object that a function received as input belongs to the caller. The function MUST
   NOT add a member to it or change one of its properties. The exception is a command whose purpose
-  is to change that object, and its help says so. To add a property, return a new object.
+  is to change that object. Say so in the help of that command. To add a property, return a new
+  object.
 
 ### Parameters
 
 - **FUN-20** Give every parameter a type. Use `[switch]` for a flag, never `[bool]`. Never give a
   switch a default of `$true`.
-- **FUN-21** A function MUST handle a parameter that accepts pipeline input in a `process` block.
-  Declare the parameter as an array. Loop over it in that block, so that pipeline input and a
+- **FUN-21** A function MUST use a `process` block to handle a parameter that accepts pipeline
+  input. Declare the parameter as an array. Loop over it in that block, so that pipeline input and a
   directly passed array behave the same way.
 - **FUN-22** Validate input with attributes so that a bad value fails at binding: `ValidateSet`,
   `ValidateRange`, `ValidatePattern`, `ValidateScript`, `ValidateNotNullOrEmpty`. PowerShell does
@@ -61,16 +62,16 @@ instructions shows them together.
 - **FUN-25** A function that reduces its pipeline input to one result collects the input in
   `process` and returns the result in `end`. Piped input and an array argument then give the same
   answer.
-- **FUN-26** Read data that came from an API or a file through one accessor that handles both a
+- **FUN-26** Read data that came from an API or a file through one accessor that handles a
   dictionary and an object. Index syntax (`$data['key']`) reads only a dictionary, and member syntax
   (`$data.key`) can return a dictionary's own property instead of the data.
-- **FUN-27** A function MUST NOT pass a parameter value to another command before it knows that the
-  parameter has a value. An optional `[string]` that the caller omitted is an empty string, and its
+- **FUN-27** Before a function knows that a parameter has a value, it MUST NOT pass that value to
+  another command. An optional `[string]` that the caller omitted is an empty string, and its
   validation attributes do not run. Before a critical operation, also check the value in the
   function body. When it is empty or whitespace, end with `$PSCmdlet.ThrowTerminatingError()`.
   Otherwise, pass on the trimmed value.
 - **FUN-28** A parameter that takes a property name reads it as a wildcard pattern. You MUST NOT
-  pass a property name that comes from data, such as a column header, to one of these:
+  pass a property name that comes from data, such as a column header, to such a parameter:
 
   - `-Property` of `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`,
     `Compare-Object`, `ConvertTo-Html`, and the `Format-` commands.
@@ -88,7 +89,8 @@ instructions shows them together.
 - **FUN-31** A read-only function, such as one with the verb `Get`, `Test`, or `Find`, MUST NOT
   declare `SupportsShouldProcess`.
 - **FUN-32** A command that asks for confirmation beyond `ShouldProcess` MUST offer `-Force` for
-  unattended use, and MUST treat a session that cannot answer as a refusal.
+  unattended use. The command MUST treat a session that cannot answer as a refusal. When the command
+  compares the answer with a word, anything else, including no answer, is also a refusal.
 - **FUN-33** `-WhatIf` sets `$WhatIfPreference` for every command and script that the function
   calls. Pass `-WhatIf:$false` to a call that must still run. Enumerate with a script block, not
   with `ForEach-Object -MemberName`, which returns nothing under `-WhatIf`.
@@ -99,7 +101,7 @@ The full measurements for FUN-07, FUN-13, and FUN-28 are in
 `.github/instructions/powershell-evidence/powershell-functions.md`. Read that file to check or
 dispute a statement. You do not need it to apply a rule.
 
-The samples below omit comment-based help to stay short. A real function has it.
+The samples below omit comment-based help to stay short. A real function has it (DOC-01).
 
 **FUN-04.** A `return` in `begin` that was meant to cancel the command lets `process` run for every
 input object. Record the decision and act on it in `process`:
@@ -151,18 +153,18 @@ $row | Select-Object -Property $properties
 ```
 
 Without `.GetNewClosure()`, both properties read column `B`. With it, each one reads its own column.
-A loop is the common case. The same is true for any variable that changes after the block is made.
+A loop is the common case. The same is true for any variable that changes later.
 
 The closure is bound to a new dynamic module of its own, with a copy of the variables of the scope
 that made it. It does not run in the module of the function that made it. In a module, a closed
-block therefore has these limits:
+script block therefore has these limits:
 
 - A call to a private function of the module raises a `CommandNotFoundException`. In a calculated
   property, the same call gives an empty value and no error.
 - A `$script:` variable of the module is empty, also under strict mode.
 
-Before you make the block, capture both. `Get-Command` returns the private function while the code
-still runs in the module, and `&` runs it from the closure:
+Before you make the script block, capture both. `Get-Command` returns the private function while the
+code still runs in the module, and `&` runs it from the closure:
 
 ```powershell
 $formatCommand = Get-Command -Name Format-PrivateValue
@@ -173,11 +175,11 @@ $properties = foreach ($name in 'A', 'B') {
 ```
 
 `Format-PrivateValue` and `$script:defaultUnit` stand for the module's own. The copies are taken
-when the block is made: a later change to `$script:defaultUnit` does not reach the block.
+when the script block is made: a later change to `$script:defaultUnit` does not reach it.
 
-A closure does nothing for a block that is passed to a job. With `Start-Job` in the loop, the block
-reads an empty `$name`, with and without `.GetNewClosure()`. `$using:name` gives each value
-(FUN-05).
+A closure does nothing for a script block that is passed to a job. With `Start-Job` in the loop, the
+script block reads an empty `$name`, with and without `.GetNewClosure()`. `$using:name` gives each
+value (FUN-05).
 
 **FUN-10.** `PSTypeName` becomes the object's first type name. It is not a property of the object, so
 read it with `$object.PSObject.TypeNames[0]`, not `$object.PSTypeName`.
@@ -194,8 +196,8 @@ param()
 }
 ```
 
-For a class that the module defines, write the class name as a string too, as in
-`[OutputType('DiskReport')]`. The function file then parses before the class is loaded.
+When the name of a class is a string, as in `[OutputType('DiskReport')]`, the function file parses
+before the class is loaded.
 
 **FUN-11, FUN-21.** Streaming keeps memory flat and lets the caller stop early. A caller that needs an
 array wraps the call: `$reports = @(Get-DiskReport)`.
@@ -278,7 +280,7 @@ foreach ($entry in $item.GetEnumerator()) {
 }
 ```
 
-The copy uses the comparer of the source, because another comparer can lose a key of the source. The
+Give the copy the comparer of the source, because another comparer can lose a key of the source. The
 exception is `Ordinal`, which loses none, whatever the source uses. That is why the sample has it. A
 copy that code then reads by key needs the comparer of the source. For a
 `Dictionary[string, object]`, that is its `Comparer` property. For `@{}`, it is `OrdinalIgnoreCase`
@@ -287,8 +289,8 @@ on PowerShell 7 (STY-24).
 For an object, `$item | Select-Object -Property *, @{ Name = 'Key'; Expression = { ... } }` gave the
 same properties and is the shorter form. Its result has the type name
 `Selected.System.Management.Automation.PSCustomObject`. A command whose purpose is to change its
-input, such as one with the verb `Set` or `Update`, says so in its help (FUN-13). FUN-30 covers it
-as well.
+input, such as one with the verb `Set` or `Update`, says so in its help (FUN-13). FUN-30 also covers
+such a command.
 
 **FUN-23.** `[ValidateNotNullOrWhiteSpace()]` exists in PowerShell 7.6 but not in Windows
 PowerShell 5.1.
@@ -453,9 +455,9 @@ response with its identifiers rewritten.
 
 **FUN-27.** This was measured on PowerShell 7.6 and Windows PowerShell 5.1. An optional `[string]`
 that the caller omitted is `''`, even when it has `[ValidateNotNullOrEmpty()]`. A mandatory
-`[string]` accepts `'   '`. When a function passes on the empty value, the other command fails with
-`Cannot bind argument to parameter 'Server' because it is an empty string`. When that parameter is
-optional, the other command accepts the value without an error.
+`[string]` accepts `'   '`. When a function passes on the empty value, the other command can fail
+with `Cannot bind argument to parameter 'Server' because it is an empty string`. When the parameter
+`Server` is optional, the other command accepts the value without an error.
 
 ```powershell
 $server = $ServerName.Trim()
@@ -485,12 +487,12 @@ the three columns, the commands do this with the name `Price[USD]`:
 `$row.$name` and `$row.PSObject.Properties[$name].Value` read the column itself.
 
 The wrong answer does not need a second column that the pattern matches. Without one,
-`Select-Object -Property` and `Where-Object` with `-EQ` also give a wrong result, and outside strict
-mode no error appears.
+`Select-Object -Property` and `Where-Object` with `-EQ` also give a wrong result. Only
+`Where-Object` under strict mode writes an error.
 
-`[WildcardPattern]::Escape()` does not repair the calls. With the escaped name, most of the commands
-give a wrong result or no result, often without an error. A script block that reads the property
-gives the right result with each command:
+`[WildcardPattern]::Escape()` does not repair the calls. With the escaped name, each call except
+`-ExcludeProperty` gives a wrong result or no result, often without an error. A script block that
+reads the property gives the right result with each command:
 
 ```powershell
 $getValue = { $_.PSObject.Properties[$name].Value }
@@ -505,10 +507,10 @@ $differences = Compare-Object -ReferenceObject $rows -DifferenceObject $otherRow
 ```
 
 `ForEach-Object -Process $getValue` replaces `-ExpandProperty` and `-MemberName`. `Format-Table`,
-`Format-List`, and `ConvertTo-Html` also accept the calculated property of the fourth line. Each
-then showed the column `Price[USD]` with its value. The key is `Label` because `ConvertTo-Html` on
-Windows PowerShell 5.1 ends with the error `DictionaryKeyIllegal` for the key `Name`. The other
-three commands and PowerShell 7 accept `Name` as well.
+`Format-List`, and `ConvertTo-Html` also accept the calculated property of the fourth line. The key
+is `Label` because `ConvertTo-Html` on Windows PowerShell 5.1 ends with the error
+`DictionaryKeyIllegal` for the key `Name`. The other three commands and PowerShell 7 accept `Name`
+as well.
 
 To remove the column, build the object without it. `-Property` and `-ExcludeProperty` would read the
 given names as patterns again:
@@ -522,9 +524,9 @@ foreach ($property in $row.PSObject.Properties) {
 }
 ```
 
-`[PSCustomObject]$kept` then had the columns `Id`, `PriceU`, and `PriceS`. The dictionary has a
-comparer for the reason that the copy under FUN-13 has one: the column names are data. A name
-that the code itself writes, such as `-Property Name`, is not data and is passed as it is.
+The dictionary has a comparer for the reason that the copy under FUN-13 has one: the column names
+are data. A name that the code itself writes, such as `-Property Name`, is not data and is passed as
+it is.
 
 **FUN-30.** `ShouldProcess` gives the caller `-WhatIf` and `-Confirm`:
 
@@ -556,13 +558,12 @@ function Remove-StaleReport {
 `ShouldProcess()`, PSScriptAnalyzer reports `PSShouldProcess`.
 
 **FUN-32.** `Read-Host` and `$PSCmdlet.ShouldContinue()` cannot be answered in an unattended
-session: the prompt fails, returns nothing, or waits. A confirmation that compares the answer with a
-word must treat anything else, including no answer, as a refusal. `-Force` is how a scheduled job
-says yes. See SEC-05 for values that are missing.
+session: the prompt fails, returns nothing, or waits. `-Force` is how a scheduled job says yes. See
+SEC-05 for values that are missing.
 
 **FUN-33.** This was measured on PowerShell 7.6 and Windows PowerShell 5.1. Under `-WhatIf`,
 `$items | ForEach-Object -MemberName Name` returns nothing, because that parameter set calls
-`ShouldProcess` for each object. `$items | ForEach-Object { $_.Name }` returns the names. A script
-that the function calls also runs its cmdlets under `-WhatIf`, even when the script does not declare
-`SupportsShouldProcess`. A release script depends on this. See MOD-14 in
+`ShouldProcess` for each object. But `$items | ForEach-Object { $_.Name }` returns the names. A
+script that the function calls also runs its cmdlets under `-WhatIf`, even when the script does not
+declare `SupportsShouldProcess`. A release script depends on this. See MOD-14 in
 `.github/instructions/powershell-modules.instructions.md`.

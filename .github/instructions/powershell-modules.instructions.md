@@ -20,19 +20,23 @@ These rules apply to `.psm1` and `.psd1` files and to the function files that a 
   - A `Private` folder for internal functions.
 
   Put each function in its own file, named after the function. Put the tests under `Tests`, either
-  directly in that folder or in the folders `Unit`, `Integration`, and `Performance`.
+  directly in that folder or in the folders `Unit`, `Integration`, and `Performance`. Add another
+  folder only when the module has something to put in it.
 - **MOD-02** The manifest names every exported function in `FunctionsToExport`. That key MUST NOT
   contain a wildcard. `CmdletsToExport`, `VariablesToExport`, and `AliasesToExport` are `@()` unless
   the module really exports such an item.
 - **MOD-03** A manifest contains only literal values. `GUID` is a real GUID that you generate once
   with `New-Guid`. `ModuleVersion` follows semantic versioning. When the `Copyright holder` line of
-  the attribution file (DOC-18) is empty, name the author as the holder.
+  the attribution file is empty, name the author as the holder (an exception to DOC-18).
 - **MOD-04** `RequiredModules` lists only modules that the code calls. You MUST NOT add a dependency
   for a feature that the module does not use.
-- **MOD-05** The root module sets strict mode, then dot-sources `Classes`, `Private`, and `Public` in
-  that order, and fails the import when any file fails to load.
-- **MOD-06** When a module is imported, it MUST NOT do more work than to load its files. Each of
-  these is more work: a network call, a prompt, and a change to the session outside the module.
+- **MOD-05** The root module does these steps:
+
+  - It sets strict mode.
+  - It dot-sources `Classes`, `Private`, and `Public`, in that order.
+  - It fails the import when any file fails to load.
+- **MOD-06** When a module is imported, it MUST NOT do anything except load its files. Network
+  calls, prompts, and changes to the session outside the module are thus not permitted.
 - **MOD-07** A module MUST NOT export a function only so that a test can reach it. Tests reach
   private functions with `InModuleScope`.
 - **MOD-08** The root module starts with a `#Requires -Version` line that matches the manifest's
@@ -44,11 +48,12 @@ These rules apply to `.psm1` and `.psd1` files and to the function files that a 
 - **MOD-10** Publish from a staging folder that an allowlist of files and folders fills. You MUST
   NOT pass the repository root to `Publish-PSResource`.
 - **MOD-11** Before the upload, import the staged copy in a new process. Then compare what the copy
-  exports with the manifest.
+  exports with the manifest. Refuse a release tag that differs from `ModuleVersion`.
 - **MOD-12** `ReleaseNotes` in the manifest covers the current release and points to `CHANGELOG.md`.
   Before the release, measure `ReleaseNotes` and `Description` against the Gallery's limits.
-- **MOD-13** Until a URI key such as `IconUri` or `HelpInfoURI` has a value, omit it from the
-  manifest. You MUST NOT assign an empty string to it. The release rehearsal checks for one.
+- **MOD-13** Until a URI key such as `IconUri` or `HelpInfoURI` has a value, omit the key from the
+  manifest. You MUST NOT assign an empty string to the key. The release rehearsal checks for an
+  empty key.
 - **MOD-14** In a release script, `$PSCmdlet.ShouldProcess()` guards the publish step only. Every
   other step runs with `-WhatIf:$false` or with `$WhatIfPreference` cleared, so that `-WhatIf`
   rehearses the whole release.
@@ -98,15 +103,13 @@ ModuleName/
     README.md
 ```
 
-Every PowerShell project follows this structure. Add other folders only when the module has
-something to put in them. A flat `Tests` folder, with the test files directly in it, is equally
-valid. The tags of TST-04 then distinguish the test types.
+Every PowerShell project follows this structure. A flat `Tests` folder, with the test files directly
+in it, is equally valid. The tags of TST-04 then distinguish the test types.
 
 ### Manifest (MOD-02, MOD-03, MOD-04)
 
 A `.psd1` file is data. PowerShell does not evaluate expressions in it, so `'$(New-Guid)'` stays the
-literal text `$(New-Guid)`, and PowerShell rejects the manifest. Generate the value once, and paste
-it into the manifest.
+literal text `$(New-Guid)`, and PowerShell rejects the manifest.
 
 ```powershell
 @{
@@ -137,21 +140,21 @@ it into the manifest.
 }
 ```
 
-The GUID above is a placeholder. Run `New-Guid` once, and paste its output. Every module needs its
-own GUID, which never changes afterwards. Set `Author`, `CompanyName`, `Copyright`, the URIs, and
-`Tags` from what the user or the repository provides. Do not invent them. Write the copyright year
-as a literal: `'(c) $(Get-Date -Format yyyy) ...'` stays that literal text too.
+The GUID above is a placeholder, so run `New-Guid` once. Then paste its output into the manifest.
+Every module needs its own GUID, which never changes afterwards. Set `Author`, `CompanyName`,
+`Copyright`, the URIs, and `Tags` from what the user or the repository provides. Do not invent them.
+Write the copyright year as a literal: `'(c) $(Get-Date -Format yyyy) ...'` stays that literal text
+too.
 
 When the project has `.github/powershell-attribution.md` (DOC-18), take these values from it:
 
 - `Author` is its `Author` line.
 - `CompanyName` is its `Company` line. When that line is empty, omit the key.
-- The holder in `Copyright` is its `Copyright holder` line. When that line is empty, the author is
-  the holder (MOD-03).
+- The holder in `Copyright` is its `Copyright holder` line. For an empty line, see MOD-03.
 
-Omit `HelpInfoURI` unless the project publishes updatable help at that address. `Update-Help`
-reports an error for a `HelpInfoURI` that has no `HelpInfo.xml` behind it. Compiled help in `en-US/`
-does not need the key. When there is no icon, omit `IconUri` (MOD-13).
+When the project publishes no updatable help, omit `HelpInfoURI`. `Update-Help` reports an error for
+a `HelpInfoURI` that has no `HelpInfo.xml` behind it. Compiled help in `en-US/` does not need the
+key. When there is no icon, omit `IconUri` (MOD-13).
 
 ### Root module (MOD-05, MOD-08)
 
@@ -196,7 +199,7 @@ reason, a test cannot dot-source such a file on its own. Import the module inste
 
 PowerShell resolves a cast or a `::new()` call in a function body at run time, so it works whichever
 file loads first. A function that only names a class in `[OutputType()]` writes the name as a string
-(FUN-10).
+(see the note of FUN-10).
 
 **MOD-08.** The `#Requires` line is the first line of the root module:
 
@@ -208,7 +211,7 @@ Use `5.1` only when the module is built for Windows PowerShell 5.1 (VER-02). In 
 Windows PowerShell 5.1 refused a root module that requires 7.6, with the error
 `ScriptRequiresUnmatchedPSVersion`.
 
-The loader can report each file that it loads with `Write-Verbose`. In a measurement on PowerShell
+With `Write-Verbose`, the loader can report each file that it loads. In a measurement on PowerShell
 7.6 and Windows PowerShell 5.1, `Import-Module -Verbose` did not show these lines. They appear when
 `$VerbosePreference` is `'Continue'` in the session.
 
@@ -225,15 +228,15 @@ InModuleScope ModuleName {
 
 ### Releasing to the PowerShell Gallery (MOD-10 to MOD-15)
 
-A Gallery version is in use from the moment it uploads. Its owner can unlist it but cannot delete
-it, and the `.nupkg` stays downloadable at its direct URL afterwards. Only the Gallery's
+A Gallery version is in use from the moment that you upload it. Its owner can unlist it but cannot
+delete it, and the `.nupkg` stays downloadable at its direct URL afterwards. Only the Gallery's
 administrators delete a package, on request, for a reason such as sensitive data in it. Each rule
-here answers a release that passed every local check and then shipped the wrong content or failed at
-the upload.
+here comes from a release that passed every local check and then shipped the wrong content or failed
+at the upload.
 
-**MOD-10, MOD-11.** When the repository is the module root, do not publish that folder. The package
-then contains the working tree, with `.git`, the tests, and the build scripts. A staging folder
-ships only what the allowlist names:
+**MOD-10, MOD-11.** When the repository is the module root, do not publish that folder. If you
+publish it, the package contains the working tree, with `.git`, the tests, and the build scripts. A
+staging folder ships only what the allowlist names:
 
 ```powershell
 $shipFiles = 'ModuleName.psd1', 'ModuleName.psm1', 'README.md', 'CHANGELOG.md', 'LICENSE'
@@ -272,13 +275,14 @@ if ($PSCmdlet.ShouldProcess($stagePath, 'Publish to the PowerShell Gallery')) {
 }
 ```
 
-The script declares `[CmdletBinding(SupportsShouldProcess)]`, keeps `out/` in `.gitignore`, and takes
-the API key from an environment variable that the CI secret store fills (CIC-06).
+The script declares `[CmdletBinding(SupportsShouldProcess)]`. Keep `out/` in `.gitignore`. The
+script takes the API key from an environment variable that the CI secret store fills (CIC-06).
 
 `-args` belongs to the script block form of `-Command`. When the command is a string, `pwsh` joins
 the arguments that follow to it. The child process then ends with a parse error and exit code 1 for
 every module. The check thus reports an error for a correct module. The script block form also works
-for a folder whose name contains a space or an apostrophe.
+for a folder whose name contains a space or an apostrophe. When the import fails, `pwsh` ends with
+exit code 1.
 
 **MOD-12.** For two manifest fields, the Gallery has limits that it enforces only at the upload.
 Every local check thus passes until the Gallery refuses the publish step.
@@ -290,13 +294,12 @@ Every local check thus passes until the Gallery refuses the publish step.
 
 The Gallery states the first limit when it refuses an upload:
 `A package's ReleaseNotes property extracted from the PowerShell manifest may not be more than 10600 characters long.`
-It refused two modules that were built to these standards with that message. Each time, every other
-check had passed, and the tag was already pushed. `ReleaseNotes` grows that far when every release
-adds a paragraph and none removes one. The Gallery can change the limit: in April 2023, the same
-refusal named 10,000 characters.
+With that message, it refused two modules that were built to these standards. Each time, every other
+check passed first, and the tag was already pushed. `ReleaseNotes` grows that far when every release
+adds a paragraph and none removes one. The Gallery can change the limit.
 
-The description limit was not met in a release. Both limits agree with the Gallery's feed as it was
-on 2026-11-19. Measure both fields in the release script and in a test:
+No release was refused for the description limit. Both limits agree with the Gallery's feed as it
+was on 2026-11-19. Measure both fields in the release script and in a test:
 
 ```powershell
 $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath
@@ -317,10 +320,10 @@ foreach ($measurement in $measurements) {
 
 The count depends on the line endings, and which text the Gallery counts was not determined. In the
 `.nuspec` of the package, PSResourceGet writes the release notes with the line endings of the system
-that publishes. The manifest in the package keeps its own line endings.
+that publishes.
 
-Tags need no measurement. No limit on the manifest's own `Tags` was found. The list that the Gallery
-adds for the exported functions is not limited to 4,000 characters.
+Tags need no measurement. No limit on the manifest's own `Tags` was found. The full list, with the
+tags that the Gallery adds, is not limited to 4,000 characters.
 
 **MOD-13.** `IconUri = ''` is not "no icon". The pack fails with `IconUrl cannot be empty`, and the
 message names neither the manifest nor the key. `ProjectUri = ''` and `LicenseUri = ''` fail the
@@ -344,14 +347,13 @@ if ($emptyKeys.Count -gt 0) {
 }
 ```
 
-`IconUri` has no visible effect on the Gallery in any case. The package page shows the Gallery's
-default icon and does not refer to the address in the key.
+`IconUri` has no visible effect on the Gallery in any case.
 
 **MOD-14.** `-WhatIf` sets `$WhatIfPreference`, and every cmdlet and script that the release script
-calls inherits it (FUN-33). Unless the other steps are protected from it, a rehearsal copies nothing
-and builds nothing. It then fails on the empty folder, or it passes and has checked nothing. A
-script that does not declare `SupportsShouldProcess` has no `-WhatIf` parameter. When you call such
-a script, clear the preference around the call:
+calls inherits it (FUN-33). Unless you protect the other steps from the preference, a rehearsal
+copies nothing and builds nothing. It then fails on the empty folder, or it passes but checks
+nothing. A script that does not declare `SupportsShouldProcess` has no `-WhatIf` parameter. When you
+call such a script, clear the preference around the call:
 
 ```powershell
 $savedWhatIf = $WhatIfPreference
@@ -364,23 +366,23 @@ try {
 ```
 
 Rehearse from a clean checkout. Test `-WhatIf` together with the other switches of the script. A
-folder that an earlier run left hides a step that now produces nothing.
+folder from an earlier run hides a step that now produces nothing.
 
-Run the release from a version tag. The workflow does these steps (CIC-08, CIC-10):
+Run the release from a version tag. The workflow does these steps (MOD-11, CIC-08, CIC-10):
 
 - It runs every check again.
 - It refuses a tag that differs from the manifest's `ModuleVersion`.
 - It stages, checks, and publishes the package.
 
-When the upload fails for a reason that the rehearsal did not measure, the version number is not
-used. Correct the manifest, and move the tag to the new merge commit. Then release under the same
+When the upload fails for a reason that the rehearsal did not measure, the version number is still
+free. Correct the manifest. Move the tag to the new merge commit. Then release under the same
 number.
 
 ### Module data and state (MOD-20 to MOD-22)
 
-The samples below omit comment-based help to stay short. A real function has it.
+The samples below omit comment-based help to stay short. A real function has it (DOC-01).
 
-**MOD-20, MOD-22.** Load the data after the function files, and register the cleanup last:
+**MOD-20, MOD-22.** Load the data after the function files. Register the cleanup last:
 
 ```powershell
 $dataPath = Join-Path -Path $PSScriptRoot -ChildPath 'Data/DefaultConfiguration.psd1'
