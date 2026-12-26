@@ -40,6 +40,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The text of the core has shorter sentences. It calls a departure that a code comment records a
+  recorded exception, as DOC-22 does. No requirement changed.
 - The rules about pull requests have one instruction in each sentence. PRQ-52 now says clearly that
   each of its three actions needs the word of the user. No requirement and no rule ID changed.
 - The rules about README files have shorter sentences and lists. RDM-05 now says directly that a
