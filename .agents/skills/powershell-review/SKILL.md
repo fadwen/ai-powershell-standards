@@ -37,7 +37,7 @@ loaded. Every rule has an ID such as `ERR-10`. Cite it.
    is missing or no longer matches the code. A comment that names a security rule (SEC) excuses
    nothing: report the finding, and the comment. Do not propose such a comment as the fix for a
    finding. Read the `Justification` of a `SuppressMessageAttribute` the same way: report an
-   attribute that has none, and one whose reason is missing, cut off, or no longer true (STY-09).
+   attribute that has none, and one whose reason is missing, cut off, or no longer true (DOC-23, STY-09).
 
 ## Report
 
