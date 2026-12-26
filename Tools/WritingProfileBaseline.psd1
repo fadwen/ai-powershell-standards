@@ -121,8 +121,4 @@
     'standards/pointer.md' = @{
         SentenceLength = 1
     }
-    'standards/skills/powershell-logging/SKILL.md' = @{
-        ParagraphLength = 1
-        SentenceLength = 6
-    }
 }
