@@ -35,24 +35,24 @@ Unless it is already loaded, read `.github/instructions/powershell-security.inst
 
    The one exception is a credential store that meets SEC-54 or SEC-55. The section "Credential stores"
    below says how to check one.
-4. Run PSScriptAnalyzer. These rules of it cover part of this review:
-   - `PSAvoidUsingPlainTextForPassword`
-   - `PSAvoidUsingConvertToSecureStringWithPlainText`
-   - `PSAvoidUsingUsernameAndPasswordParams`
-   - `PSAvoidUsingInvokeExpression`
+4. Run PSScriptAnalyzer. These rules of PSScriptAnalyzer cover part of this review:
+   - `PSAvoidUsingPlainTextForPassword`.
+   - `PSAvoidUsingConvertToSecureStringWithPlainText`.
+   - `PSAvoidUsingUsernameAndPasswordParams`.
+   - `PSAvoidUsingInvokeExpression`.
 
    A `SuppressMessageAttribute` hides a finding from that run. Thus list the suppressions with
    `Invoke-ScriptAnalyzer -Path <path> -SuppressedOnly`. Read each one that names a security rule. Report it in each
    of these cases:
    - It has no `Justification`.
    - The reason is missing, truncated, or no longer true of the code.
-5. Check each finding: read the full path from the input to its use. A match of a pattern alone is not
-   a finding. The patterns of SEC-40 find candidates. `Add-Type -TypeDefinition` is a Medium finding
+5. To check a finding, read the full path from the input to the place where the code uses it. A match of
+   a pattern alone is not a finding. The patterns of SEC-40 find candidates. `Add-Type -TypeDefinition` is a Medium finding
    (SEC-41).
 
 ## Credential stores
 
-Report a credential store that does not meet SEC-54 or SEC-55. Read each condition from the code:
+Report a credential store that meets neither SEC-54 nor SEC-55. Read each condition from the code:
 
 - The permissions that the code sets on the file before it writes the secret.
 - How the code encrypts the secret, and on which platforms.
@@ -63,17 +63,18 @@ For SEC-55, follow each credential in the file back to the call that created its
 in the same code. Report the file in each of these cases:
 
 - You cannot show that call.
-- Nothing in the code shows that it runs against a test environment only. The word of the author is not
-  sufficient.
+- Nothing in the code shows that this call runs against a test environment only. The word of the author
+  is not sufficient.
 
 ## Lookups and removals
 
 Read STY-52, its note, and STY-53 first, in `.github/instructions/powershell-style.instructions.md`.
 Then look for these:
 
-- A lookup whose error is discarded and whose result decides something. A lookup that failed reads
-  there as "nothing found".
-- A listing with `-Filter` or a wildcard path. It can do the same under `-ErrorAction Stop`.
+- A lookup whose error is discarded and whose result decides something. When that lookup fails, the code
+  reads the result as "nothing found".
+- A listing with `-Filter` or a wildcard path whose result decides something. When that listing fails,
+  the code can read the result as "nothing found", also under `-ErrorAction Stop`.
 - A check that covers less than the removal, such as a listing of one level before
   `Remove-Item -Recurse`.
 
