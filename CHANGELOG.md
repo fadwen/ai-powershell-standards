@@ -7,8 +7,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - CIC-12 says that the findings of the security gate go to the security monitoring system of the
-  organization, when there is one. CIC-23 requires a second reader for a change to what a credential
-  scan reports, where the project has one. Both requirements were only in notes.
+  organization, when there is one. CIC-20 says that production needs several manual approvals.
+  CIC-22 names the parallel jobs, the artifact management, and the automated rollback of a CI
+  pipeline in Azure DevOps. CIC-23 requires a review by the second reader of a project, when there
+  is one, for a change to the credential scan. These requirements were only in notes.
 - ERR-02 says that a file that a caller dot-sources does not set strict mode. ERR-24 also covers
   text for callers, such as a README or a help example. ERR-30 says that an agent does not change
   the `Write-PSFMessage` calls of a project that requires PSFramework. The three requirements were
