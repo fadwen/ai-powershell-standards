@@ -25,7 +25,7 @@ Read `.github/instructions/powershell-security.instructions.md` first, unless it
    - Input checks: SEC-11 and SEC-16 to SEC-19.
    - Code signing, where the code signs files: SEC-30 to SEC-35.
    - Transport and privilege: SEC-14 and SEC-15.
-   - Safety checks: STY-52, in `.github/instructions/powershell-style.instructions.md`; read the
+   - Safety checks: STY-52, in `.github/instructions/powershell-style.instructions.md`. Read the
      rule and its note first. Look for a lookup whose error is discarded, with
      `-ErrorAction SilentlyContinue` or `Ignore`, `2>$null`, an `$ErrorActionPreference` of
      `SilentlyContinue` or `Ignore` in scope, or a `catch` that returns an empty answer, and whose
@@ -55,6 +55,6 @@ Read `.github/instructions/powershell-security.instructions.md` first, unless it
 List findings with the most serious first, each with its tier (Critical, High, Medium, or Low), and
 state the overall risk as the highest tier found (SEC-42): file and line, rule ID, how the problem
 could be exploited or exposed, and the corrected code. Say which inputs you traced and which you did
-not. If you find a real secret, tell the user that it must be revoked and replaced; removing it from
+not. If you find a real secret, tell the user that it must be revoked and replaced. Removing it from
 the file does not remove it from the repository history. This review covers the code only. It is not
 a compliance assessment, so do not state that the code meets any regulation or framework.

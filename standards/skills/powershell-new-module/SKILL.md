@@ -24,7 +24,7 @@ Read these before writing files, unless they are already loaded:
    result. Set `PowerShellVersion` and `CompatiblePSEditions` for the target. List exported functions
    by name. Take `Author`, `CompanyName`, and the copyright holder from
    `.github/powershell-attribution.md` when the project has one (DOC-18), and the project links from
-   the user or the repository; leave out what you do not know.
+   the user or the repository. Leave out what you do not know.
 4. Write the root module exactly as the module rules show it: a `#Requires -Version` line that
    matches the manifest's `PowerShellVersion` (MOD-08), strict mode, then `Classes`, `Private`, and
    `Public` dot-sourced in that order, failing the import if a file fails to load.
@@ -39,6 +39,6 @@ Read these before writing files, unless they are already loaded:
 
 List the files you created, the target version, and the results of the import check and the tests.
 For each new test, say which change to the code made it fail, or that it was not run against the
-fault. Do not add dependencies or CI workflows unless the user asked for them; mention them as
+fault. Do not add dependencies or CI workflows unless the user asked for them. Mention them as
 possible next steps instead. Every module generates its command help with PlatyPS (PLT-10): do that
 with the `powershell-module-help` skill, or say that it is still to do.

@@ -183,7 +183,7 @@ BeforeAll {
         }
     }
 
-    # Builds a minimal standards tree under a folder, for tests of the script's own behaviour.
+    # Builds a minimal standards tree under a folder, for tests of the script's own behavior.
     $newFixtureRepository = {
         param([string]$Root, [string]$RuleText, [string]$CoreText, [string]$SkillText)
 

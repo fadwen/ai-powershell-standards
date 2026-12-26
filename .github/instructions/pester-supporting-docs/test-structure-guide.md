@@ -2,7 +2,7 @@
 
 This guide covers where test files live, how each file loads what it needs, shared setup files, and
 tags. It supports rules TST-01 to TST-04 in
-[powershell-pester.instructions.md](../powershell-pester.instructions.md). The behaviour described
+[powershell-pester.instructions.md](../powershell-pester.instructions.md). The behavior described
 here was checked on Pester 6.3.0.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
@@ -77,7 +77,7 @@ Organize the tests of a project in this layout:
 - The subfolders of `TestData` are in
   [Test Data Management Guide](./test-data-guide.md#data-files).
 
-Pester does not require a layout; it runs every `*.Tests.ps1` file under the paths it is given. Two
+Pester does not require a layout. It runs every `*.Tests.ps1` file under the paths it is given. Two
 alternatives can each replace their counterpart above:
 
 - A small module keeps `Tests/Unit` and `Tests/Integration` flat, without the second level, or
@@ -94,7 +94,7 @@ alternatives can each replace their counterpart above:
 |   |-- PesterConfiguration.Development.psd1  settings that differ for one environment
 |   `-- PesterConfiguration.CI.psd1
 |-- Tests/
-|   `-- Results/                              reports of a run; not committed
+|   `-- Results/                              reports of a run, not committed
 ```
 
 ### What Goes in One File
@@ -172,9 +172,9 @@ The suffix is the `Run.TestExtension` option. It can be changed, but leave it at
 
 ### Test Names
 
-Name each test after the behaviour that it proves. The templates begin every name with `Should`,
-as in `'Should retry on transient failures'`. A name that states the behaviour directly, such as
-`'Retries on a transient failure'`, is the alternative that the samples of this guide use; keep one
+Name each test after the behavior that it proves. The templates begin every name with `Should`,
+as in `'Should retry on transient failures'`. A name that states the behavior directly, such as
+`'Retries on a transient failure'`, is the alternative that the samples of this guide use. Keep one
 form within a file. Write the name in single quotes unless it needs expansion (STY-21).
 
 ## Self-Contained Test Files
@@ -304,7 +304,7 @@ runs:
 | Variable or function defined inside `BeforeAll` | No | Yes |
 
 Nothing warns when top-level setup fails to reach the tests. A setup file written for Pester 6.1 has
-no `BeforeAll` and needs this change; see
+no `BeforeAll` and needs this change. See
 [Pester 6 Migration Guide](./v6-migration.md#the-setup-file-needs-a-beforeall).
 
 Two more requirements:
@@ -340,7 +340,7 @@ Each file is dot-sourced for one test file at a time, so a test under `Tests/Int
 the value that `Tests/Unit` set, whichever runs first.
 
 A folder that wants none of the setup above it starts its file with the `#pester:no-inherit`
-directive. That file still applies; the files above it do not:
+directive. That file still applies. The files above it do not:
 
 ```powershell
 # Tests/Docs/Pester.BeforeContainer.ps1
@@ -368,7 +368,7 @@ The search starts at `Run.RepoRoot` and nothing above it is considered. When the
 Pester finds the root from the current location, so a run started outside the repository, or in a
 checkout that has neither a `.git` folder nor a `.git` file, can miss the setup files without any
 message. Pester 6.2.0 does not find the root of a worktree or a submodule, where `.git` is a file.
-Set the option in scripts and CI jobs; see [Pester Configuration Guide](./pester-configuration.md#runreporoot).
+Set the option in scripts and CI jobs. See [Pester Configuration Guide](./pester-configuration.md#runreporoot).
 
 ## Hidden Folders and Excluded Paths
 
@@ -442,7 +442,7 @@ discovery-only run include the tagged tests.
 ### Finding Untagged Tests
 
 A discovery-only run with the `None` filter lists the tests that have no tag. Count the tests whose
-`ShouldRun` property is set; that is the property the filter sets.
+`ShouldRun` property is set. That is the property the filter sets.
 
 ```powershell
 # In a script in the Tests folder or in the build folder
@@ -468,7 +468,7 @@ if ($untagged.Count -gt 0) {
 
 Do not use `TotalCount` or `PassedCount` for this check:
 
-| Property | Behaviour with `Filter.Tag = 'None'` |
+| Property | Behavior with `Filter.Tag = 'None'` |
 | --- | --- |
 | `TotalCount` | Counts every discovered test and ignores the filter, so it is never zero for a suite that has tests. |
 | `PassedCount` | Counts untagged tests that ran and passed. It misses an untagged test that fails, and it is 0 with `Run.SkipRun`. |

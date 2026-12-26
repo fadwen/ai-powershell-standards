@@ -210,7 +210,7 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
   contexts `Parameter Validation`, `Core Functionality`, `Error Handling`, and
   `Performance Requirements`. Each `Describe` block carries the test type and a second tag
   (TST-04), and the test names begin with `Should`. The two short `Describe` blocks test one
-  behaviour each and have no contexts.
+  behavior each and have no contexts.
 - **Loading.** The first top-level `BeforeAll` imports the module from a path built on
   `$PSScriptRoot` (TST-02, TST-03). With the test file one folder deeper, add one more `Split-Path`.
   The second one mocks `Write-Verbose` and `Write-Information` at module level (TST-20).
@@ -230,11 +230,11 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
   on each path, and only the piped test proves that it collects first (FUN-25).
 - **Per-item failures.** The error stream is merged into the output and the records are counted
   (TST-17). `Should-Throw` would not see this error, because a module function ignores the error
-  preference that `Should-Throw` sets; with `-ErrorAction Stop` in the call it does. The test
-  between those two also passes `-ErrorAction Continue`, and asserts the order of the things that
-  were still returned and that every name was requested. The test under `Stop` has no return value
-  to assert, so it asserts the requests: one request in all, for the name that failed, and none
-  for the name after it. TST-41 asks for both tests, because the function ends at its report for a
+  preference that `Should-Throw` sets. With `-ErrorAction Stop` in the call, `Should-Throw` sees it.
+  The test between those two also passes `-ErrorAction Continue`, and asserts the order of the things
+  that were still returned and that every name was requested. The test under `Stop` has no return value
+  to assert, so it asserts the requests: one request in all, for the name that failed, and none for
+  the name after it. TST-41 asks for both tests, because the function ends at its report for a
   caller that asked to stop. None of them silences the command under test (TST-19).
 - **Performance.** `Should-BeFasterThan` sets the time limit. The scaling test compares 10 names
   with 100 and takes the best of three runs of each: measured once each, the ratio for the same

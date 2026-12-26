@@ -7,7 +7,7 @@ Issues and pull requests are welcome.
 - **A standard is wrong or out of date:** that is the most useful issue this repository can get.
   Say which rule ID or file, what it should say, and link the source, such as the PowerShell, Pester,
   PlatyPS, VS Code, Claude Code, or Codex documentation. Several files record the date their facts
-  were checked; a newer source outranks them.
+  were checked. A newer source outranks them.
 - **Generated code breaks a standard:** include the prompt or skill that was used, the tool that ran
   it (GitHub Copilot, Claude Code, or Codex), and the code it produced.
 - **A change:** open an issue first if it is more than a fix, so the shape can be agreed before the
@@ -101,7 +101,7 @@ another place inside the folder.
 CI runs the gate on Windows, Linux, and macOS, lints the Markdown, and scans the repository for
 credentials. Four of the five checks are required for `main`: a pull request cannot be merged
 until each of them has passed, and the ruleset lets no one bypass that. The gate on macOS is not
-required while GitHub's macOS runners are short: its job is often cancelled before it starts, and
+required while GitHub's macOS runners are short: its job is often canceled before it starts, and
 the run is then shown as failed though no test failed. Read its result when it has one.
 
 The scan is the script that the repository ships, `Tools/Invoke-CredentialScan.ps1`: with

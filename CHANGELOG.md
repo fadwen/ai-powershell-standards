@@ -40,6 +40,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules, the skills, and the Pester guides use American spelling, and have no semicolons in
+  their sentences, headings, and tables. The notice at the top of each generated file has two
+  sentences. SEC-55 has its four conditions in a list. No rule changed its meaning.
 - The full measurements for some rules are in new files under
   `.github/instructions/powershell-evidence/`, one for each rule file. The rule file keeps each
   conclusion and each caution. It names the rules that have evidence. The installer copies the new

@@ -63,7 +63,7 @@ jobs:
           # The logging examples write through the real module. Without it their tests are skipped.
           Install-PSResource -Name PSFramework -Version 1.15.479 -TrustRepository
 
-      # The tests cover four things besides the tools' own behaviour: generated instruction
+      # The tests cover four things besides the tools' own behavior: generated instruction
       # files match their sources, every code sample in them parses, the repository's own
       # PowerShell passes Test-StandardsCompliance.ps1, and its text passes
       # Test-WritingProfile.ps1.
@@ -83,7 +83,7 @@ jobs:
         uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           # Help Markdown that PlatyPS generates is left out. Its syntax fence has no language
-          # label and its module page puts the description on one line; both are rewritten on
+          # label and its module page puts the description on one line. Both are rewritten on
           # every update, so they cannot be corrected by hand.
           globs: |
             **/*.md

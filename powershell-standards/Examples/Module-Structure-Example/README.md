@@ -42,7 +42,7 @@ Returns the results for Billing and Reporting, and writes a non-terminating erro
 `-ErrorAction Stop` to end the command at the first error instead.
 
 Run `Get-Help Get-ExampleData -Full` for every parameter, and `Get-Help about_ModuleExample` for the
-behaviour that the examples above rely on.
+behavior that the examples above rely on.
 
 ## Layout
 

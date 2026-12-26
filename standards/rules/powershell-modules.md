@@ -86,7 +86,7 @@ ModuleName/
 
 Every PowerShell project follows this structure. Add other folders only when the module has
 something to put in them. A flat `Tests` folder, with the test files directly in it, is equally
-valid; the tags of TST-04 then tell the test types apart.
+valid. The tags of TST-04 then tell the test types apart.
 
 ### Manifest (MOD-02, MOD-03, MOD-04)
 
@@ -124,7 +124,7 @@ literal text `$(New-Guid)` and the manifest is rejected. Generate the value once
 
 The GUID above is a placeholder. Run `New-Guid` once and paste its output: every module needs its own
 GUID, and it never changes afterwards. Set `Author`, `CompanyName`, `Copyright`, the URIs, and
-`Tags` from what the user or the repository provides; do not invent them. Write the copyright year
+`Tags` from what the user or the repository provides. Do not invent them. Write the copyright year
 as a literal: `'(c) $(Get-Date -Format yyyy) ...'` stays that literal text too.
 
 When the project has `.github/powershell-attribution.md` (DOC-18), `Author` is its `Author` line,
@@ -150,7 +150,7 @@ the import would continue, leaving the module loaded with commands missing.
 Classes load first because a function file that uses a class as a parameter type needs the type to
 exist when the file is read. When the function file is read first, the import still succeeds and the
 function fails with `TypeNotFound` each time it is called. For the same reason such a file cannot be
-dot-sourced on its own in a test; import the module instead. A cast or a `::new()` call in a
+dot-sourced on its own in a test. Import the module instead. A cast or a `::new()` call in a
 function body is resolved at run time, so it works whichever file loads first. A function that only
 names a class in `[OutputType()]` writes the name as a string.
 
@@ -164,10 +164,10 @@ Use `5.1` only when the module is built for Windows PowerShell. Tested: Windows 
 refuses a root module that requires 7.6, with the error `ScriptRequiresUnmatchedPSVersion`.
 
 The loader can report each file it loads with `Write-Verbose`. Tested on PowerShell 7.6 and Windows
-PowerShell 5.1: `Import-Module -Verbose` does not show these lines; they appear when
+PowerShell 5.1: `Import-Module -Verbose` does not show these lines. They appear when
 `$VerbosePreference` is `'Continue'` in the session.
 
-The root module does not set `$ErrorActionPreference`; see ERR-02 in
+The root module does not set `$ErrorActionPreference`. See ERR-02 in
 `.github/instructions/powershell-error-handling.instructions.md`.
 
 ### Testing private functions (MOD-07)

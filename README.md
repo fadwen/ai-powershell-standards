@@ -18,7 +18,7 @@ The rules target PowerShell 7.6 (LTS), with Windows PowerShell 5.1 as a compatib
 project opts into, Pester 6, and Microsoft.PowerShell.PlatyPS 1.x. Statements in the rules about
 how PowerShell and Pester behave were measured, and each one names the releases that it was run on.
 The [version rules](.github/instructions/powershell-version.instructions.md) hold the support
-lifecycle, the features that differ between versions, the changes in behaviour, and the version of
+lifecycle, the features that differ between versions, the changes in behavior, and the version of
 each tool that the statements were last measured on.
 
 ## What is in it
@@ -239,7 +239,7 @@ anything changed. Two things to know before the first run:
   Actions to create and approve pull requests**. Without it the workflow cannot open the pull
   request.
 - `STANDARDS_REF` in the workflow file names the branch, tag, or commit to install from. It starts
-  as `main`; set it to a release tag, such as `v2.1.0`, or to a commit to decide when updates
+  as `main`. Set it to a release tag, such as `v2.1.0`, or to a commit to decide when updates
   arrive. [CHANGELOG.md](CHANGELOG.md) lists what each release changed.
 
 [Templates/Workflows](Templates/Workflows/README.md) describes the workflow's other settings and
@@ -280,21 +280,21 @@ give a pull request workflow, and the [Pester rules](.github/instructions/powers
 give the gate script that it runs. Ask an agent to "set up CI for this module" and the
 `powershell-ci-pipeline` skill adds both, or copy them from those files. The gate they describe:
 
-- installs PSScriptAnalyzer and Pester at fixed versions, and runs with the least permissions;
-- fails when PSScriptAnalyzer reports a problem;
-- fails when the Pester result is not `Passed`, which also catches a failed setup block and a file
-  that failed discovery, and fails when no tests ran;
-- fails below 80 percent coverage;
-- runs the tests in a shuffled order and prints the seed, so that a test that depends on another
-  one is found;
-- adds a Windows PowerShell 5.1 job when the project declares 5.1 support.
+- Installs PSScriptAnalyzer and Pester at fixed versions, and runs with the least permissions
+- Fails when PSScriptAnalyzer reports a problem
+- Fails when the Pester result is not `Passed`, which also catches a failed setup block and a file
+  that failed discovery, and fails when no tests ran
+- Fails below 80 percent coverage
+- Runs the tests in a shuffled order and prints the seed, so that a test that depends on another
+  one is found
+- Adds a Windows PowerShell 5.1 job when the project declares 5.1 support.
 
 The [CI integration guide](.github/instructions/pester-supporting-docs/cicd-integration.md) has the
 longer form, with test results and coverage uploaded as artifacts.
 
 This repository runs the same kind of gate on itself.
 [quality-gates-pr.yml](.github/workflows/quality-gates-pr.yml) runs
-[Invoke-QualityGate.ps1](Tools/Invoke-QualityGate.ps1) and markdownlint on every pull request; see
+[Invoke-QualityGate.ps1](Tools/Invoke-QualityGate.ps1) and markdownlint on every pull request. See
 [Work on this repository](#work-on-this-repository) for what the gate checks.
 
 ## Add your own rules
@@ -343,7 +343,7 @@ in place of `applyTo`. A skill of your own goes in a folder whose name does not 
 
 The script runs PSScriptAnalyzer with the settings file and adds checks that PSScriptAnalyzer does
 not have, such as `throw` in an advanced function. Each finding names the rule it breaks. A clean
-result does not prove that code follows every rule; many rules need a reader.
+result does not prove that code follows every rule. Many rules need a reader.
 
 The script does not check the files of another git checkout inside the folder: a worktree, a clone,
 or a submodule. A warning names each one. To check it, give its own folder as `-Path`. In a folder

@@ -21,7 +21,7 @@ characters only.
 - Run on PowerShell 7.6. Add a Windows PowerShell 5.1 job only when the project declares 5.1 support
   (CIC-03).
 - Leave out every PowerShell version that is past its end-of-support date (CIC-04). PowerShell 7.4
-  and 7.5 reached it on 10-Nov-2026; see
+  and 7.5 reached it on 10-Nov-2026. See
   [powershell-version.instructions.md](../powershell-version.instructions.md).
 
 Three facts about Pester 6.3.0 shape the gate:
@@ -54,7 +54,7 @@ Three more facts shape the jobs:
    and that version imports on every 7.4 release. Measured on Linux, macOS, and Windows with
    PowerShell 7.4.0 to 7.4.7 and 7.4.22. The assembly of Pester 6.3.0 refers to 7.4.0.0 as well,
    and it was imported and ran a test on PowerShell 7.4.0 on Windows. Hosted runners carry the
-   latest patch release, so this bites self-hosted agents and pinned container images; the pin on
+   latest patch release, so this bites self-hosted agents and pinned container images. The pin on
    Pester 6.3.0 (CIC-02) avoids it.
 
 ```text
@@ -68,15 +68,15 @@ validate (discovery only, fast)
 ## The Gate Script
 
 Keep the logic in one script, `Tests/Invoke-Tests.ps1`, that the pipeline and a developer both call.
-The standard one is the runner in
-[Test Execution Guide](./test-execution.md#the-test-runner-script): it takes the test type and the
-environment, writes the reports, and applies the gate. The pipelines in this guide call it. CI
-passes `-Environment CI`, and `-CodeCoverage` in the job that holds the coverage gate; without that
-switch the runner does not measure coverage.
+The standard one is the runner in [Test Execution
+Guide](./test-execution.md#the-test-runner-script): it takes the test type and the environment,
+writes the reports, and applies the gate. The pipelines in this guide call it. CI passes
+`-Environment CI`, and `-CodeCoverage` in the job that holds the coverage gate. Without that switch,
+the runner does not measure coverage.
 
 The script and the settings files are kept in the `Tests` folder, as the layout in
 [Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows. A `build`
-folder beside `Tests` is the alternative; both are one level below the repository root, so only the
+folder beside `Tests` is the alternative. Both are one level below the repository root, so only the
 path in each call changes.
 
 The alternative is the minimal script below: only the gate, with its reports. With it, each call
@@ -199,7 +199,7 @@ Notes on the script:
   script sets to 80 (TST-40), and lists the uncovered commands for each file when it fails.
 - Every path comes from `$PSScriptRoot`, so the script works from any current location.
 - `Run.RepoRoot` is set, so shared setup files are found even in a checkout that has no `.git`
-  folder; see [Pester Configuration Guide](./pester-configuration.md#runreporoot).
+  folder. See [Pester Configuration Guide](./pester-configuration.md#runreporoot).
 - `Run.Throw` and `Run.Exit` are left off. Either would end the script inside `Invoke-Pester` when a
   test fails, before the script can report the counts, and neither reports a run without tests.
 - When no test file exists under the test root, `Invoke-Pester` writes an error and returns nothing.
@@ -479,7 +479,7 @@ jobs:
   PowerShell 7 installed (`shell: pwsh`), and `windows-latest` also has Windows PowerShell 5.1
   (`shell: powershell`). Select the shell instead of installing a version.
 - When a step needs a specific release, assert it instead of assuming the runner image. The runner
-  script and the gate script do so with their `#requires -Version 7.6` line; an inline step does it
+  script and the gate script do so with their `#requires -Version 7.6` line. An inline step does it
   with a test:
 
   ```powershell
@@ -494,34 +494,34 @@ jobs:
   of the counts, and the coverage figure, to `GITHUB_STEP_SUMMARY`.
 - `Output.CIFormat = 'GithubActions'` makes Pester write `::error` and `::warning` annotations,
   which show a failure inline on the pull request diff. `Auto` detects GitHub Actions, but setting
-  the value explicitly is clearer; `Tests/PesterConfiguration.CI.psd1` sets it. The alternative is
+  the value explicitly is clearer. `Tests/PesterConfiguration.CI.psd1` sets it. The alternative is
   to set nothing and rely on `Auto`.
-- `fail-fast: false` keeps the failure of one platform from cancelling the others, so that the run
+- `fail-fast: false` keeps the failure of one platform from canceling the others, so that the run
   shows every platform that broke.
 - The cache key holds the Pester version and the hash of the `.psd1` files, so a new pin or a
   changed manifest fills the cache again.
 - The matrix covers Windows, Linux, and macOS (CIC-16). A project that supports one operating
-  system keeps one job; see [Alternative: One Job](#alternative-one-job).
+  system keeps one job. See [Alternative: One Job](#alternative-one-job).
 - The nightly schedule runs the same jobs without a commit (CIC-17), which finds a failure that
   comes from the runner image or from a dependency.
 - The PSScriptAnalyzer step uses the `PSGallery` preset, the rules that the PowerShell Gallery
   applies. The alternatives are `-Severity ParseError, Error, Warning` and the settings file of
-  the repository; see [powershell-cicd.instructions.md](../powershell-cicd.instructions.md).
+  the repository. See [powershell-cicd.instructions.md](../powershell-cicd.instructions.md).
   A severity list without `ParseError` passes a file that does not parse, whether it stands after
   the parameter or under the `Severity` key of a settings file (CIC-01).
 - The Codecov token comes from a repository secret (CIC-06). Codecov reads `JaCoCo` and
   `Cobertura` reports.
 - The credential scan is part of the security gate (CIC-12). It prints the file and the line of a
   match, never the matched text.
-- The integration and performance steps report a failure as a warning; see
+- The integration and performance steps report a failure as a warning. See
   [Failing Correctly](#failing-correctly).
 - The security and performance jobs (CIC-12, CIC-13) run the tests that TST-43 requires: security
   tests for credential handling and input validation, and performance tests for a function that
   processes more than 100 items. Remove a job whose test folder does not exist: a run that finds
   no test file fails.
 - `Run.Parallel` is experimental. The `-Parallel` switch of the unit test step is the owner's
-  default for fast feedback; without the switch the step runs the same tests sequentially.
-- Each action is referenced by a release tag (CIC-09). A full commit ID is the stricter choice; look
+  default for fast feedback. Without the switch, the step runs the same tests sequentially.
+- Each action is referenced by a release tag (CIC-09). A full commit ID is the stricter choice. Look
   the ID up and write the tag after it in a comment.
 
 ### Alternative: One Job
@@ -800,17 +800,17 @@ stages:
 
 Notes on the pipeline:
 
-- The `PS5` leg is for a project that declares Windows PowerShell 5.1 support (CIC-03); remove it
-  otherwise. `pwsh: true` runs a step in PowerShell 7, and on a Windows agent `pwsh: false` runs
-  it in Windows PowerShell 5.1. With that leg, the first line of the runner is
-  `#requires -Version 5.1`.
+- The `PS5` leg is for a project that declares Windows PowerShell 5.1 support (CIC-03). If the
+  project does not declare it, remove the leg. `pwsh: true` runs a step in PowerShell 7, and on a
+  Windows agent `pwsh: false` runs it in Windows PowerShell 5.1. With that leg, the first line of
+  the runner is `#requires -Version 5.1`.
 - The Windows job installs with `Set-PSRepository` and `Install-Module`, which work in both legs.
   A job that runs only PowerShell 7, such as the Linux job, uses `Install-PSResource` (VER-08).
 - The path filters keep a change that touches only `README.md` or `docs/` from starting a build.
 - `PublishTestResults@2` reads the NUnit report, and both publish tasks run with
   `condition: always()` so that a failed run still shows its results.
 - Pester detects Azure Pipelines and writes failures as logging commands. The CI configuration
-  file can set `Output.CIFormat = 'AzureDevops'` to state it; no option has to be set.
+  file can set `Output.CIFormat = 'AzureDevops'` to state it. No option has to be set.
 - Tag the tests that run on every platform `CrossPlatform`. `-Tag` replaces the tag of the test
   type, so the Linux job runs the tests under `Tests/Unit` that have that tag.
 - The deployment stage runs after the test and security stages, on the main branch. The rule for
@@ -920,7 +920,7 @@ Build URL: ${BUILD_URL}
 ```
 
 The `post` block mails a summary of the build and of the test counts after every run. The coverage
-step publishes the JaCoCo report; which step does this depends on the coverage plugin that is
+step publishes the JaCoCo report. Which step does this depends on the coverage plugin that is
 installed.
 
 ### GitLab CI
@@ -944,7 +944,7 @@ variables:
 #
 # Container images: the mcr.microsoft.com/powershell images are deprecated. PowerShell now ships
 # inside the .NET SDK images: mcr.microsoft.com/dotnet/sdk:10.0 carries PowerShell 7.6 (.NET 10
-# LTS). Microsoft publishes these for development and testing only; build and maintain your own
+# LTS). Microsoft publishes these for development and testing only. Build and maintain your own
 # image for production pipelines.
 test:windows:
   stage: test
@@ -998,7 +998,7 @@ The `coverage:` pattern reads the figure from the line `Code Coverage: <figure>%
 prints in its summary, and GitLab shows it on the merge request. It reads the runner's own line,
 not the output of Pester.
 
-Check which PowerShell version an image contains before you rely on it; the `#requires` line of the
+Check which PowerShell version an image contains before you rely on it. The `#requires` line of the
 script fails the job when the version is too old.
 
 As in Azure Pipelines, the deployment jobs of Jenkins and GitLab run from the main branch after the
@@ -1017,7 +1017,7 @@ $env:TEST_RESULTS_PATH = './Tests/Results'
 ```
 
 `POWERSHELL_TELEMETRY_OPTOUT` stops PowerShell from sending telemetry from the build agent. Pester
-does not read the other three; they are shared names for the scripts of the pipeline. Pin the Pester
+does not read the other three. They are shared names for the scripts of the pipeline. Pin the Pester
 version in one variable, `PESTER_VERSION`, as the GitHub Actions workflow does.
 
 Collect the reports with the same patterns in every pipeline:
@@ -1043,7 +1043,7 @@ $artifacts = @{
 | Codecov | Any | `JaCoCo` or `Cobertura` |
 
 Pester writes one test result format for each run. To write a second one, convert the result object
-with `Export-NUnitReport` or `Export-JUnitReport`; see
+with `Export-NUnitReport` or `Export-JUnitReport`. See
 [Pester Configuration Guide](./pester-configuration.md#test-results).
 
 The `CoverageGutters` format was removed. Every coverage report is now relative to the repository
@@ -1111,7 +1111,7 @@ $configuration.Run.Parallel = $true
 
 Splitting into two jobs is the default: a parallel job without coverage for feedback, and a
 sequential job with the coverage gate. A parallel run measures coverage with breakpoints, not with
-the profiler, so keep the coverage gate in the sequential job; but measure before assuming that
+the profiler, so keep the coverage gate in the sequential job. But measure before assuming that
 either is faster.
 
 `Run.Parallel` is experimental. The alternative, for a project that does not turn it on, is the one
@@ -1121,7 +1121,7 @@ sequential job of the gate script. Details are in
 ## Settings Files in CI
 
 When the script loads Pester settings from a `.psd1` file, a misspelled key is an error when the
-configuration is created, so the build fails on it without a check of its own; see
+configuration is created, so the build fails on it without a check of its own. See
 [Pester Configuration Guide](./pester-configuration.md#checking-what-was-loaded). A seed that
 Pester 6.2.0 printed does not replay its order on 6.3.0.
 
@@ -1131,7 +1131,7 @@ Pester 6.2.0 printed does not replay its order on 6.3.0.
 - The pipeline calls one script, and the script tests for no tests, for `Result`, and for
   coverage.
 - A discovery-only job runs first, and the other jobs depend on it.
-- Coverage is measured in a sequential job; a parallel job measures none.
+- Coverage is measured in a sequential job. A parallel job measures none.
 - Every action is referenced by a release tag or a full commit ID (CIC-09).
 - The test folder is named in one place.
 - Every script sets `$ErrorActionPreference = 'Stop'` and fails by throwing.

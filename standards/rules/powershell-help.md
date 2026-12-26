@@ -1,7 +1,7 @@
 # PowerShell help and comments
 
 These rules apply to every `.ps1` and `.psm1` file. They cover comment-based help and ordinary
-comments. Help for commands that a module exports is built from Markdown; that process is described
+comments. Help for commands that a module exports is built from Markdown. That process is described
 in `.github/instructions/powershell-platyps.instructions.md`.
 
 ## Rules
@@ -16,9 +16,9 @@ in `.github/instructions/powershell-platyps.instructions.md`.
   it and any `#requires` line. In a script without a `param()` block, two blank lines separate the
   help block from a function that follows it.
 - **DOC-04** Write new help as a `<# ... #>` block. Help written as consecutive `#` lines is equally
-  valid; do not convert it, and keep a blank line between it and any comment above it.
+  valid. Do not convert it, and keep a blank line between it and any comment above it.
 - **DOC-05** Help MUST describe what the code does. Performance figures, compliance claims, and
-  behaviour that the code does not have MUST NOT be invented. If a fact is not known, leave it out.
+  behavior that the code does not have MUST NOT be invented. If a fact is not known, leave it out.
 - **DOC-06** `.OUTPUTS` names the same type as `[OutputType()]`. `.INPUTS` names the type that can be
   piped in, or says `None`.
 - **DOC-07** Help MUST NOT contain a version number, a date, or a change history. An author name is
@@ -46,7 +46,7 @@ in `.github/instructions/powershell-platyps.instructions.md`.
 - **DOC-13** Full help SHOULD have at least three examples of increasing complexity: basic use, an
   advanced scenario with several parameters, and use in a pipeline with other commands.
 - **DOC-14** The text after an example's blank line SHOULD state the scenario, the expected output
-  or behaviour, and the use case, on the labelled lines `DESCRIPTION:`, `OUTPUT:`, and `USE CASE:`.
+  or behavior, and the use case, on the labeled lines `DESCRIPTION:`, `OUTPUT:`, and `USE CASE:`.
   A `DURATION:` line is added only for a time that was measured.
 - **DOC-15** `.NOTES` holds security considerations (permissions and data handling), performance
   characteristics, and known limitations with their workarounds. It holds the author's name, blog,
@@ -155,7 +155,7 @@ Without the blank line after the first comment, `Get-Help Get-Example` shows no 
 
 **DOC-08.** `Get-Help` adds the prompt to the first line of an example, so do not type one. Text after
 the blank line is shown as the description. PowerShell 7 shows every line before the blank line as
-code; Windows PowerShell 5.1 shows only the first line as code, which is why the command comes first.
+code. Windows PowerShell 5.1 shows only the first line as code, which is why the command comes first.
 
 ```powershell
 <#
@@ -188,7 +188,7 @@ function Get-Widget {
 }
 ```
 
-**DOC-12 to DOC-16.** The labelled layout, shortened to one parameter and one example:
+**DOC-12 to DOC-16.** The labeled layout, shortened to one parameter and one example:
 
 ```powershell
 <#
@@ -233,7 +233,7 @@ Test-Connection
 Tested on PowerShell 7.6 and Windows PowerShell 5.1: `Get-Help` keeps these lines and the blank
 lines between them, and lists each `.LINK` as one related link.
 
-**DOC-18.** The attribution file is a list of labelled lines that the project fills in:
+**DOC-18.** The attribution file is a list of labeled lines that the project fills in:
 
 ```markdown
 - Author: Alex Example
@@ -244,7 +244,7 @@ lines between them, and lists each `.LINK` as one related link.
 ```
 
 New help then ends its `.NOTES` with the lines that have a value. `Company` is empty, so it is left
-out; `Copyright holder` belongs to the manifest only:
+out. `Copyright holder` belongs to the manifest only:
 
 ```powershell
 <#
@@ -318,7 +318,7 @@ on the function, and give the attribute a justification:
 
 ```powershell
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
-    'PSAvoidUsingWriteHost', '', Justification = 'The menu needs colour.')]
+    'PSAvoidUsingWriteHost', '', Justification = 'The menu needs color.')]
 [CmdletBinding()]
 param()
 ```
@@ -326,5 +326,5 @@ param()
 The justification says why the rule does not apply at that place. It keeps that reason when the
 line is too long (STY-09), and a review reports an attribute that has no justification and a
 justification whose reason is missing or is no longer true, as it does for an exception comment.
-The `powershell-review` and `powershell-security-review` skills read the suppressions for that;
+The `powershell-review` and `powershell-security-review` skills read the suppressions for that.
 `Invoke-ScriptAnalyzer -SuppressedOnly` lists them with their justifications.

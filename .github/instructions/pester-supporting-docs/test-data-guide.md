@@ -3,7 +3,7 @@
 This guide covers the data that tests use: cases for `-ForEach`, data files, files that a test
 creates, and helper functions that build objects. It supports rules TST-02, TST-03, TST-12, TST-30,
 and TST-31 in [powershell-pester.instructions.md](../powershell-pester.instructions.md). The
-behaviour described here was checked on Pester 6.3.0.
+behavior described here was checked on Pester 6.3.0.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -72,7 +72,7 @@ it cannot be empty. In every other case TST-30 requires a list that is not empty
 
 Pester 6 discovers and runs one file at a time, and in a parallel run each file has its own
 runspace. A file therefore cannot use data or a helper that another test file loaded. Build the
-data in the file's own `BeforeDiscovery`, or in a shared setup file; see
+data in the file's own `BeforeDiscovery`, or in a shared setup file. See
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 ## Case Format
@@ -156,7 +156,7 @@ stable.
 
 A seeded generator returns the same values on every run. With the seed below, the three cases were
 563, 218, and 838 on PowerShell 7.6 and on Windows PowerShell 5.1. `Get-ThingSummary` is the
-function of the [performance test template](./performance-test-template.md); it emits one object
+function of the [performance test template](./performance-test-template.md). It emits one object
 for each state, with the number of things in that state.
 
 ```powershell
@@ -194,8 +194,8 @@ Describe 'Get-ThingSummary' -Tag 'Unit', 'Public' {
 }
 ```
 
-`Get-Random -SetSeed` also repeats its values, but it reseeds the generator of the whole session;
-an object of `[System.Random]` keeps the seed to the code that owns it.
+`Get-Random -SetSeed` also repeats its values, but it reseeds the generator of the whole session.
+An object of `[System.Random]` keeps the seed to the code that owns it.
 
 When the code under test reads the clock, the test mocks `Get-Date`:
 
@@ -450,7 +450,7 @@ function Clear-TestDataCache {
 
 Add a method and a wrapper function for each further kind of object that the suite needs, such as
 servers, configurations, API responses, and log entries. `SaveTestData` writes a data set to a file
-for a test that needs one; pass it a folder under `$TestDrive` (TST-03). The attribute on
+for a test that needs one. Pass it a folder under `$TestDrive` (TST-03). The attribute on
 `New-TestUserList` is explained under
 [Functions That Build Test Objects](#functions-that-build-test-objects).
 

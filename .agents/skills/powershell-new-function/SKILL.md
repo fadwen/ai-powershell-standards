@@ -21,7 +21,7 @@ Read these before writing code, unless they are already loaded:
 2. Choose the name. Use a verb that `Get-Verb` lists and a singular noun. Search the repository for an
    existing function with that name or purpose before creating a new one.
 3. Decide where the file goes. In a module, an exported function goes in `Public/<Name>.ps1` and its
-   name is added to `FunctionsToExport` in the manifest; an internal one goes in `Private/<Name>.ps1`.
+   name is added to `FunctionsToExport` in the manifest. An internal one goes in `Private/<Name>.ps1`.
    Outside a module, put it where the user asked.
 4. Write the function in the shape of the function template: help first, `[CmdletBinding()]`,
    `[OutputType()]`, typed and validated parameters, a `process` block for pipeline input, `try` and

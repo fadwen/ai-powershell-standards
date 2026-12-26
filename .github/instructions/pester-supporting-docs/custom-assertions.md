@@ -1,7 +1,7 @@
 # Custom Assertion Guide
 
 How to add an assertion to the `Should-*` family with `New-ShouldAssertion`. That command was added
-in Pester 6.1 and does not exist in 6.0. Every statement about behaviour was checked by running it
+in Pester 6.1 and does not exist in 6.0. Every statement about behavior was checked by running it
 on Pester 6.3.0. The built-in assertions are described in the [assertion guide](./assertion-guide.md).
 
 The older mechanism, `Add-ShouldOperator`, extends only the classic `Should -Be` syntax and stops at
@@ -178,7 +178,7 @@ Every other key fills the token of the same name, such as `<Untagged>`. Values a
 Pester formats them: a string in quotes, a collection as `@(...)`, a type name as `[int]`.
 
 - `<because>` is filled only when `Because` is in `data`. Declaring a `-Because` parameter is not
-  enough; pass its value on, as both functions above do.
+  enough. Pass its value on, as both functions above do.
 - Write the comma before `<because>`, as in `Expected <expected>,<because> but got <actual>.` The
   sentence then reads correctly with and without a reason.
 - A token for a custom key must match the key's case. With the key `Untagged`, `<Untagged>` is
@@ -296,7 +296,7 @@ To load them for every test file, put the same import in a `BeforeAll` block of
 `Pester.BeforeContainer.ps1` in the repository root. It must be inside `BeforeAll`: top-level code in
 that file runs during discovery only. The [configuration guide](./pester-configuration.md) describes
 `Run.RepoRoot`, where Pester starts looking for that file. Pester marks the setup file as
-experimental; the import in each test file's own `BeforeAll` needs no such file.
+experimental. The import in each test file's own `BeforeAll` needs no such file.
 
 ## Test The Assertion Itself
 

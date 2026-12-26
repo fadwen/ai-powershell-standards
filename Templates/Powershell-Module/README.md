@@ -3,7 +3,7 @@
 A module to copy and rename, laid out as the PowerShell standards in this repository ask. As shipped,
 it exports one function, `Get-TemplateFunction`, which returns the settings that
 `Configuration/DefaultConfiguration.psd1` defines for an environment. The function is there to show
-the shape of a module; replace it with your own.
+the shape of a module. Replace it with your own.
 
 ## Requirements
 

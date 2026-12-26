@@ -17,7 +17,7 @@ The collection and string rules are in `.github/instructions/powershell-style.in
    unmeasured.
 3. Look for the causes that usually dominate:
    - An array grown with `+=` inside a loop, or a string extended with `+=` about 100 times or
-     more. Below that, `+=` on a string is fine (STY-22); do not report it.
+     more. Below that, `+=` on a string is fine (STY-22). Do not report it.
    - A command called once for each item when it accepts all items at once, or a remote or disk call
      inside a loop that could be made once outside it.
    - Filtering with `Where-Object` what the source command could have filtered.
@@ -33,5 +33,5 @@ The collection and string rules are in `.github/instructions/powershell-style.in
 ## Report
 
 Give the measurements before and after, with the input size and the PowerShell version, for each
-change you kept. Performance figures MUST come from runs you made; do not estimate percentages. List
+change you kept. Performance figures MUST come from runs you made. Do not estimate percentages. List
 what you tried that did not help.

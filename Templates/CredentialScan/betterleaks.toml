@@ -1,5 +1,5 @@
 # Configuration of the credential scan that .github/scripts/Invoke-CredentialScan.ps1 runs with
-# betterleaks. The script passes this file with --config; betterleaks does not load it by itself.
+# betterleaks. The script passes this file with --config. betterleaks does not load it by itself.
 #
 # The rules are the built-in rules of the betterleaks version that the scan uses. This file adds
 # two exceptions to one of them, 'generic-password', which reports a value that is assigned to a

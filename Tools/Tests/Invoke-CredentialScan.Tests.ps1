@@ -2006,7 +2006,7 @@ Describe 'The credential scan of this repository' -Tag 'Unit' {
 
         $whatToDo = 'read what the credential scan then writes after "Left out of this scan"'
         $reason = "the default configuration of betterleaks changed: $whatToDo, and pin the new content"
-        $readSha256 = 'a428b76748c1fb67bc8094cfa899298d8ef0c6c2fb902ac6c392aca34d571e2d'
+        $readSha256 = '877f0d1d34730c33cd7077326fe873908545da93f6b9ea619064e5e0e55d971c'
         $contentSha256 | Should-Be $readSha256 -Because $reason
     }
 

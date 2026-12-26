@@ -20,7 +20,7 @@ holds the rules, a pull request workflow, and a publishing workflow.
 4. Put the test gate in a script in the repository, `Tests/Invoke-Tests.ps1` unless the project
    keeps its build scripts elsewhere, so that developers can run the same check locally. Use the
    runner in `.github/instructions/pester-supporting-docs/test-execution.md`, and pass
-   `-CodeCoverage` in the job that holds the coverage gate; the alternative is the minimal gate in
+   `-CodeCoverage` in the job that holds the coverage gate. The alternative is the minimal gate in
    `.github/instructions/powershell-pester.instructions.md`, which takes no parameters. Set its test
    path and coverage paths to the project's real folders.
 5. If the repository has no `PSScriptAnalyzerSettings.psd1`, offer to add the one shown in the CI
@@ -34,7 +34,7 @@ holds the rules, a pull request workflow, and a publishing workflow.
 ## Report
 
 Say which files you added or changed, what each job runs, and what you were able to run locally. A
-workflow is not verified until it has run on the CI system; say so, and do not claim that it passes.
+workflow is not verified until it has run on the CI system. Say so, and do not claim that it passes.
 Do not add publishing, signing, or deployment steps unless the user asked for them. When the
 project has no credential scan (CIC-23), say so and name the `powershell-credential-scan` skill. Do
 not add a scan unasked: it uses the project's CI time, and the user chooses the scanner.
