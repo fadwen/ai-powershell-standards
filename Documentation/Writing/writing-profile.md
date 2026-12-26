@@ -82,7 +82,7 @@ reader. `CONTRIBUTING.md` has the procedure.
   a vertical list do not count toward this limit.
 - **WRT-12** Start with what the reader knows. Then add what is new (6.1, 6.2).
 - **WRT-13** Use a vertical list for three or more conditions, items, or actions that are not single
-  words (4.3).
+  words (4.3). Short noun phrases can stay in one sentence that keeps its limit.
 - **WRT-14** Write a vertical list in this form (4.3):
   - A colon ends the text before the list.
   - Each item starts with an uppercase letter, unless it starts with code.

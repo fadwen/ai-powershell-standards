@@ -40,6 +40,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about README files have shorter sentences and lists. RDM-05 now says directly that a
+  README has no marketing text. No requirement and no rule ID changed.
 - The rules, the skills, and the Pester guides use American spelling, and have no semicolons in
   their sentences, headings, and tables. The notice at the top of each generated file has two
   sentences. SEC-55 has its four conditions in a list. No rule changed its meaning.

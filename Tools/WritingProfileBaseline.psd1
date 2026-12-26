@@ -154,10 +154,6 @@
     'standards/rules/powershell-pull-requests.md' = @{
         SentenceLength = 4
     }
-    'standards/rules/powershell-readme.md' = @{
-        RejectedWord = 1
-        SentenceLength = 5
-    }
     'standards/rules/powershell-security.md' = @{
         ParagraphLength = 1
         SentenceLength = 23
