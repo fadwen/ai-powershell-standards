@@ -136,6 +136,11 @@ two, or three among the reserved names. It says that Windows reads the superscri
 That was not measured. On the test computer, Windows 11, `GetFullPath()` returned an ordinary path
 for them, for `COM1`, and for `NUL.txt`, and the device path only for `NUL`.
 
+## SEC-32
+
+The sample ran with stand-ins for the certificate and the signing command. No file was signed with
+it.
+
 ## SEC-54
 
 A file made with `Set-Content` alone under the user profile inherited three entries, for `SYSTEM`,

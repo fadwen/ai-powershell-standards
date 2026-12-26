@@ -6,8 +6,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- SEC-54 says that the permissions of a file for a secret are set before the secret is written. The
-  requirement was only in a note.
+- SEC-54 and SEC-55 say that the permissions of a file for a secret are set before the secret is
+  written. The requirement was only in a note.
 - FUN-10 also covers a class of the module. FUN-13 says that the help of a command whose purpose is
   to change its input says so. FUN-32 says what counts as a refusal when a command compares the
   answer with a word. The three requirements were only in notes.
