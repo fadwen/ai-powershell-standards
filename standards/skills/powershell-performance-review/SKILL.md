@@ -15,7 +15,7 @@ The rules about collections and strings are in `.github/instructions/powershell-
 2. Measure before you change anything. Use `Measure-Command` around the code with realistic input.
    Repeat the run several times. When you cannot run the code, say so and present your suggestions as
    unmeasured.
-3. Look for the usual causes:
+3. Look for the causes that usually take the most time:
    - An array that the code extends with `+=` inside a loop.
    - A string that the code extends with `+=` about 100 times or more. Below that, `+=` on a string is
      fine (STY-22). Do not report it.

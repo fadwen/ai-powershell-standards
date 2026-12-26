@@ -11,7 +11,8 @@ the rules, a workflow for pull requests, and a workflow for publishing.
 ## Steps
 
 1. Look at what exists: the workflow files, a build script, the test folder, and the module manifest.
-   When a workflow exists, extend it. Do not add a second one that does the same job.
+   When an existing workflow already runs the checks of the project, extend it. Do not add a second one
+   that does the same job.
 2. Find what the project supports in its manifest and its `#requires` lines:
    - PowerShell 7.6 only, or Windows PowerShell 5.1 as well.
    - The operating systems.
@@ -29,8 +30,10 @@ the rules, a workflow for pull requests, and a workflow for publishing.
    gate, pass `-CodeCoverage`.
 
    The alternative is the minimal gate in `.github/instructions/powershell-pester.instructions.md`,
-   which has no parameters. In both gates, set the test path and the coverage paths to the real
-   folders of the project.
+   which has no parameters. Set these paths to the real folders of the project:
+   - In the minimal gate, the test path and the coverage paths.
+   - In the runner, the coverage paths of `PesterConfiguration.psd1`, and `$testRoot` when the tests are
+     not in `Tests`.
 5. When the repository has no `PSScriptAnalyzerSettings.psd1`, offer to add the one in the CI rules.
    First say that the file can cause many layout findings in the existing code.
 6. When the repository has no `.gitattributes` file, add one that contains `* text=auto eol=lf`
