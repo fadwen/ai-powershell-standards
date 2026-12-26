@@ -29,7 +29,7 @@ These rules apply to a project's `README.md`.
   PowerShell 5.1 only when the project is tested on it.
 - **RDM-03** Every command in a README MUST run as written against the current code. It MUST be
   valid for the PowerShell version that the project declares.
-- **RDM-04** A README MUST NOT contain invented content, such as:
+- **RDM-04** A README MUST NOT contain invented content. Do not write any of these:
 
   - A badge for a CI pipeline that does not exist.
   - A coverage or performance figure that was not measured.
@@ -232,13 +232,12 @@ such as a fixed coverage percentage, is invented content.
 **RDM-07.** The overview is plain description. Return-on-investment statements and other business
 claims are marketing text (RDM-05).
 
-**RDM-09, RDM-15.** Give a figure for memory, disk space, the network, or performance only when it
-has a source. The source is a measurement or the declaration of a dependency. In each other case,
-omit the row (RDM-04).
+**RDM-09, RDM-15.** Give a memory, disk space, network, or performance figure only when you measured
+it or a dependency declares it. In each other case, omit the row (RDM-04).
 
 **RDM-11.** For an organization's own deployment system, show the command that the system really
-uses. `Get-Module -Name ModuleName -ListAvailable` can verify an installation. For a manual
-download, use `Get-AuthenticodeSignature`.
+uses. The verification step can be `Get-Module -Name ModuleName -ListAvailable`. For a manual
+download, it can be `Get-AuthenticodeSignature`.
 
 **RDM-13.** An example that runs the commands unattended starts with
 `$ErrorActionPreference = 'Stop'` (ERR-01). When a command raises a terminating error,

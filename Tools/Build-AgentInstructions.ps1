@@ -176,6 +176,8 @@ function Get-RuleEntry {
     A rule is a list item that starts with an ID in bold, such as '- **ERR-10** ...'. The lines that
     follow it with an indentation of two spaces or more belong to the same rule, such as the items of
     a nested list and their second lines. An empty line belongs to it when such a line comes next.
+    A line with less indentation directly after a line of a rule is a terminating error, because
+    Markdown shows it as a part of the rule.
 
     .PARAMETER Text
     Markdown text of a rule file, with LF line endings.
@@ -217,6 +219,19 @@ function Get-RuleEntry {
             }
             $ruleLines.Add($line)
             continue
+        }
+
+        # Markdown still shows any other line that directly follows a rule as a part of it.
+        $ordinal = [System.StringComparison]::Ordinal
+        $isOutside = ($emptyLineCount -gt 0 -or $line.StartsWith('- ', $ordinal) -or
+            $line.StartsWith('#', $ordinal))
+        if ($null -ne $ruleId -and -not $isOutside) {
+            $message = "Rule $ruleId continues on a line without an indentation of two spaces: '$line'."
+            $exception = [System.IO.InvalidDataException]::new($message)
+            $category = [System.Management.Automation.ErrorCategory]::InvalidData
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                $exception, 'RuleLineNotIndented', $category, $ruleId)
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
         $emptyLineCount = 0
 

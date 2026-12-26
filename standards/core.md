@@ -8,9 +8,9 @@ that you state. **MAY** is a permission.
 
 - Apply them to code that you write or change. Do not reformat or rewrite code that the task does
   not touch.
-- An explicit instruction from the user takes precedence. If it breaks a MUST, say which one. Record
-  a departure that is meant to stay in the code (DOC-22). Leave a recorded departure as it is, and
-  do not record one that the user did not decide.
+- An explicit instruction from the user takes precedence. If it breaks a MUST, say which one. When a
+  departure is meant to stay, record it in the code (DOC-22). Leave a recorded departure as it is,
+  and do not record one that the user did not decide.
 - Do not invent facts, such as module names, version numbers, measurements, links, or authors. Ask,
   or omit the fact.
 - When you can run commands, run PSScriptAnalyzer and the tests before you report the work as done.
@@ -79,7 +79,7 @@ are the test template in `.github/instructions/powershell-pester.instructions.md
 What the template shows:
 
 - Help is the first thing in the body. It covers every parameter, the input, and the output.
-- `begin` does the work that is necessary once. Its `catch` ends the function with
+- `begin` does the work that runs once and must succeed. Its `catch` ends the function with
   `$PSCmdlet.ThrowTerminatingError($_)`, which keeps the original error.
 - When the function detects a problem itself, it makes an `ErrorRecord` with its own ID and
   category.

@@ -28,8 +28,8 @@ They match the history of those repositories, so a new pull request reads like t
 - **PRQ-10** Use Conventional Commits, `<type>(<scope>): <subject>`, for commit messages and for the
   title of the pull request. A squash merge turns the title into the commit on the default branch.
 - **PRQ-11** The type is `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `ci`, `build`, or
-  `chore`. The title of a release is `release: X.Y.Z`. The subject is imperative and in lower case.
-  It has at most 72 characters and no period at the end.
+  `chore`. A release has the form `release: X.Y.Z`. The subject is imperative and in lower case. It
+  has at most 72 characters and no period at the end.
 - **PRQ-12** Wrap the body of a commit message at 72 columns, and explain why the change was
   necessary. Mark a breaking change with `!` after the type or scope and with a `BREAKING CHANGE:`
   footer. The footer says what a caller must do. You MUST NOT wrap a pull request description or a
@@ -63,7 +63,8 @@ They match the history of those repositories, so a new pull request reads like t
 - **PRQ-34** When a check fails and you cannot correct it, open the pull request as a draft. Name
   the check in the body.
 - **PRQ-35** When a change applies a layout or length rule across existing code, say under
-  Verification how you checked the meaning. A check that now passes does not show it.
+  Verification how you checked the meaning. A check that now passes does not show that the meaning
+  is the same.
 
 ### Body
 
@@ -100,7 +101,7 @@ files it touched.
 
 **PRQ-12.** In a pull request description or a comment, GitHub shows each line break inside a
 paragraph or a list item. In a Markdown file of a repository, it joins the lines. Text that is
-wrapped like those files thus becomes short broken lines in a comment.
+wrapped like those files thus becomes short broken lines after you post it.
 
 This was measured on 2026-11-18 with GitHub's Markdown API. `gfm` mode, which renders a comment,
 gave one `<br>` for each wrapped line. `markdown` mode, which renders a file, gave none. A
@@ -120,13 +121,13 @@ As a quick check, imagine the text in a changelog. If it reads oddly there, rewr
 
 **PRQ-33.** Each file that the standards install has a "Generated from" notice or a name that starts
 with `powershell-`. The next update replaces these files. A repository that has
-`.github/workflows/sync-copilot-standards.yml` uses these standards, and each run of that workflow
-replaces the installed files.
+`.github/workflows/sync-copilot-standards.yml` installs these standards, and each run of that
+workflow replaces the installed files.
 
 **PRQ-35.** A check for line length or synopsis length also passes for text that was cut until it
 fit. Compare each text that the change shortened with what it said before. Such a text is a
 synopsis, an error message, a comment, or the justification of a suppression. Say that you did this,
-and for how many of them. STY-09 and DOC-10 ask the same of the text itself.
+and for how many of them. The text itself keeps its content, as STY-09 and DOC-10 ask.
 
 **PRQ-40.** Use this shape:
 

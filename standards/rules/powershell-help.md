@@ -13,8 +13,8 @@ comments. Help for the commands that a module exports comes from Markdown.
 - **DOC-02** In a function, the help block is the first thing inside the function body, before
   `[CmdletBinding()]`.
 - **DOC-03** In a script, the help block comes before the `param()` block. Put a blank line between
-  it and a `#requires` line. In a script without a `param()` block, put two blank lines between the
-  help block and a function that follows it.
+  the help block and a `#requires` line. In a script without a `param()` block, put two blank lines
+  between the help block and a function that follows.
 - **DOC-04** Write new help as a `<# ... #>` block. Help that uses consecutive `#` lines is equally
   valid. Do not convert it. Keep a blank line between such help and a comment above it.
 - **DOC-05** Help MUST describe what the code does. It MUST NOT contain an invented performance
@@ -72,8 +72,8 @@ comments. Help for the commands that a module exports comes from Markdown.
 
   The author's name, blog, LinkedIn address, and other profiles are there only when the user gives
   them or the project's attribution file lists them (DOC-07, DOC-18).
-- **DOC-16** Use one `.LINK` keyword for each reference: related commands, the online documentation
-  of the command, and Microsoft documentation.
+- **DOC-16** List the references, with one `.LINK` keyword for each: related commands, the online
+  documentation of the command, and Microsoft documentation.
 - **DOC-17** When they were measured, help documents the typical execution time, the memory use, and
   the scalability. It states no performance figure that was not measured (DOC-05).
 - **DOC-18** When the project has `.github/powershell-attribution.md`, take the author details from
@@ -88,10 +88,11 @@ comments. Help for the commands that a module exports comes from Markdown.
 - **DOC-21** A comment MUST stay true when read on its own. A file MUST NOT refer to a conversation,
   a review, or an earlier version of the code.
 - **DOC-22** Record a deliberate departure from a rule in a comment of this form:
-  `# Exception to <rule ID>: <reason>`. Put it directly above the statement or at the end of its
-  line. One comment names one rule, and the reason says why the rule does not fit there. The user
-  decides an exception. You MUST NOT add such a comment to make a check pass or to settle a review
-  finding. It MUST NOT name a security rule (SEC), because a security finding is always reported.
+  `# Exception to <rule ID>: <reason>`. Put the comment directly above the statement or at the end
+  of its line. One comment names one rule, and the reason says why the rule does not fit there. The
+  user decides an exception. You MUST NOT add such a comment to make a check pass or to settle a
+  review finding. It MUST NOT name a security rule (SEC), because a security finding is always
+  reported.
 
 ## Notes and examples
 
