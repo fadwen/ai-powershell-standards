@@ -22,7 +22,8 @@ loaded. Every rule has an ID such as `ERR-10`. Cite it.
       `catch` that returns an empty answer, is a finding when its result guards a
       `Remove-*` or a `Set-*` call, decides what is kept or reused, or becomes a count or a state
       in a report (STY-52). So is a listing made with `-Filter` or a wildcard path there, under
-      `-ErrorAction Stop` as well.
+      `-ErrorAction Stop` as well. So is a check that covers less than the removal that it decides
+      (STY-53).
    2. Error handling: the ERR rules, in particular `throw` in advanced functions, a missing
       `-ErrorAction Stop` inside `try`, and empty or silent `catch` blocks.
    3. Security: the SEC rules.

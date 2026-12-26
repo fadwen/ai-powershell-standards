@@ -988,8 +988,8 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
                 Should-BeCollection -Count 1
         }
 
-        It 'Reports STY-36 when a file with a non-ASCII string has no byte order mark' {
-            $code = "'caf$([char]0xE9)'"
+        It 'Reports STY-36 when a file for Windows PowerShell 5.1 with a non-ASCII string has no byte order mark' {
+            $code = "#requires -Version 5.1`n`n'caf$([char]0xE9)'"
             $filePath = & $newFixtureFile -Code $code -FileName 'Fixture.ps1'
 
             $findings = @(& $complianceScript -Path $filePath -PassThru)

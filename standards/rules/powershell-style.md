@@ -440,7 +440,7 @@ array unless it has `[AllowEmptyCollection()]`.
 `ConvertFrom-Json` on Windows PowerShell 5.1 is such a command: it writes a JSON array as one
 object. On 5.1, `@()` around the call thus counts one item for each array. With parentheses inside,
 as in `@(($json | ConvertFrom-Json))`, PowerShell 7 counts some arrays incorrectly, such as
-`[[1,2]]`.
+`[[1,2]]`. `@()` around a variable gives the same counts.
 
 Neither form counts each shape on both versions. Keep the array whole, and do not let the pipeline
 carry its elements. `-NoEnumerate` does that on PowerShell 7, and Windows PowerShell 5.1 does it

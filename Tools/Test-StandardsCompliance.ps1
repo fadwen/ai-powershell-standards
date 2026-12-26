@@ -112,7 +112,6 @@ $analyzerRulesByRuleId = @{
     'STY-03' = @('PSAvoidLongLines')
     'STY-04' = @('PSUseConsistentWhitespace')
     'STY-05' = @('PSAvoidTrailingWhitespace')
-    
     'STY-10' = @('PSUseApprovedVerbs', 'PSUseSingularNouns')
     'STY-13' = @('PSAvoidAssignmentToAutomaticVariable')
     'STY-14' = @('PSAvoidUsingCmdletAliases', 'PSAvoidUsingPositionalParameters')
