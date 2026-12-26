@@ -256,7 +256,7 @@ nothing. The two valid forms of PLT-07 are not interchangeable:
 
 | Target | Form |
 | --- | --- |
-| A command in this module, or an `about_` topic | `- [Get-Thing]()` |
+| A topic that `Get-Help` can resolve by itself, such as a command in this module or an `about_` topic | `- [Get-Thing]()` |
 | Any other target | `- [Title](https://example.com/page)` |
 
 The pattern above allows empty parentheses so that the bare form passes.
