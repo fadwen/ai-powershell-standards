@@ -6,6 +6,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- SEC-54 and SEC-55 say that the permissions of a file for a secret are set before the secret is
+  written. The requirement was only in a note.
 - FUN-10 also covers a class of the module. FUN-13 says that the help of a command whose purpose is
   to change its input says so. FUN-32 says what counts as a refusal when a command compares the
   answer with a word. The three requirements were only in notes.
@@ -67,6 +69,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The rules about security have shorter sentences and lists. SEC-11 has the conditions of its
+  exception in a list. The SEC-12 note no longer has the result of each error preference. The
+  evidence file has these results. No rule ID and no other requirement changed.
 - The rules about functions have shorter sentences and lists. The FUN-28 note no longer has the
   result of each command for an escaped name, or for a name that matches no other column. The
   evidence file has these results. No rule ID and no other requirement changed.
