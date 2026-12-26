@@ -84,7 +84,8 @@ The calls had other results for an object that has `Price[USD]` with the value 3
 column that the pattern matches:
 
 - `Select-Object -Property $name` returned an object without properties on PowerShell 7. On 5.1 the
-  object had the property `Price[USD]`, and its value was `$null`.
+  object had the property `Price[USD]`, and its value was `$null`. It wrote no error, with and
+  without strict mode.
 - `Where-Object -Property $name -EQ -Value 3` returned no row. Outside strict mode it wrote no
   error, and under strict mode it wrote the error `PropertyNotFound`.
 
@@ -105,3 +106,7 @@ with the same three properties and on the same three versions:
 
 `-ExcludeProperty` is the only one that took the escaped name as the column. A script block that
 reads the property gave the right result with each command, on all three versions.
+
+`Format-Table`, `Format-List`, and `ConvertTo-Html` with the calculated property of the sample each
+showed the column `Price[USD]` with its value. The object that the last sample builds had the
+columns `Id`, `PriceU`, and `PriceS`.

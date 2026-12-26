@@ -1,7 +1,7 @@
 # CI pipelines for PowerShell projects
 
-These rules apply to workflow files, to the files of another CI pipeline, and to the build scripts
-that they call. They apply in a repository that contains PowerShell code.
+These rules apply in a repository that contains PowerShell code. The rules cover workflow files, the
+files of other CI systems, such as Azure DevOps, and the build scripts that these files call.
 
 ## Rules
 
@@ -10,11 +10,11 @@ that they call. They apply in a repository that contains PowerShell code.
   checks. An analyzer call that filters by severity, with the `-Severity` parameter or with the
   `Severity` key of its settings, MUST name `ParseError` in the list.
 - **CIC-02** Install build tools at a fixed version, for example
-  `Install-PSResource -Name Pester -Version 6.3.0`. An unpinned install can change what a passing
-  build means.
-- **CIC-03** Run PowerShell steps with `shell: pwsh`. When the project declares Windows PowerShell 5.1
-  support, add a job that runs the tests under 5.1 (`shell: powershell` on a Windows runner). Do not
-  add one otherwise.
+  `Install-PSResource -Name Pester -Version 6.3.0`. An install without a fixed version can change
+  what a passing build means.
+- **CIC-03** Run PowerShell steps with `shell: pwsh`. When the project declares Windows PowerShell
+  5.1 support, add a job that runs the tests under 5.1 (`shell: powershell` on a Windows runner).
+  Otherwise, do not add one.
 - **CIC-04** A build matrix MUST NOT include a PowerShell version that is past its end-of-support
   date.
 - **CIC-05** A script of a CI pipeline sets `$ErrorActionPreference = 'Stop'` at the top, and throws
@@ -22,7 +22,8 @@ that they call. They apply in a repository that contains PowerShell code.
   acts on the failure that the variable reports.
 - **CIC-06** Secrets come from the CI system's secret store and reach a step as environment
   variables. A secret MUST NOT be in a workflow file or in the log.
-- **CIC-07** Give each job the least permissions it needs with an explicit `permissions` block.
+- **CIC-07** Give each job the least permissions that it needs, with an explicit `permissions`
+  block.
 - **CIC-08** Publish a module only from a tagged release. Take the API key from a secret.
 - **CIC-09** Reference an action by a release tag or a full commit ID, never by a branch name such as
   `@main`.
@@ -44,8 +45,10 @@ that they call. They apply in a repository that contains PowerShell code.
   monitoring system, send the findings to it.
 - **CIC-13** A performance gate compares execution time and memory use with recorded baselines, for
   the code that has performance tests (TST-43).
-- **CIC-14** A documentation gate validates the README. The CI pipeline SHOULD also generate a
-  status report and a deployment summary for each run, and keep the runbooks current.
+- **CIC-14** A documentation gate validates the README. The CI pipeline SHOULD also do these things:
+
+  - Generate a status report and a deployment summary for each run.
+  - Keep the runbooks current.
 - **CIC-23** A credential scan does these things:
 
   - It reads the history of every branch and tag as well as the files of the checkout.
@@ -53,8 +56,8 @@ that they call. They apply in a repository that contains PowerShell code.
   - It first finds a value that the job plants outside the repository.
   - It writes no value that it finds to the log.
 
-  Where a project has a second reader, it requires one for a change to the ignore file, the
-  configuration, or the workflow of the scan.
+  When a project has a second reader, it requires a review by that person for a change to the scan.
+  A change to the ignore file, the configuration, the script, or the workflow is such a change.
 
 ### Jobs and triggers
 
@@ -68,17 +71,21 @@ that they call. They apply in a repository that contains PowerShell code.
 
 ### Release and deployment
 
-- **CIC-18** Automated publishing derives the semantic version from the commit messages, publishes
-  prerelease versions from development branches, and generates the release notes from the
-  changelog.
+- **CIC-18** Automated publishing does these things:
+
+  - It derives the semantic version from the commit messages.
+  - It publishes prerelease versions from development branches.
+  - It generates the release notes from the changelog.
 - **CIC-19** When the project requires signed code, the CI pipeline signs it. The certificate comes
   from secure storage, and a timestamp server is configured. The CI pipeline checks the signature
   after it signs.
 - **CIC-20** A CI pipeline that deploys promotes a build through development, testing, staging, and
-  production, with manual approval before staging and before production.
-- **CIC-21** Monitor build performance and track deployment metrics.
-- **CIC-22** An Azure DevOps pipeline is a multi-stage pipeline with approval gates, a variable
-  group for each environment, and secrets taken from Azure Key Vault.
+  production, with manual approval before staging and several manual approvals before production.
+- **CIC-21** Monitor build performance. Track deployment metrics.
+- **CIC-22** A CI pipeline in Azure DevOps has several stages, approval gates, a variable group for
+  each environment, and secrets from Azure Key Vault. It also has parallel jobs for the PowerShell
+  versions under test, artifact management and retention, and automated rollback when a deployment
+  fails.
 
 ## Notes and examples
 
@@ -156,8 +163,8 @@ The runner and the Pester settings files are kept in the `Tests` folder. A `buil
 same in either folder.
 
 **CIC-02.** A fixed version also avoids a known failure. Pester 6.0.0, 6.0.1, and 6.1.0 do not
-import on PowerShell 7.4.0 to 7.4.4. This affects self-hosted agents and container images with a
-fixed version. The error is
+import on PowerShell 7.4.0 to 7.4.4. The failure affects self-hosted agents and container images
+that stay on one of these PowerShell versions. The error is
 `Cannot convert the "PesterConfigurationDeserializer" value of type "System.String" to type "System.Type"`.
 
 Pester 6.2.0 imports on each 7.4 release that was measured, 7.4.0 to 7.4.7 and 7.4.22. Pester 6.3.0
@@ -236,9 +243,9 @@ jobs:
 
 ### Failing correctly (CIC-05)
 
-`Invoke-Pester` sets `$LASTEXITCODE` to the number of failures, and the runner fails the step on a
-non-zero value. Before a script resets it to zero, the script must throw for every failure.
-Otherwise, the step passes with failing tests.
+`Invoke-Pester` sets `$LASTEXITCODE` to the number of failures, and the GitHub runner fails the step
+on a non-zero value. Before a script resets `$LASTEXITCODE` to zero, it must throw for every
+failure. Otherwise, the step passes with failing tests.
 
 The integration and performance steps of the CI guide report a failed test as a warning and let the
 build continue. Such a step resets `$LASTEXITCODE` to zero only after it writes the warning.
@@ -246,8 +253,8 @@ build continue. Such a step resets `$LASTEXITCODE` to zero only after it writes 
 ### Line endings (CIC-11)
 
 Without a `.gitattributes` file, git decides the line endings of a checkout from each computer's
-settings. GitHub's Windows runners check text files out with CRLF, and Linux runners with LF. Take a
-test that compares the text of a file with a here-string, or with text built in the test. It then
+settings. GitHub's Windows runners check text files out with CRLF, and Linux runners with LF. A test
+can compare the text of a file with a here-string, or with text built in the test. Such a test then
 passes on one runner and fails on the other (STY-34).
 
 ```text
@@ -295,7 +302,7 @@ Linux, macOS, and Windows:
 - trufflehog ends with exit code 0 for a folder that does not exist, where betterleaks ends with 1.
   A configuration can also omit more than was meant. Thus the job must first find a value in the
   form of a key that it makes outside the repository. The job builds the value from parts, so that
-  no file contains it.
+  no file of the repository contains it.
 - A scanner does not report every value that has the form of a key. trufflehog omitted a few of
   1,500 random values in the form of a Stripe key or of a GitHub token. Such a value contains a
   word, for example `code`, `user`, or `hash`, in any letter case. The job therefore makes several
@@ -304,7 +311,7 @@ Linux, macOS, and Windows:
   too:
 
   - In betterleaks and gitleaks, `disabledRules` disables a built-in rule.
-  - In both, a rule that the file defines replaces the built-in rule of the same name.
+  - In both, a rule that the configuration defines replaces the built-in rule of the same name.
   - In both, a file that the configuration extends has exceptions of its own.
   - betterleaks also takes a `filter` and a `prefilter`, each an expression.
 
@@ -331,10 +338,10 @@ Linux, macOS, and Windows:
   `--ignore-gitleaks-allow`, `--no-allow-signatures`, or `--no-ignore-tag`.
 - A line of `.betterleaksignore` is the SHA-256 of a value. It omits that value in every place: in
   every file, in every commit, and under every rule. A line of `.gitleaksignore` names one place.
-  betterleaks ignores a line in any other form with a warning, and then reports the finding that the
-  line was written for again.
-- A scanner is a release archive and not a module. Pin it by its version and by the SHA-256 of
-  the archive, because a release tag can be moved to other content.
+  When a line of `.betterleaksignore` has another form, betterleaks ignores it with a warning.
+  betterleaks then reports again the finding that the line was written for.
+- A scanner is a release archive and not a module. Name its version and the SHA-256 of the archive,
+  because a release tag can be moved to other content.
 - trufflehog writes every value that it finds into its output, as text and as JSON. With `--redact`,
   betterleaks and gitleaks write `REDACTED` in its place. The log of a public repository is public
   (CIC-06). The report of betterleaks still contains the SHA-256 of each value, which is the
@@ -352,32 +359,33 @@ disables that check with `--validate=false` and `--analyze=false` for betterleak
 betterleaks 2 does not accept the files of betterleaks 1. It ends with an error for a configuration
 that contains `[[allowlists]]`, which a `filter` replaces. It ignores a fingerprint in the form
 `commit:file:rule:line`. The scan script therefore runs one major version of each scanner. A project
-updates the version in its workflow, its configuration, and its ignore file in one change.
+changes three things together: the version in its workflow, its configuration, and its ignore file.
 
 The scan reads its ignore file, its configuration, and its own script from the commit that it scans.
-On a pull request, that is the pull request's own copy. A change can therefore omit the finding that
-it adds. The scan guards against an accident, not against an author who wants to avoid the scan.
+On a pull request, that is the pull request's own copy. A change can therefore make the scan omit
+the finding that the change adds. The scan guards against an accident, not against an author who
+wants to avoid the scan.
 
-Two things show what the scan omits:
+Two things keep the omitted findings visible:
 
-- The scan says in every run how much the ignore file and the configuration omit.
-- A change to one of those files, or to the workflow, is reviewed as a change to what the scan
-  reports.
+- Each run that completes says how much the ignore file and the configuration omit.
+- A change to the ignore file, the configuration, the script, or the workflow is reviewed as a
+  change to what the scan reports.
 
-Where a project has a second reader, it requires one for those paths (CIC-23). It can do so, for
+When a project has a second reader, it requires a review for those files (CIC-23). It can do so, for
 example, with CODEOWNERS entries and the branch rule "Require review from Code Owners". GitHub's
 documentation says this about them:
 
-- An entry requires nothing without that rule.
+- An entry requires nothing without that branch rule.
 - The code owners are taken from the base branch.
 - An author cannot approve their own pull request.
 
-In a repository with one maintainer, no rule binds the author. The line that the scan writes is then
-the check to read.
+In a repository with one maintainer, no branch rule binds the author. The line that the scan writes
+is then the check to read.
 
 The standards ship a scan that does all of this, for the one of the three scanners that the project
-chooses. The installer adds it only on request, because its workflow uses the project's CI time.
-`Install-CopilotStandards.ps1 -IncludeCredentialScan <scanner>` writes
+chooses. The installer adds it only on request, because the workflow of the scan uses the project's
+CI time. `Install-CopilotStandards.ps1 -IncludeCredentialScan <scanner>` writes
 `.github/scripts/Invoke-CredentialScan.ps1`, a workflow that runs it, and a configuration for the
 scanner. The `powershell-credential-scan` skill adds the scan to a project and reads what its first
 run reports. A project whose own scan works keeps it.
@@ -496,7 +504,7 @@ Server 2025, and macOS 15 images on 2026-11-17.
 - Versioning: the next semantic version comes from the commit messages (PRQ-10 to PRQ-12). A
   development branch publishes a prerelease version. The release notes come from `CHANGELOG.md`
   (MOD-12).
-- Code signing: keep the certificate in secure storage, and configure a timestamp server. After you
+- Code signing: keep the certificate in secure storage. Configure a timestamp server. After you
   sign, check each signature. Use the certificate type that each environment needs.
 - Environment promotion:
 
@@ -533,5 +541,4 @@ Environment Deployments
 PowerShell Gallery Publishing
 ```
 
-It also has parallel jobs for the PowerShell versions under test, artifact management and
-retention, and automated rollback when a deployment fails.
+CIC-22 says what the CI pipeline has besides these stages.
