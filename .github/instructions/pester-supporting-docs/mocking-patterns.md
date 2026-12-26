@@ -677,8 +677,9 @@ its failure message shows the whole sequence.
 ## Shared Mocks
 
 Each test file declares the mocks it needs (TST-02). When many files need the same set, put it in a
-function and load that function from `Pester.BeforeContainer.ps1`, the setup file that Pester runs
-for every test file below its folder:
+function. When the user asks or the project already has the file, load the function from
+`Pester.BeforeContainer.ps1` (TST-48). Otherwise, load it in the `BeforeAll` of each test file. Pester
+runs the setup file for every test file below its folder:
 
 ```powershell
 # Tests/TestHelpers/MockFactory.ps1
@@ -720,9 +721,8 @@ BeforeAll {
 
 ## Global Mocks (Experimental)
 
-`Mock.Global` is off by default, and the Pester rules say not to enable an experimental option
-unless the user asks. When it is on, a mock reaches the command from every module and script, not
-from one caller:
+`Mock.Global` is off by default. Unless the user asks, do not enable it (TST-48). When it is on, a
+mock reaches the command from every module and script, not from one caller:
 
 ```powershell
 $configuration = New-PesterConfiguration

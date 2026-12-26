@@ -16,7 +16,7 @@
         SentenceLength = 10
     }
     '.github/instructions/pester-supporting-docs/mocking-patterns.md' = @{
-        SentenceLength = 13
+        SentenceLength = 12
     }
     '.github/instructions/pester-supporting-docs/performance-test-template.md' = @{
         RejectedWord = 1
@@ -37,7 +37,7 @@
         SentenceLength = 18
     }
     '.github/instructions/pester-supporting-docs/test-structure-guide.md' = @{
-        SentenceLength = 20
+        SentenceLength = 19
     }
     '.github/instructions/pester-supporting-docs/unit-test-template.md' = @{
         ParagraphLength = 1
@@ -120,10 +120,6 @@
     }
     'standards/pointer.md' = @{
         SentenceLength = 1
-    }
-    'standards/rules/powershell-pester.md' = @{
-        RejectedWord = 1
-        SentenceLength = 16
     }
     'standards/rules/powershell-style.md' = @{
         RejectedWord = 2
