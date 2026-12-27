@@ -15,6 +15,11 @@ The script does not pass on these findings of PSScriptAnalyzer:
 - PSMissingModuleManifestField, for a .psd1 file whose one statement is a hashtable without a key.
   PSScriptAnalyzer takes such a data file for a module manifest. An empty file that is meant as a
   manifest is thus not reported either.
+- PSUseBOMForUnicodeEncodedFile, for a file that does not run on Windows PowerShell 5.1 (STY-36).
+  A file runs on it when its own #requires -Version line names a version before 6. A file without
+  that line takes the declaration of the nearest module manifest, in its folder or in a folder
+  above. The manifest declares it when PowerShellVersion names a version before 6, or when
+  CompatiblePSEditions has Desktop.
 - PSAvoidUsingComputerNameHardcoded, PSReviewUnusedParameter, and
   PSUseDeclaredVarsMoreThanAssignments, in a test file. Those rules report false findings there.
 
@@ -248,6 +253,58 @@ $isEmptyDataFile = {
     $tables.Count -eq 1 -and $tables[0].KeyValuePairs.Count -eq 0 -and $dataAst.EndBlock.Statements.Count -eq 1
 }
 
+# STY-36 asks for a byte order mark only in a file that also runs on Windows PowerShell 5.1. A file
+# says so with its own #requires -Version line. A file without that line takes the declaration of
+# the nearest module manifest, in its folder or in a folder above (VER-02). A file for which
+# nothing declares a version targets PowerShell 7.6 (VER-01).
+$runsOnWindowsPowerShell = {
+    param([string]$LiteralPath)
+
+    $fileAst = [Parser]::ParseFile($LiteralPath, [ref]$null, [ref]$null)
+    $ownVersion = $fileAst.ScriptRequirements?.RequiredPSVersion
+    if ($null -ne $ownVersion) {
+        return $ownVersion.Major -lt 6
+    }
+
+    $folder = [System.IO.Path]::GetDirectoryName($LiteralPath)
+    while ($folder) {
+        $foundManifest = $false
+        foreach ($candidate in [System.IO.Directory]::GetFiles($folder, '*.psd1')) {
+            try {
+                $data = Import-PowerShellDataFile -LiteralPath $candidate -ErrorAction Stop
+            } catch {
+                # A data file that cannot be read can be the manifest that declares 5.1. The answer
+                # that keeps the finding is the safe one.
+                return $true
+            }
+
+            if (-not $data.ContainsKey('ModuleVersion')) {
+                continue
+            }
+
+            $foundManifest = $true
+            $declaredVersion = $null
+            $hasOldVersion = ($data.ContainsKey('PowerShellVersion') -and
+                [version]::TryParse([string]$data['PowerShellVersion'], [ref]$declaredVersion) -and
+                $declaredVersion.Major -lt 6)
+            $hasDesktop = ($data.ContainsKey('CompatiblePSEditions') -and
+                @($data['CompatiblePSEditions']) -contains 'Desktop')
+            if ($hasOldVersion -or $hasDesktop) {
+                return $true
+            }
+        }
+
+        # The nearest manifest decides. The root of a repository is the last folder to look in.
+        $isRepositoryRoot = Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath '.git')
+        if ($foundManifest -or $isRepositoryRoot) {
+            return $false
+        }
+        $folder = [System.IO.Path]::GetDirectoryName($folder)
+    }
+
+    $false
+}
+
 $blockingFindingCount = 0
 
 foreach ($file in $files) {
@@ -266,6 +323,10 @@ foreach ($file in $files) {
     foreach ($record in Invoke-ScriptAnalyzer @analyzerParameters) {
         $ruleName = [string]$record.RuleName
         if ($ruleName -eq 'PSMissingModuleManifestField' -and (& $isEmptyDataFile -LiteralPath $filePath)) {
+            continue
+        }
+        $isBomFinding = $ruleName -eq 'PSUseBOMForUnicodeEncodedFile'
+        if ($isBomFinding -and -not (& $runsOnWindowsPowerShell -LiteralPath $filePath)) {
             continue
         }
         $ruleId = $ruleName
