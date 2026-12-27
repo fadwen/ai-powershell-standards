@@ -44,7 +44,8 @@ A comment on a line does not omit that line. By default, each scanner skips a li
 marker: gitleaks:allow, betterleaks:allow, or trufflehog:ignore. betterleaks also skips a line with
 the marker of gitleaks. Such a line is in no count of this script. Thus each scanner runs with the
 option that reports the line: --ignore-gitleaks-allow, --no-allow-signatures, or --no-ignore-tag.
-The ignore file or the configuration omits a value, and the scan counts it there.
+To omit a value, use the ignore file or the configuration. The scan counts each value that they
+omit.
 
 The script gives each scanner a configuration file and an ignore file from the root of the
 repository, when they exist:
@@ -71,10 +72,10 @@ writes no such warning, because the count would not include what that scan repor
 why.
 
 For betterleaks and gitleaks, the script does not read the count from the text of the configuration.
-That text can write a setting in more than one way. It scans a second time without the
-configuration, and counts the places that only that scan reports, by rule. With -Verbose, it names
-each of those places. The script does not scan a second time for a configuration that contains only
-a title and the built-in rules.
+That text can write a setting in more than one way. The script scans a second time without the
+configuration, and counts the places that only that scan reports, by rule. With -Verbose, the script
+names each of those places. The script does not scan a second time for a configuration that contains
+only a title and the built-in rules.
 
 .PARAMETER Scanner
 The scanner to run: betterleaks, gitleaks, or trufflehog.
@@ -127,8 +128,8 @@ None.
 .OUTPUTS
 PowerShellStandards.CredentialFinding. One object for each finding, with Scanner, Source, Rule,
 File, Line, Commit, and Fingerprint properties. Source is History or Files. Fingerprint is the
-line that leaves the finding out when it is added to the ignore file. The objects are written
-before the error that ends the script when there is a finding.
+line to add to the ignore file to omit the finding. The script returns the objects before the error
+that ends the script when there is a finding.
 #>
 [CmdletBinding()]
 [OutputType('PowerShellStandards.CredentialFinding')]
@@ -244,11 +245,19 @@ if (-not (Get-Command -Name git -CommandType Application -ErrorAction SilentlyCo
 # --- The repository ----------------------------------------------------------------------------
 
 $startPath = if ($RepositoryPath) { Convert-Path -LiteralPath $RepositoryPath } else { $PSScriptRoot }
-$topLevel = & git -C $startPath rev-parse --show-toplevel 2>$null
+# git ends here for a folder outside a repository, for a repository without a work tree, and for a
+# repository that git refuses for its owner. The remedy differs, and only the line that git writes
+# says which case it is. The message therefore has that line, and the script does not read it.
+$topLevelOutput = @(& git -C $startPath rev-parse --show-toplevel 2>&1)
 if ($LASTEXITCODE -ne 0) {
-    $advice = 'Give a folder of a git repository as RepositoryPath.'
-    throw "'$startPath' is not inside a git repository. Exit code $LASTEXITCODE. $advice"
+    $gitLine = "$($topLevelOutput | Select-Object -First 1)".Trim()
+    $problem = "git gave no work tree to scan for '$startPath'. Exit code $LASTEXITCODE."
+    $advice = 'Give a folder in the work tree of a git repository as RepositoryPath, or correct what git reports.'
+    throw "$problem $advice git wrote: $gitLine"
 }
+$topLevel = $topLevelOutput |
+    Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } |
+    Select-Object -First 1
 $repositoryRoot = Convert-Path -LiteralPath $topLevel
 
 $shallow = & git -C $repositoryRoot rev-parse --is-shallow-repository
@@ -281,14 +290,14 @@ $ignoreFile = & $resolveOptionalFile @ignoreArguments
 Write-Verbose "Repository: $repositoryRoot. Configuration: $configFile. Ignore file: $ignoreFile."
 
 # gitleaks applies the .gitleaksignore of the folder that it scans besides the file that it is
-# given. With another file named, what the one in the root leaves out would be in no count.
+# given. With another file named, what the one in the root omits would be in no count.
 if ($Scanner -eq 'gitleaks' -and $ignoreFile) {
     $rootIgnoreFile = Join-Path -Path $repositoryRoot -ChildPath $definition.IgnoreFile
     $hasRootIgnoreFile = Test-Path -LiteralPath $rootIgnoreFile -PathType Leaf
     if ($hasRootIgnoreFile -and (Convert-Path -LiteralPath $rootIgnoreFile) -ne $ignoreFile) {
         $problem = "gitleaks also applies '$rootIgnoreFile', besides the ignore file that IgnorePath names"
         $advice = 'Keep the entries in one of the two files, and remove the other file or omit IgnorePath.'
-        throw "$problem, and this scan would not count what that file omits. $advice"
+        throw "$problem. This scan would not count what '$rootIgnoreFile' omits. $advice"
     }
 }
 

@@ -441,7 +441,10 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result = & $invokeScan -Parameters $parameters
             $callsPath = Join-Path -Path (Split-Path -Path $standIn -Parent) -ChildPath 'calls.jsonl'
 
-            $result.Problem.Exception.Message | Should-BeLikeString '*gitleaks also applies*.gitleaksignore*'
+            # The message names the file in the root two times: as the file that gitleaks applies, and
+            # as the file whose entries the scan would not count.
+            $expected = '*gitleaks also applies*.gitleaksignore*would not count what*.gitleaksignore* omits.*'
+            $result.Problem.Exception.Message | Should-BeLikeString $expected
             Test-Path -LiteralPath $callsPath | Should-BeFalse
         }
 
@@ -654,7 +657,39 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result = & $invokeStandInScan -Scanner 'gitleaks' -Repository $folder -StandIn $standIn
 
-            $result.Problem.Exception.Message | Should-BeLikeString '*is not inside a git repository*'
+            $expected = '*git gave no work tree to scan for*Give a folder in the work tree*git wrote: ?*'
+            $result.Problem.Exception.Message | Should-BeLikeString $expected
+        }
+
+        It 'Says what git wrote for a repository that has no work tree' {
+            $bare = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            & $invokeGit -Path $TestDrive -Arguments 'init', '--quiet', '--bare', $bare
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'gitleaks')
+
+            $result = & $invokeStandInScan -Scanner 'gitleaks' -Repository $bare -StandIn $standIn
+
+            # The folder is a repository, so the message must not say that it is none. The line of git
+            # names the work tree, which is the cause.
+            $result.Problem.Exception.Message | Should-BeLikeString '*git gave no work tree to scan for*'
+            $result.Problem.Exception.Message | Should-BeLikeString '*or correct what git reports. git wrote: ?*'
+            $result.Problem.Exception.Message | Should-NotBeLikeString '*not inside a git repository*'
+        }
+
+        It 'Says what to do when git is not installed' {
+            $repository = & $newRepository
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'gitleaks')
+            $emptyFolder = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            $null = New-Item -Path $emptyFolder -ItemType Directory
+            $savedPath = $env:PATH
+            try {
+                $env:PATH = $emptyFolder
+                $result = & $invokeStandInScan -Scanner 'gitleaks' -Repository $repository -StandIn $standIn
+            } finally {
+                $env:PATH = $savedPath
+            }
+
+            $expected = 'git was not found.*Install git, or add its folder to PATH.'
+            $result.Problem.Exception.Message | Should-BeLikeString $expected
         }
     }
 

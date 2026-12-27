@@ -262,7 +262,7 @@ function Get-PagedResponse {
     Requests the first page, and follows each link that a reply marks as rel="next" in its Link
     header. Writes the body of each page as text. The function sends the credential in the request
     with every page, and only to the scheme, host, and port of the first request. A next link to
-    another host, or to a page that was already requested, is a terminating error. So is a redirect
+    another host, or to a page that it already requested, is a terminating error. So is a redirect
     or a failed request.
 
     .PARAMETER Request
@@ -810,15 +810,15 @@ under `standards/examples`:
 function New-PrivateFile {
     <#
     .SYNOPSIS
-    Creates a file that only the current user can read, before a secret is written to it.
+    Creates a file that only the current user can read, to keep a secret in.
 
     .DESCRIPTION
     Creates an empty file, or takes the file that is already there and keeps its content. Sets its
     permissions so that only the current user has access. On Windows, the file inherits no
     permissions and keeps one entry, for the current user. On Linux and macOS, the file mode becomes
     read and write for the owner only. The caller writes the secret afterwards, so it is never on
-    disk under the permissions of the folder. A file that cannot be created or restricted is a
-    terminating error, and a file that this call created is then removed.
+    disk under the permissions of the folder. A file that it cannot create or restrict is a
+    terminating error, and it then removes a file that this call created.
 
     .PARAMETER LiteralPath
     Path of the file. Wildcard characters are not expanded. The folder must exist.

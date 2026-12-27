@@ -36,8 +36,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   add a member to it or change its properties, unless that is the purpose of the command. To add a
   property, the function returns a new object. `Add-Member` on the input left the new property on
   the caller's object, and a second call wrote `MemberAlreadyExists`.
-- FUN-28: a property name that comes from data is not passed to a parameter that takes a property
-  name. Such a parameter reads the name as a wildcard pattern:
+- FUN-28: a parameter that takes a property name reads the name as a wildcard pattern. A property
+  name that comes from data is not passed to such a parameter:
 
   - `-Property` of `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`,
     `Compare-Object`, `ConvertTo-Html`, and the `Format-` commands.
@@ -53,10 +53,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `-ceq`, `-in`, `-contains`, and a `switch` clause treat a composed and a decomposed accented
   letter as equal, and ignore a soft hyphen. A `@{}` key does so on Windows PowerShell 5.1 and not
   on PowerShell 7. `-Unique` keeps `a` and `A` apart on `Select-Object` and not on `Sort-Object`.
-- FUN-07: a script block that is made in one place and run later reads the values it was made for.
-  In a loop that means `.GetNewClosure()`, without which every block reads the last value. A closed
-  block no longer sees a private function and the `$script:` state of its module. The note says so,
-  and how to give the block both.
+- FUN-07: a script block that is made in one place and run later reads the values that it was made
+  for. In a loop that means `.GetNewClosure()`, without which every script block reads the last
+  value. A closed script block no longer sees a private function and the `$script:` state of its
+  module. The note says so, and how to give the script block both.
 - VER-11: code does not depend on the older behavior of a feature that a PowerShell version changed. The
   requirement was only in a note.
 - VER-12 and VER-13, whose requirements were only in notes. When a project is pinned to a version without
@@ -83,15 +83,19 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the length of its sentences and paragraphs, and its semicolons, as it does for Markdown. It no
   longer reads the code of an example, the lines with a help keyword, or the lines under `.LINK`.
 - The help of the examples under `standards/examples/` has shorter sentences in the active voice.
-  The function template of the core and the samples of SEC-09 and SEC-54 show the new text. No code
-  changed.
+  These files show the new text: the function template of the core, the samples of SEC-09 and
+  SEC-54, and the samples of the `powershell-logging` skill. The help of `Get-BasicServerInfo` in
+  the worked examples and of `Get-TemplateFunction` in the module template has the same form. The
+  synopsis of `New-PrivateFile` now has less than 80 characters (DOC-10). No code changed.
 - The help of the scripts under `Tools/` has shorter sentences and lists. The credential scan writes
   its count after `Omitted from this scan:`, where it wrote `Left out of this scan:`, and its
-  verbose lines start with `Omitted by`. Five error messages now also say what to do. Fourteen
-  other messages have a different verb, such as "has" for "holds".
+  verbose lines start with `Omitted by`. Five error messages now also say what to do. Sixteen other
+  messages have a different word, such as "has" for "holds".
 - The README files of the templates, the examples, the prompt folder, and the attribution folder
-  have shorter sentences and lists. So do the attribution template and the profile. No command and
-  no file name changed.
+  have shorter sentences and lists. So do the attribution template and the attribution profile under
+  `standards/attribution/`. A new project gets the new first paragraph in
+  `.github/powershell-attribution.md`. The installer does not change a file that a project already
+  has.
 - The contributor documents have shorter sentences and lists: `CONTRIBUTING.md`, `SECURITY.md`,
   `CLAUDE.md`, and the pointer in `AGENTS.md`. `SECURITY.md` no longer says that the repository has
   no releases. No requirement changed.
@@ -177,7 +181,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   error preferences let a caller continue after a guard that ends with an error.
 - The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
   PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around the
-  call counts some arrays wrongly on one version or the other. It does so with and without
+  call counts some arrays wrongly on one version or the other. `@()` does so with and without
   parentheses inside it. The note gives the form that keeps the array whole on both versions:
   `-NoEnumerate` where `ConvertFrom-Json` has the parameter.
 - DOC-03: in a script without a `param()` block, two blank lines separate the help block from a
@@ -197,8 +201,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   refused. The `Test-PathInRoot` sample compared the text of the two paths. For a junction inside
   the root that points outside it, the sample answered "inside" while the file was written outside.
   The sample now also refuses each existing part of the path that is a reparse point. When it cannot
-  resolve the path or read a part of it, the sample answers `$false`, with an error that says why. A
-  hard link is not seen, and the note says so.
+  resolve the path or read a part of it, the sample now answers `$false`, with an error that says
+  why. A hard link is not seen, and the note says so.
 - SEC-17: a file name from input is also refused when it ends in a period or a space. It is also
   refused when it is a name that Windows reserves for a device, such as `NUL`, `COM1`, or `COM` with
   a superscript digit. Those names pass the check against `GetInvalidFileNameChars()`, and Windows
@@ -228,6 +232,23 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The credential scan says what git wrote when git gives it no folder to scan. Its error said "is
+  not inside a git repository" also for a repository without a work tree, and for a repository that
+  git refuses for its owner. The help of `Tools/Install-CopilotStandards.ps1` says that `-Force`
+  replaces a workflow of the credential scan that the project changed. It said that the script never
+  replaces that workflow.
+- The README of the examples gives the folder of the negative example,
+  `Documentation/Anti-Patterns/`, in its links and in its two commands. The commands named a file
+  that is not in the examples folder. The first command failed, and the second ran only the tests of
+  the function example.
+- `SECURITY.md` says which consuming repositories receive a fix at their next sync: those that
+  install from `main`. A repository that set `STANDARDS_REF` to a release tag or a commit receives a
+  fix only when it changes that value. `CLAUDE.md` says that only the generated files under
+  `.github/`, `.claude/`, and `.agents/` are not edited by hand. It said that of each file there,
+  the workflows included.
+- The README names both Claude Code rules that have no `paths`. The rule for pull requests also
+  loads when a session starts, and the README said that only one rule does. The README also said
+  that the module template has one function to replace, and it has two.
 - `Tools/Build-AgentInstructions.ps1` copies a rule with a vertical list into the core as a whole. It
   stopped at the first empty line or at the second line of an item, and no error appeared. A line of a
   rule without an indentation of two spaces is now an error.
@@ -254,8 +275,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   folder, such as a worktree under `.claude/worktrees`. It ran both copies of each test, and failed
   because two copies of a module were loaded, for a commit that passes in CI.
   `Tools/Test-StandardsCompliance.ps1` omits such a checkout too when it is given the folder around
-  it. A clone or a submodule inside a project was checked before and is not checked now: give its
-  own folder as `-Path` to check it.
+  it. A clone or a submodule inside a project was checked before and is not checked now. To check
+  it, give its own folder as `-Path`.
 
   Both scripts write a warning that names each folder that they omit. In a folder that is not in a
   checkout itself, such as a folder of clones, they omit nothing. Both use the new

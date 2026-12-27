@@ -4,8 +4,8 @@ The installer writes `.github/powershell-attribution.md` into a project when the
 have one, and never changes it afterwards. The content comes from this folder:
 
 - `profiles/<owner>.md` when the GitHub owner of the project has a profile. The installer reads the
-  owner from the `origin` remote of the project, or from its `-Owner` parameter. The match ignores
-  letter case, as GitHub does.
+  owner from the `origin` remote of the project, or from the `-Owner` parameter of the installer.
+  The match ignores letter case, as GitHub does.
 - `template.md` otherwise. This is the same file with each value empty, and the project completes
   it.
 

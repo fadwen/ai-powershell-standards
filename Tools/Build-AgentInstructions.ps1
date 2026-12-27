@@ -10,7 +10,7 @@ skills under standards/skills. From them it writes the files that each coding ag
 
 - .github/copilot-instructions.md has the core.
 - AGENTS.md refers to that file. GitHub Copilot loads AGENTS.md as well as its own file, so the core
-  is written one time. Install-CopilotStandards.ps1 writes the core to AGENTS.md for a project that
+  is in one file only. Install-CopilotStandards.ps1 writes the core to AGENTS.md for a project that
   does not use GitHub Copilot.
 - .github/instructions/<Id>.instructions.md has each topic for GitHub Copilot.
 - .claude/rules/powershell-standards/<Id>.md is the Claude Code rule for each topic. It has the same
@@ -305,7 +305,8 @@ foreach ($rule in $manifest.Rules) {
             throw "Rule $($entry.Id) is in '$($rule.Id)', whose rules must start with '$($rule.Prefix)-'."
         }
         if ($ruleTextById.ContainsKey($entry.Id)) {
-            throw "Rule $($entry.Id) is defined more than once. Give one of the rules another ID."
+            $advice = 'Remove the copy, or give one of the rules another ID.'
+            throw "Rule $($entry.Id) is defined more than once. $advice"
         }
         $ruleTextById[$entry.Id] = $entry.Text
     }

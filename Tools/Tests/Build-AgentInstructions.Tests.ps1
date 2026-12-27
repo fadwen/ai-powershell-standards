@@ -991,8 +991,9 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
         }
         & $newFixtureRepository @fixture
 
-        { & $buildScript -RepositoryRoot $fixture.Root } |
-            Should-Throw -ExceptionMessage 'Rule SMP-01 continues on a line without an indentation of two spaces*'
+        $expected = ('Rule SMP-01 continues on a line without an indentation of two spaces*' +
+            'Indent the line, or put an empty line before it to end the rule.')
+        { & $buildScript -RepositoryRoot $fixture.Root } | Should-Throw -ExceptionMessage $expected
     }
 
     It 'Fails when a line of a rule starts with <Text>, which is not a heading' -ForEach @(
@@ -1003,8 +1004,9 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
         $coreText = "# Core`n`n<!-- rules: SMP-01 -->`n"
         & $newFixtureRepository -Root $fixtureRoot -RuleText $ruleText -CoreText $coreText
 
-        { & $buildScript -RepositoryRoot $fixtureRoot } |
-            Should-Throw -ExceptionMessage 'Rule SMP-01 continues on a line without an indentation of two spaces*'
+        $expected = ('Rule SMP-01 continues on a line without an indentation of two spaces*' +
+            'Indent the line, or put an empty line before it to end the rule.')
+        { & $buildScript -RepositoryRoot $fixtureRoot } | Should-Throw -ExceptionMessage $expected
     }
 
     It 'Keeps a line that has a tab as its indentation when it copies the rule into the core' {
@@ -1265,7 +1267,7 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
             Problem = 'a rule ID is defined twice'
             RuleText = "# Sample rules`n`n- **SMP-01** One.`n- **SMP-01** One again.`n"
             CoreText = "# Core`n"
-            Message = '*defined more than once*'
+            Message = '*defined more than once. Remove the copy, or give one of the rules another ID.'
         }
         @{
             Problem = 'a rule uses another file''s prefix'
@@ -1277,7 +1279,7 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
             Problem = 'the core lists a rule that does not exist'
             RuleText = "# Sample rules`n`n- **SMP-01** One.`n"
             CoreText = "# Core`n`n<!-- rules: SMP-09 -->`n"
-            Message = '*which no rule file defines*'
+            Message = '*which no rule file defines. Correct the ID, or define the rule.'
         }
         @{
             Problem = 'a rule file does not start with a heading'

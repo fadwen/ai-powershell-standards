@@ -532,8 +532,8 @@ function Get-RejectedWordPattern {
     Reads the glossary of the writing profile. It takes the synonyms in bold from the tables of
     terms, and the left column of the table under "Words to replace". The pattern also finds the
     usual forms of each word, such as the plural. The function omits a word that BritishSpelling
-    finds. The function returns nothing for a text without such words. A term with an uppercase
-    letter, such as "PR", is compared with its case.
+    finds. The function returns nothing for a text without such words. The function compares a term
+    with an uppercase letter, such as "PR", with its case.
 
     .PARAMETER GlossaryText
     The Markdown text of the writing profile, with LF line endings.
