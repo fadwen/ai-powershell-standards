@@ -32,8 +32,8 @@ Folder whose tests are run. The default is the repository that contains this scr
 
 .PARAMETER CoveragePath
 Files whose coverage is measured. The default is the scripts under Tools, standards/examples, and
-powershell-standards/Examples. The default omits test files, Test-QualityGates.ps1 (which breaks the
-rules on purpose), and this script.
+powershell-standards/Examples. The default omits test files and this script. The negative example,
+Documentation/Anti-Patterns/Test-QualityGates.ps1, is in none of these folders.
 
 .PARAMETER MinimumCoverage
 Lowest acceptable code coverage, as a percentage. The default is 80.
@@ -71,9 +71,9 @@ $rootPath = Convert-Path -LiteralPath $RepositoryRoot
 
 if (-not $CoveragePath) {
     $coverageFolders = 'Tools', 'standards/examples', 'powershell-standards/Examples'
-    # Test-QualityGates.ps1 breaks the rules on purpose. This script runs the tests, so its own lines
-    # cannot be measured from inside them; its tests run it in a separate process instead.
-    $notMeasured = 'Test-QualityGates.ps1', 'Invoke-QualityGate.ps1'
+    # This script runs the tests, so its own lines cannot be measured from inside them. Its tests
+    # run it in a separate process instead.
+    $notMeasured = @('Invoke-QualityGate.ps1')
     $CoveragePath = @(
         foreach ($coverageFolder in $coverageFolders) {
             $folderPath = Join-Path -Path $rootPath -ChildPath $coverageFolder

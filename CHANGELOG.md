@@ -282,6 +282,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   checkout itself, such as a folder of clones, they omit nothing. Both use the new
   `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a clone, or a submodule by its `.git`
   item.
+- The help of `Tools/Invoke-QualityGate.ps1` said that the default of `-CoveragePath` omits
+  `Test-QualityGates.ps1`. That file is in `Documentation/Anti-Patterns/`, which is not one of the
+  measured folders, and the help now says so. The header of the negative example gives the path of
+  the example to copy.
 
 ## [2.1.0] - 2026-12-22
 
