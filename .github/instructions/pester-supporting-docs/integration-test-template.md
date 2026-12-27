@@ -1,11 +1,16 @@
 # Integration Test Template
 
-Use this template for integration tests that validate how components work together. TST-43 requires
-them for code that has external dependencies. In an integration test file the module runs against
-the real file system and a real service, with nothing mocked. The rules it follows are in the
-[Pester rules](../powershell-pester.instructions.md). The files below pass on Pester 6.3.0 under
-PowerShell 7.6 and Windows PowerShell 5.1: with the service running, with the service configured
-but not answering, and without it.
+Use this template for integration tests, which test how components work together. TST-43 requires
+them for code that has external dependencies. In an integration test file, the module runs against
+the real file system and a real service, and the file mocks nothing. The
+[Pester rules](../powershell-pester.instructions.md) have the rules that the template follows.
+
+The files below pass on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1 in each of
+these cases:
+
+- The service runs.
+- The service is configured but does not answer.
+- There is no service.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -16,13 +21,12 @@ The template tests the module `ModuleName` from the [unit test template](./unit-
 The test file is in the `Tests` folder directly under the module root.
 
 - `Export-Thing -Thing <object[]> -LiteralPath <string>` writes the things to a JSON file as UTF-8
-  without a byte order mark. The file holds a `savedAt` time and a `things` array. The function
+  without a byte order mark. The file contains a `savedAt` time and a `things` array. The function
   supports `-WhatIf`.
 - `Get-Thing -Name <string[]> -ServiceUri <uri>` reads things from the service at that address.
 - `Read-ThingFile -Root <string> -ChildPath <string>` reads a file below a root folder.
 
-The address of a test instance of the service comes from the environment variable
-`THING_SERVICE_URI`.
+The environment variable `THING_SERVICE_URI` has the address of a test instance of the service.
 
 ## The Test File
 
@@ -198,9 +202,9 @@ Describe 'Get-Thing with the real service' -Tag 'Integration', 'SystemIntegratio
 
 ## Tests Against Stand-In Functions
 
-The example module has no retry logic and no data store. The tests in this section therefore run
-against a small stand-in module that the template defines itself. In a project, the functions under
-test are the project's own. Comment-based help is omitted here to keep the example short.
+The module of this template has no retry logic and no data store. The tests in this section thus run
+against a small replacement module that the template defines itself. In a project, the functions
+under test are those of the project. This sample omits comment-based help to stay short (DOC-01).
 
 ```powershell
 # Tests/TestHelpers/IntegrationSample.psm1
@@ -521,13 +525,13 @@ Describe 'Data persistence' -Tag 'Integration', 'SystemIntegration' {
 
 ### Real Files Go In The Test Drive
 
-Every file is created under `$TestDrive` (TST-03). Pester creates that folder for the test file and
-removes it afterwards, so the tests need no cleanup code and cannot leave files behind. Anything
-else that a test changes, such as an environment variable or a record in the service, must be
-restored in `AfterAll` or `AfterEach` (TST-31).
+The tests create every file under `$TestDrive` (TST-03). Pester creates that folder for the test
+file and removes it afterwards. The tests thus need no cleanup code and leave no files behind. In
+`AfterAll` or `AfterEach`, restore anything else that a test changes (TST-31). Examples are an
+environment variable and a record in the service.
 
-A resource that cannot be in `$TestDrive`, such as a working folder that the code under test looks
-for in a fixed place, is created in `BeforeAll` and removed in `AfterAll`:
+Some resources cannot be in `$TestDrive`, such as a working folder that the code under test expects
+in a fixed place. Create such a resource in `BeforeAll`. Remove it in `AfterAll`:
 
 ```powershell
 BeforeAll {
@@ -548,104 +552,128 @@ AfterAll {
 
 ### A Missing Environment Is Skipped At Discovery
 
-Take the configuration of the test environment from environment variables. `-Skip:` takes a value
-that is known during discovery, so it is computed in `BeforeDiscovery`. The tests of a skipped
-block are reported as `Skipped`, and the block's `BeforeAll` does not run.
+Read the configuration of the test environment from environment variables. `-Skip:` needs a value
+that is known during discovery, so the file computes the value in `BeforeDiscovery`. Pester reports
+the tests of a skipped block as `Skipped`, and the `BeforeAll` of the block does not run.
 
 ### An Unreachable Service Is Skipped At Run Time
 
-When the address is set, `BeforeAll` verifies once that the service can be reached, and
-`BeforeEach` calls `Set-ItResult -Skipped -Because '<reason>'` for every test of the block when it
-cannot. Run with an address where nothing listens, the five service tests were reported as
-`Skipped` with the connection error as the reason, and the run passed.
+When the address is set, `BeforeAll` checks once that the service can be reached. When the service
+cannot be reached, `BeforeEach` calls `Set-ItResult -Skipped -Because '<reason>'` for every test of
+the block. In a run with an address where nothing listens, Pester reported the five service tests as
+`Skipped`, with the connection error as the reason. The run passed.
 
-A project that wants an outage of a configured service to fail the build leaves out the check.
-The tests then fail when the service does not answer, which a skip would hide.
+When an outage of a configured service must fail the build, omit the check. The tests then fail when
+the service does not answer. A skip hides that failure.
 
-A test can mark itself the same way from the `It` block, with `-Skipped` or `-Inconclusive`.
-`Set-ItResult -Pending` was removed in Pester 6.
+A test can mark itself the same way from the `It` block, with `-Skipped` or `-Inconclusive`. Pester
+6 removed `Set-ItResult -Pending`.
 
 ### Real Services In A Controlled Environment
 
-Use real services in a controlled test environment, and mock only when a real service is not
-available. The retry and circuit-breaker tests show the second case: no real service fails on
-request, so a script block that fails a set number of times stands in for it.
+Use real services in a controlled test environment. Mock only when a real service is not available.
+The retry and circuit-breaker tests show the second case. No real service fails on request, so a
+script block that fails a set number of times replaces it.
 
 ### Tags
 
-Tag the `Describe` blocks `Integration` and with the category, `EndToEnd` or `SystemIntegration`
-(TST-04), so that a run can leave them out with `Filter.ExcludeTag`. In the template the workflow
-tests need the service block's setup, so their category tag is on the `Context`.
+Tag the `Describe` blocks with `Integration` and with the category, `EndToEnd` or
+`SystemIntegration` (TST-04). A run can then omit them with `Filter.ExcludeTag`. In the template,
+the workflow tests need the setup of the service block, so their category tag is on the `Context`.
 
 ### Test Cases From The Environment
 
-A `-ForEach` list that is built from configuration is empty when the configuration is missing, and
-Pester 6 then stops discovery of the file instead of running no tests. That is usually the right
-outcome. The unit test template shows `-AllowNullOrEmptyForEach` for the case where an empty list is
-legitimate.
+A `-ForEach` list that is built from configuration is empty when the configuration is missing.
+Pester 6 then stops discovery of the file with an error. It does not treat the file as one that has
+no tests to run. That is usually the correct result. The unit test template shows
+`-AllowNullOrEmptyForEach` for the case where an empty list is correct.
 
 ### Whole Objects Are Compared With Should-BeEquivalent
 
 One `Should-BeEquivalent` reports every property that differs after a round trip. `-ExcludePath`
-leaves out a value that changes on every run, here `savedAt`, or one that storage does not return
-unchanged, here `Timestamp`: on Windows PowerShell 5.1 the JSON round trip returned that time in
-UTC, and the comparison failed without the exclusion. `Should-BeEquivalent` does not compare the
-order of a collection. Add index assertions after a count when order is part of the contract.
+omits two kinds of value:
+
+- A value that changes on every run, here `savedAt`.
+- A value that the storage does not return unchanged, here `Timestamp`. On Windows PowerShell 5.1,
+  the JSON round trip returned that time in UTC, and the comparison failed without the exclusion.
+
+`Should-BeEquivalent` does not compare the order of a collection. When the order is part of the
+contract, add assertions by index after a count.
 
 ### A .NET Failure Arrives Wrapped
 
-`Export-Thing` writes with `[System.IO.File]::WriteAllText()` and passes a failure on with
-`$PSCmdlet.ThrowTerminatingError($_)`. `Should-Throw -ExceptionType` compares the outer exception,
-which is a `MethodInvocationException` when an advanced function passes the failure on in this way.
-A bare `throw` in its `catch` would give the original exception. The test asserts that type and then
-reads the original exception from the error record that `Should-Throw` returns.
+`Export-Thing` writes with `[System.IO.File]::WriteAllText()` and passes on a failure with
+`$PSCmdlet.ThrowTerminatingError($_)`. `Should-Throw -ExceptionType` compares the outer exception.
+When an advanced function passes on the failure in this way, the outer exception is a
+`MethodInvocationException`. A bare `throw` in the `catch` of the function would give the original
+exception. The test asserts the outer type. It then reads the original exception from the error
+record that `Should-Throw` returns.
 
 ### Workflows, Partial Failures, And Consistency
 
-The workflow tests run the functions together, as a caller would: read from the service, then write
-the file. One test completes the workflow, one injects a failure for part of the input and asserts
-that the rest still arrives and the failure is reported, and one compares what the first component
-returned with what the last one stored.
+The workflow tests run the functions together, as a caller does: read from the service, then write
+the file. There are three tests:
+
+- One test completes the workflow.
+- One test causes a failure for part of the input. It asserts that the rest still arrives and that
+  the function reports the failure.
+- One test compares what the first component returned with what the last one stored.
 
 ### Retry And Circuit Breaker
 
-The retry test asserts that the call succeeded, that more than one attempt was made, and that the
-number of attempts stayed within `MaxRetries`. The circuit-breaker test asserts that the circuit is
-open, that the calls stopped at the threshold, and that the whole call returned quickly. The time
-limit is a `[timespan]` compared with a `[timespan]`.
+The retry test asserts these facts:
+
+- The call passed.
+- The function made more than one attempt.
+- The number of attempts stayed within `MaxRetries`.
+
+The circuit-breaker test asserts these facts:
+
+- The circuit is open.
+- The calls stopped at the threshold.
+- The whole call returned quickly.
+
+For the time limit, the test compares a `[timespan]` with a `[timespan]`.
 
 ### Persistence
 
-The persistence tests cover the three things that a store must get right: a record reads back as
-it was saved, concurrent writers leave a whole record, and child records stay with their parent
-and are removed with it. The concurrency test starts five jobs. A job is a new process, so the
-script block receives every path as an argument and imports the module itself.
+The persistence tests cover the three things that a store must do correctly:
+
+- A record reads back as it was saved.
+- Concurrent writers leave a whole record.
+- Child records stay with their parent, and the store removes the children with the parent.
+
+The concurrency test starts five jobs. A job is a new process, so the script block receives every
+path as an argument and imports the module itself.
 
 ### The File Does Not Run In Parallel
 
-Integration tests hold shared external resources: a database, a fixed port, a live endpoint. Two
-files that touch the same resource at the same time produce failures that are hard to diagnose.
+Integration tests use shared external resources: a database, a fixed port, a live endpoint. When two
+files use the same resource at the same time, they cause failures that are difficult to diagnose.
 
-Put the comment `#pester:no-parallel` at the top of every integration test file. It keeps the file
-out of the worker runspaces when a run sets `Run.Parallel`. Such files run one after another in the
-main session. It has no effect otherwise. `Run.Parallel` is experimental and off by default.
+Put the comment `#pester:no-parallel` at the top of every integration test file. When a run sets
+`Run.Parallel`, the comment keeps the file out of the worker runspaces. Such files run one after
+another in the main session. In other runs, the comment has no effect. `Run.Parallel` is
+experimental and off by default.
 
-A file whose tests touch nothing but their own `$TestDrive` can leave the comment out.
+A file whose tests use nothing but their own `$TestDrive` can omit the comment.
 
 ### Both Editions
 
-The file runs unchanged on Windows PowerShell 5.1 because it avoids what differs there:
+The file runs unchanged on Windows PowerShell 5.1, because it does not depend on what differs there:
 
 - Each `Join-Path` call has one child path. `Join-Path 'a' 'b' 'c'` is an error on 5.1. Nest the
   calls.
-- `$IsWindows` does not exist on 5.1, and reading it under strict mode is an error. Test
-  `$PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows`, which reads it only on PowerShell 7.
+- `$IsWindows` does not exist on 5.1, and under strict mode it is an error to read the variable.
+  Check `$PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows`, which reads the variable only on
+  PowerShell 7 (VER-07).
 - The path-separator test builds its path with `Join-Path` and asserts the separator of the
-  platform: a backslash on Windows, a slash elsewhere.
-- The byte order mark is asserted from the bytes of the file, not from the encoding name, because
-  `-Encoding utf8` means different things on the two editions (STY-33).
+  platform. That is a backslash on Windows and a slash on other systems.
+- The UTF-8 test asserts from the bytes of the file that there is no byte order mark. It does not
+  use the name of the encoding, because `-Encoding utf8` means different things on the two editions
+  (STY-33).
 
-To limit a test to one edition, pass a discovery-time condition such as
+To limit a test to one edition, pass a condition that is known during discovery, such as
 `-Skip:($PSVersionTable.PSEdition -ne 'Core')`.
 
 ## Integration Test Guidelines
@@ -654,33 +682,33 @@ To limit a test to one edition, pass a discovery-time condition such as
 
 - Use environment variables for configuration.
 - Create isolated test resources.
-- Verify that external services are available.
-- Clean up resources after the tests.
+- Check that external services are available.
+- Remove the resources after the tests.
 
 ### End-to-End Testing
 
 - Test complete business workflows.
-- Validate the interactions between components.
-- Verify data flow and consistency.
-- Test error propagation and recovery.
+- Test the interactions between components.
+- Check the data flow and the consistency of the data.
+- Test how an error propagates and how the code recovers.
 
 ### External Dependencies
 
 - Use real services in a controlled environment.
-- Test connectivity and error handling.
-- Validate retry and circuit-breaker patterns.
+- Test the connectivity and the error handling.
+- Test retry and circuit-breaker patterns.
 - Mock only when real services are not available.
 
 ### Data Persistence Testing
 
 - Test create, read, update, and delete operations.
-- Verify data integrity and consistency.
+- Check the integrity and the consistency of the data.
 - Test concurrent access.
-- Validate referential integrity.
+- Check referential integrity.
 
 ### Cross-Platform Considerations
 
 - Test on every PowerShell version that the project supports.
-- Verify the differences in path handling.
+- Test the differences in path handling.
 - Test platform-specific features.
-- Use conditional test execution.
+- When a test applies only under a condition, run it only under that condition.

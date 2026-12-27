@@ -1,12 +1,13 @@
 # Security Test Template
 
-Use this template for validating security controls and input sanitization: test files for functions
-that handle untrusted input, paths, credentials, access rights, or protected data. TST-43 requires
-security tests for credential handling and input validation. The security rules that these tests
-check are in the [security rules](../powershell-security.instructions.md), and the testing rules
-are in the [Pester rules](../powershell-pester.instructions.md). The files below pass on Pester
-6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1, and each of their tests fails against a copy
-of the code that has the defect it looks for.
+Use this template to test security controls and the sanitization of input. It has test files for
+functions that handle untrusted input, paths, credentials, access rights, or protected data. TST-43
+requires security tests for credential handling and input validation.
+
+The [security rules](../powershell-security.instructions.md) have the rules that these tests check.
+The [Pester rules](../powershell-pester.instructions.md) have the rules for tests. The files below
+pass on Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1. Each of their tests fails
+against a copy of the code that has the defect that the test is for.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -18,10 +19,11 @@ The template tests the module `ModuleName` from the [unit test template](./unit-
 - `Get-Thing -Name <string[]>` puts each name into the address of a web request. It restricts names
   with an anchored `ValidatePattern` (SEC-11).
 - `Read-ThingFile -Root <string> -ChildPath <string>` reads a file below a root folder. It resolves
-  the path and refuses one that leaves the root, with the error ID `PathOutsideRoot` (SEC-12).
-- `Connect-ThingService -Credential <PSCredential>` signs in to the service. Without a credential it
-  fails with the error ID `CredentialRequired`. It does not prompt (SEC-05). It writes a verbose
-  message, and a failed sign-in has the error ID `SignInFailed`.
+  the path. When the path is outside the root, it refuses the path with the error ID
+  `PathOutsideRoot` (SEC-12).
+- `Connect-ThingService -Credential <PSCredential>` signs in to the service. Without a credential,
+  it fails with the error ID `CredentialRequired`, and it does not prompt (SEC-05). It writes a
+  verbose message. A failed sign-in has the error ID `SignInFailed`.
 
 ## The Test File
 
@@ -215,10 +217,10 @@ Describe 'Connect-ThingService credential handling' -Tag 'Security', 'Credential
 
 ## Tests Against Stand-In Functions
 
-The example module has no e-mail parameter, free-text parameter, credential cache, role check,
-encryption, or password hashing. The tests for those controls therefore run against a small stand-in module that the
-template defines itself. In a project, the functions under test are the project's own.
-Comment-based help is omitted here to keep the example short.
+The module of this template has none of these: an e-mail parameter, a free-text parameter, a
+credential cache, a role check, encryption, or password hashing. The tests for those controls thus
+run against a small replacement module that the template defines itself. In a project, the functions
+under test are those of the project. This sample omits comment-based help to stay short (DOC-01).
 
 ```powershell
 # Tests/TestHelpers/SecuritySample.psm1
@@ -712,23 +714,24 @@ Describe 'Data protection' -Tag 'Security', 'DataProtection' {
 
 ### Attack Data Is Built During Discovery
 
-The lists that drive `-ForEach` must exist during discovery, so they are built in `BeforeDiscovery`
-(TST-02). A list built in `BeforeAll` is `$null` at that point, and the outcome depends on how the
-cases are derived from it:
+The lists for `-ForEach` must exist during discovery, so the file builds them in `BeforeDiscovery`
+(TST-02). A list built in `BeforeAll` is `$null` at that point. The result then depends on how the
+code makes the cases from the list:
 
-| Cases derived from a `$null` list with | Result |
+| Cases made from a `$null` list with | Result |
 | --- | --- |
 | `$list \| ForEach-Object { @{ Text = $_ } }` | One test with `$null` as its value. It can pass, and the run looks complete. |
 | `foreach ($item in $list) { @{ Text = $item } }` | No cases. Discovery of the file fails. |
 | `$list.ForEach({ @{ Text = $_ } })` | No cases. Discovery of the file fails. |
 
-Turn a list of patterns into cases with the `.ForEach()` method, as the Windows paths and the
-e-mail addresses do. Write the hashtables directly, as the injection cases do, when a case needs a
-description beside its value. Do not build cases with `ForEach-Object`. Do not add
-`-AllowNullOrEmptyForEach` in a security test file either: an empty list of attacks must stop the
-run.
+To make cases from a list of patterns, use the `.ForEach()` method. The Windows paths and the e-mail
+addresses show it. When a case needs a description beside its value, write the hashtables directly,
+as the injection cases do. Do not build cases with `ForEach-Object`.
 
-To see how many tests a file produces without running them:
+Do not add `-AllowNullOrEmptyForEach` in a security test file either. An empty list of attacks must
+stop the run.
+
+This code shows how many tests a file has, and does not run them:
 
 ```powershell
 $configuration = New-PesterConfiguration
@@ -741,8 +744,8 @@ $discovered.TotalCount
 
 ### Attack Strings Are Quoted Literally
 
-Write a pattern that contains `$` in single quotes. In double quotes PowerShell expands it before
-the test runs, and the function receives the output of the command instead of the attack:
+Write a pattern that contains `$` in single quotes. In double quotes, PowerShell expands it before
+the test runs. The function then receives the output of the command and not the attack:
 
 ```powershell
 # Compliant: the function receives the text
@@ -754,96 +757,103 @@ the test runs, and the function receives the output of the command instead of th
 
 ### Both Kinds Of Path Separator Are Tested
 
-A pattern written with `/` is an attack on every platform. A pattern written with `\`, and a
-Windows absolute path such as `C:\Windows\System32\SAM`, is an attack on Windows only: a backslash
-is a separator there and an ordinary character on Linux and macOS, where `..\outside.txt` names a
-file inside the root. The template therefore keeps the two lists apart and skips the Windows list
-on other platforms. A function that is tested with one kind of separator only can still be open to
-the other.
+A pattern written with `/` is an attack on every platform. A pattern written with `\` is an attack
+on Windows only, and so is an absolute path of Windows such as `C:\Windows\System32\SAM`. A
+backslash is a separator there. On Linux and macOS, it is an ordinary character, and
+`..\outside.txt` names a file inside the root.
+
+The template thus keeps two separate lists and skips the Windows list on other platforms. When a
+function is tested with only one kind of separator, it can still be open to the other.
 
 ### The Unsafe Outcome Must Be Possible
 
-A test proves a control only if it fails when the control is missing:
+Only a test that fails without the control shows that the control works:
 
-- The files outside the root exist. Without the check, `Read-ThingFile` would return their content
+- The files outside the root exist. Without the check, `Read-ThingFile` would return their content,
   and `Should-Throw` would fail.
-- The link leads to a folder that holds a file, and the text of the path through it is inside the
-  root. Against a `Read-ThingFile` that only compares the resolved path with the root, no error
-  was raised and the test failed. The test makes the link itself and removes it in `finally`, as
-  a link, before Pester cleans up `$TestDrive`.
-- The mock of `Invoke-RestMethod` lets `Should-NotInvoke` show that a rejected name never reached
-  the service. An error ID alone would not show that.
+- The link goes to a folder that contains a file, and the text of the path through the link is
+  inside the root. A `Read-ThingFile` that only compares the resolved path with the root raised no
+  error, and the test failed. The test makes the link itself. In `finally`, it removes the link, as
+  a link, before Pester removes `$TestDrive`.
+- With the mock of `Invoke-RestMethod`, `Should-NotInvoke` can show that a rejected name never
+  reached the service. An error ID alone would not show that.
 - The first assertion on the captured text shows that the verbose stream is in it. An empty capture
-  would pass the second assertion without proving anything.
-- A valid address and name are accepted, so the rejections are not the work of a function that
-  rejects everything.
-- `ConvertTo-ThingNote` accepts the injection payload, so no error shows what became of it. The
-  payload would create a file under `$TestDrive`, and the test asserts that the file is not there
-  (TST-43). Against a copy of the function that builds a command with `Invoke-Expression`, that
-  assertion failed. A test that compared only the start of the returned value passed against the
-  same copy, while the file existed. Measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell
-  7.7.1, and Windows PowerShell 5.1. A payload that binding refuses needs no marker: the function
-  body never runs, as the `Get-Thing` cases show with `Should-NotInvoke`.
-- The encryption test also decodes the stored value. A function that only encoded the text as
-  Base64 passed the test without that assertion.
+  would pass the second assertion and show nothing.
+- `ConvertTo-ThingOwner` accepts a valid address and a valid name. The rejections are thus not the
+  work of a function that rejects everything.
+- `ConvertTo-ThingNote` accepts the injection payload, so no error shows what the function did with
+  it. The payload would create a file under `$TestDrive`, and the test asserts that the file is not
+  there (TST-43). These results were measured with a copy of the function that builds a command with
+  `Invoke-Expression`:
+  - That assertion failed.
+  - A test that compared only the start of the returned value passed, although the file existed.
+
+  The versions were Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell
+  5.1. When parameter binding refuses a payload, the payload needs no such marker, because the body
+  of the function never runs. The `Get-Thing` cases show that with `Should-NotInvoke`.
+- The encryption test also decodes the stored value. Without that assertion, a function that only
+  encoded the text as Base64 passed the test.
 
 ### No Secret Is Stored In The Test File
 
-SEC-01 and SEC-04 apply to test files. The password is a value generated at run time, converted
-with `ConvertTo-SecureString -AsPlainText` only because it is not a literal and is not stored in
-source. A random value is also a better marker than a fixed one: it cannot appear in the output by
-coincidence. The encryption key is generated the same way.
+SEC-01 and SEC-04 apply to test files. The test generates the password at run time. It converts the
+password with `ConvertTo-SecureString -AsPlainText`. That is permitted only because the value is not
+a literal and is not stored in source. A random value is also a better marker than a fixed one,
+because it cannot be in the output by accident. The test generates the encryption key the same way.
 
 ### Every Stream Is Captured
 
 `*>&1` merges the error, warning, verbose, debug, and information streams into the output. The call
-passes `-Verbose` and `-InformationAction Continue` so that those streams are written at all. The
-test then asserts that neither the user name nor the password is in the captured text.
+passes `-Verbose`, because without it nothing is written to the verbose stream. It also passes
+`-InformationAction Continue`, so that the preference of the session cannot suppress the information
+stream. The test then asserts that neither the user name nor the password is in the captured text.
 
-Do not add `-Debug` in a test that must run on Windows PowerShell 5.1. There it makes `Write-Debug`
-ask for confirmation, which fails in a non-interactive session. On PowerShell 7 `-Debug` only turns
-the stream on.
+Do not add `-Debug` in a test that must run on Windows PowerShell 5.1. There, `Write-Debug` then
+asks for confirmation, which fails in a non-interactive session. On PowerShell 7, `-Debug` only
+enables the stream.
 
 ### A Value Used As A Pattern Is Escaped
 
 `Should-MatchString` and `Should-NotMatchString` take a regular expression. A password or a
-connection string can contain characters such as `.`, `$`, `(`, and `\`, so pass it through
-`[regex]::Escape()`. Measured on Pester 6.3.0 with `Should-NotMatchString`:
+connection string can contain characters such as `.`, `$`, `(`, and `\`. Thus pass such a value
+through `[regex]::Escape()`. These results were measured on Pester 6.3.0 with
+`Should-NotMatchString`:
 
 | Unescaped value | What happens |
 | --- | --- |
-| `Pa$$w0rd`, in a text that contains it | The assertion passes. `$` anchors the pattern, so the leak is not found. |
-| `db.example`, in a text that contains `dbXexample` | The assertion fails. `.` matches any character, so other text is reported as the secret. |
-| `abc(def` | The test stops with an error about an invalid pattern. |
+| `Pa$$w0rd`, in a text that contains it | The assertion passes. `$` anchors the pattern, so the assertion does not find the leak. |
+| `db.example`, in a text that contains `dbXexample` | The assertion fails. `.` matches any character, so the assertion reports other text as the secret. |
+| `abc(def` | The test fails with an error about an invalid pattern. |
 
 ### The Error Is Asserted, Not Only Caught
 
 `Should-Throw` returns the error record, and the test asserts on its message. Do not write the
-assertions in the `catch` block of a `try` statement: when the function does not throw, the block
-does not run and the test passes.
+assertions in the `catch` block of a `try` statement. When the function does not throw, that block
+does not run, and the test passes.
 
-A rejection is asserted by its error ID. Where the message is part of what the caller sees, the
-same call adds a message pattern, which needs wildcards: `-ExceptionMessage '*access denied*'`.
-For a parameter that a validation attribute rejects, the pattern names the parameter, because
-several parameters share the error ID `ParameterArgumentValidationError`.
+The tests assert a rejection by its error ID. Where the message is part of what the caller sees, the
+same call adds a message pattern. The pattern needs wildcards:
+`-ExceptionMessage '*access denied*'`. For a parameter that a validation attribute rejects, the
+pattern names the parameter, because several parameters share the error ID
+`ParameterArgumentValidationError`.
 
 ### Both Outcomes Of A Sign-In
 
-The sign-in test proves that a valid credential works and that an invalid one fails. There is no
-`Should-NotThrow`: the valid call is made directly with `-ErrorAction Stop`, and any error fails
-the test (TST-16).
+The sign-in test shows that a valid credential works and that an invalid one fails. There is no
+`Should-NotThrow` (TST-16). The test thus makes the valid call directly with `-ErrorAction Stop`,
+and any error fails the test.
 
 ### What The Function Must Not Do
 
 For a refusal, `Should-NotInvoke` on the protected action is stronger evidence than `Should-Throw`,
-because a function can throw after it has done the damage. The access-control tests assert both for
-a role, a path, and a session. For SEC-05, mock `Get-Credential` and `Read-Host` in the module and
-assert that neither was called. The mock also keeps a defective function from waiting for input.
+because a function can throw after it did the damage. The access-control tests assert both for a
+role, a path, and a session. For SEC-05, mock `Get-Credential` and `Read-Host` in the module. Assert
+that the function called neither. With the mocks, a defective function also does not wait for input.
 
 ### The Shape Of An Object
 
 There is no `Should -HaveProperty` operator in Pester, and no `Should-HaveProperty` assertion.
-Assert the shape instead: the count, and then the properties of every item.
+Assert the shape instead. Start with the count. Then assert the properties of every item.
 
 ```powershell
 $records | Should-BeCollection -Count 5
@@ -852,46 +862,47 @@ $records | Should-All { $null -ne $_.UserId -and $null -ne $_.Action -and $null 
 
 ### A Test That Has Nothing To Inspect
 
-The caching test calls `Set-ItResult -Inconclusive` when no cache was produced. The test is then
-reported as inconclusive, not as passed, so a missing cache cannot look like a safe one.
+When the function made no cache, the caching test calls `Set-ItResult -Inconclusive`. Pester then
+reports the test as inconclusive, not as passed. A missing cache thus cannot look like a safe one.
 
 ## Security Test Guidelines
 
 ### Input Validation Testing
 
 - Test all forms of malicious input.
-- Validate parameter length limits.
+- Test the limits on the length of a parameter value.
 - Test encoding and special characters.
-- Verify path traversal prevention, also for a path through a symbolic link or a junction (SEC-12).
-- Test command injection attempts, and assert that the payload did not run.
+- Test that the code prevents path traversal, also for a path through a symbolic link or a junction
+  (SEC-12).
+- Test attempts to inject a command. Assert that the payload did not run (TST-43).
 
 ### Credential Security Testing
 
-- Verify that credentials are never exposed in logs or output.
+- Test that the code never writes credentials to a log or to its output (SEC-06).
 - Test `SecureString` handling.
-- Validate authentication mechanisms.
+- Test the authentication mechanisms.
 - Test the security of credential caching.
-- Verify secure transmission of credentials.
+- Test that the code transmits credentials securely.
 
 ### Access Control Testing
 
 - Test role-based access control.
-- Validate file system permissions.
+- Check the file system permissions.
 - Test session management.
-- Verify that authorization is enforced.
-- Test the prevention of privilege escalation.
+- Test that the code enforces authorization.
+- Test that the code prevents an escalation of privileges.
 
 ### Data Protection Testing
 
 - Test encryption at rest and in transit.
-- Validate secure data handling.
+- Test that the code handles data securely.
 - Test password hashing algorithms.
-- Verify secure deletion methods.
+- Test that the code removes data securely.
 - Test data anonymization features.
 
 ### Error Handling Security
 
-- Ensure that error messages hold no sensitive data.
+- Make sure that error messages contain no sensitive data (SEC-06).
 - Test what information an error discloses.
 - Test error handling under attack conditions.
-- Verify graceful failure modes.
+- Test that the code fails in a controlled way.

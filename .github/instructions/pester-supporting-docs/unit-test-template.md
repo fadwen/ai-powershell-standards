@@ -1,8 +1,8 @@
 # Unit Test Template
 
-A unit test file for functions of a module, with the module's dependencies mocked. The rules it
-follows are in the [Pester rules](../powershell-pester.instructions.md), which also contain a
-complete test file for a standalone function. The file below passes on Pester 6.3.0 under
+This template is a unit test file for functions of a module. It mocks the dependencies of the
+module. The [Pester rules](../powershell-pester.instructions.md) have the rules that it follows, and
+a complete test file for a standalone function. The file below passes on Pester 6.3.0 under
 PowerShell 7.6 and Windows PowerShell 5.1.
 
 ## The Code Under Test
@@ -10,10 +10,10 @@ PowerShell 7.6 and Windows PowerShell 5.1.
 The template tests a module named `ModuleName`. The test file is in the `Tests` folder directly
 under the module root.
 
-- `Get-Thing -Name <string[]>` asks a web service for each name with `Invoke-RestMethod` and emits
-  one `ModuleName.Thing` object for each answer. Names are validated with `ValidatePattern`. When the
-  service fails for one name, the function writes a non-terminating error with the ID
-  `ThingReadFailed` and continues.
+- `Get-Thing -Name <string[]>` asks a web service for each name with `Invoke-RestMethod`. The
+  function returns one `ModuleName.Thing` object for each answer. `ValidatePattern` checks the
+  names. When the service fails for one name, the function writes a non-terminating error with the
+  ID `ThingReadFailed` and continues.
 - `Remove-Thing -Name <string[]>` sends a DELETE request for each name and supports `-WhatIf` and
   `-Confirm`.
 - `Get-ThingUri` is a private function that builds the address of a request.
@@ -206,46 +206,52 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
 
 ## What The Template Shows
 
-- **Structure.** The `Describe` block of `Get-Thing` has the standard structure (TST-06): the
-  contexts `Parameter Validation`, `Core Functionality`, `Error Handling`, and
-  `Performance Requirements`. Each `Describe` block carries the test type and a second tag
-  (TST-04), and the test names begin with `Should`. The two short `Describe` blocks test one
-  behavior each and have no contexts.
+- **Structure.** The `Describe` block of `Get-Thing` has the standard structure (TST-06). Its
+  contexts are `Parameter Validation`, `Core Functionality`, `Error Handling`, and
+  `Performance Requirements`. Each `Describe` block has the test type and a second tag (TST-04), and
+  the test names begin with `Should`. Each of the two short `Describe` blocks tests one behavior and
+  has no contexts.
 - **Loading.** The first top-level `BeforeAll` imports the module from a path built on
-  `$PSScriptRoot` (TST-02, TST-03). With the test file one folder deeper, add one more `Split-Path`.
-  The second one mocks `Write-Verbose` and `Write-Information` at module level (TST-20).
+  `$PSScriptRoot` (TST-02, TST-03). When the test file is one folder deeper, add one more
+  `Split-Path`. The second `BeforeAll` mocks `Write-Verbose` and `Write-Information` at module level
+  (TST-20).
 - **Mocks.** Every mock and every `Should-Invoke` names the module (TST-21). The `BeforeEach` of the
-  `Describe` block declares the answer for the normal case before every test, so that no context
-  reaches the network, and the `Error Handling` context adds a filtered mock for one address in its
-  own `BeforeEach` (TST-24). `Should-Invoke` counts only the calls of the current `It` block. The
+  `Describe` block declares the answer for the normal case before every test, so no context reaches
+  the network. The `Error Handling` context adds a filtered mock for one address in its own
+  `BeforeEach` (TST-24). `Should-Invoke` counts only the calls of the current `It` block. The
   [mocking guide](./mocking-patterns.md) explains scopes and filters.
-- **Validation failures.** Each case carries the message pattern that it expects. The error ID
-  pattern `ParameterArgumentValidationError*` identifies a rejected argument without depending on
-  message text, and `Should-NotInvoke` shows that the service was not reached.
-- **Order.** The pipeline test asserts the count and then each index, which gives the order of
-  objects by one property. `Should-BeCollection` with the expected items compares order as well,
-  from Pester 6.3.0 (TST-14).
+- **Validation failures.** Each case has the message pattern that it expects. The error ID pattern
+  `ParameterArgumentValidationError*` identifies a rejected argument and does not depend on the text
+  of the message. `Should-NotInvoke` shows that the call did not reach the service.
+- **Order.** The pipeline test asserts the count and then each index. These assertions show the
+  order of the objects by one property. From Pester 6.3.0, `Should-BeCollection` with the expected
+  items compares the order as well (TST-14).
 - **Both pipeline paths.** Test a parameter that accepts pipeline input with a piped call and with a
-  call by parameter (TST-44). A function that reduces its input to one result runs different code
-  on each path, and only the piped test proves that it collects first (FUN-25).
-- **Per-item failures.** The error stream is merged into the output and the records are counted
-  (TST-17). `Should-Throw` would not see this error, because a module function ignores the error
-  preference that `Should-Throw` sets. With `-ErrorAction Stop` in the call, `Should-Throw` sees it.
-  The test between those two also passes `-ErrorAction Continue`, and asserts the order of the things
-  that were still returned and that every name was requested. The test under `Stop` has no return value
-  to assert, so it asserts the requests: one request in all, for the name that failed, and none for
-  the name after it. TST-41 asks for both tests, because the function ends at its report for a
-  caller that asked to stop. None of them silences the command under test (TST-19).
-- **Performance.** `Should-BeFasterThan` sets the time limit. The scaling test compares 10 names
-  with 100 and takes the best of three runs of each: measured once each, the ratio for the same
-  code varied between 2 and 15. The [performance template](./performance-test-template.md)
-  describes stable measurements.
-- **State changes.** `-WhatIf` must not reach the service, and `-Confirm:$false` lets the test run a
-  function whose `ConfirmImpact` is `High` without a prompt.
-- **Private functions.** `InModuleScope` is used only to call `Get-ThingUri` directly (TST-21).
+  call by parameter (TST-44). A function that reduces its input to one result runs different code on
+  each path. Only the piped test shows that the function collects its input first (FUN-25).
+- **Per-item failures.** Three tests cover the failure of one name:
+  - The first test passes `-ErrorAction Continue` and merges the error stream into the output. It
+    then counts the records (TST-17). `Should-Throw` does not see this error, because a module
+    function ignores the error preference that `Should-Throw` sets.
+  - The second test also passes `-ErrorAction Continue`. It asserts the order of the things that the
+    function still returned, and that the function requested every name.
+  - The third test passes `-ErrorAction Stop`, and `Should-Throw` then sees the error. This test has
+    no return value to assert, so it asserts the requests. There is one request in all, for the name
+    that failed, and none for the name after it.
 
-What to cover is set by TST-41: each parameter set, each documented output, each validation
-failure, and each error path. The four contexts divide it:
+  TST-41 asks for the tests under `Continue` and `Stop`, because the function ends at its report for
+  a caller that asked to stop. No test silences the command under test (TST-19).
+- **Performance.** `Should-BeFasterThan` sets the time limit. The scaling test compares 10 names
+  with 100, and it uses the best of three runs of each. With one run of each, the ratio for the same
+  code was between 2 and 15. The [performance template](./performance-test-template.md) describes
+  stable measurements.
+- **State changes.** `-WhatIf` must not reach the service. With `-Confirm:$false`, the test runs a
+  function whose `ConfirmImpact` is `High` without a prompt.
+- **Private functions.** The file uses `InModuleScope` only to call `Get-ThingUri` directly
+  (TST-21).
+
+TST-41 says what to cover: each parameter set, each documented output, each validation failure, and
+each error path. The four contexts divide this work:
 
 | Context | What it tests |
 | --- | --- |
@@ -264,16 +270,18 @@ The [assertion guide](./assertion-guide.md) describes each assertion used above.
 
 ### Setup Blocks
 
-From 6.2 a block may declare several `BeforeAll`, `BeforeEach`, `AfterAll`, or `AfterEach` blocks.
-Setup blocks run in the order they are written and teardown blocks in reverse, so group setup by
-what it sets up instead of merging it into a single block. The template has one `BeforeAll` that
-imports the module and another that declares the module-level mocks. Pester 6.0 and 6.1 stop at the
-second block, so a suite that must still run on those versions keeps one of each kind in a block.
+From 6.2, a block can declare several `BeforeAll`, `BeforeEach`, `AfterAll`, or `AfterEach` blocks.
+Setup blocks run in the order in which they are written, and teardown blocks in reverse. Thus group
+setup by its purpose. Do not merge it into a single block. The template has one `BeforeAll` that
+imports the module and another that declares the module-level mocks.
+
+Pester 6.0 and 6.1 fail at the second block. A suite that must still run on those versions thus has
+only one block of each kind in a block.
 
 ### Test Cases
 
 Each key of a `-ForEach` hashtable is a variable in the `It` block, so the block needs no `param()`
-block. Do not add one, and do not name a key after an automatic variable (TST-30). With a key named
+block. Do not add one. Do not name a key after an automatic variable (TST-30). With a key named
 `Input`, the block reads an empty value in place of the test case:
 
 ```powershell
@@ -289,9 +297,10 @@ It 'Converts <Text>' -ForEach @(@{ Text = 'alpha' }) {
 }
 ```
 
-A `-ForEach` value that is empty or `$null` stops discovery of the file with `was given an empty
-array for -ForEach` or `was given $null for -ForEach`. That is usually a real defect: the code that
-builds the cases returned nothing. Where an empty list is legitimate, say so on the block:
+A `-ForEach` value that is empty or `$null` stops discovery of the file with
+`was given an empty array for -ForEach` or `was given $null for -ForEach`. That is usually a real
+defect: the code that builds the cases returned nothing. When an empty list is correct, say so on
+the block:
 
 ```powershell
 It 'Reaches <Endpoint>' -ForEach $configuredEndpoints -AllowNullOrEmptyForEach {
@@ -301,8 +310,8 @@ It 'Reaches <Endpoint>' -ForEach $configuredEndpoints -AllowNullOrEmptyForEach {
 
 ### Test Names
 
-Only text inside `<` and `>` is expanded in a test name. Everything else is literal, including `$`
-and quotes.
+In a test name, Pester expands only the text inside `<` and `>`. Everything else is literal, also
+`$` and quotes.
 
 | Name | Displayed as |
 | --- | --- |
