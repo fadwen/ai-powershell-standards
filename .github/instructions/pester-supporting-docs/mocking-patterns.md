@@ -139,14 +139,14 @@ State" shows.
 
 | Declared in | Applies to |
 | --- | --- |
-| An `It` block | That test. It takes precedence over a mock of the same command from an outer block. |
+| An `It` block | That test. The mock takes precedence over a mock of the same command from an outer block. |
 | `BeforeEach` | Each test of the block. Pester declares the mock again before every test. |
 | `BeforeAll` of a `Describe` or `Context` | Every test in that block. |
 | `BeforeAll` at the top of the file | Every test in the file. |
 
-`Should-Invoke` counts the calls made in the current `It` block, in whichever block you declared the
-mock. One test thus does not see the calls of another. `-Scope Describe` extends the count to the
-enclosing `Describe` block.
+`Should-Invoke` counts the calls made in the current `It` block, also when an outer block declares
+the mock. One test thus does not see the calls of another. `-Scope Describe` extends the count to
+the enclosing `Describe` block.
 
 A mock never reaches another test file. Pester 6 discovers and runs one file, and then the next.
 When a file ends, Pester removes the mocks of that file.
@@ -204,8 +204,8 @@ every `It`, so assert that call with `-Scope Context`. Both statements were meas
 
 ### An Answer That Depends On The Arguments
 
-Declare one filtered mock for each case. Add a default mock that throws, so that an unexpected call
-becomes a clear failure:
+Declare one filtered mock for each case. A default mock that throws changes an unexpected call into
+a clear failure:
 
 ```powershell
 BeforeAll {
@@ -514,8 +514,8 @@ file that the parameter names. Before that, it looks in `$PesterBoundParameters`
 strict mode, where it is an error to read the variable of a parameter that the caller did not pass.
 
 A mock body runs under the strict mode of the place where you declare the mock. That is not always
-the strict mode of the module that calls the mocked command. This table was measured on Pester 6.3.0
-with PowerShell 7.6.11 and Windows PowerShell 5.1. The `.psm1` of the module had
+the strict mode of the module that calls the mocked command. The results in this table were measured
+on Pester 6.3.0 with PowerShell 7.6.11 and Windows PowerShell 5.1. The `.psm1` of the module had
 `Set-StrictMode -Version Latest` at the top, and the mock body read an unassigned variable:
 
 | The mock | `Set-StrictMode -Version Latest` in the test file | The read |
@@ -528,9 +528,9 @@ with PowerShell 7.6.11 and Windows PowerShell 5.1. The `.psm1` of the module had
 A mock declared with `-ModuleName` follows the strict mode that the blocks of the test file set. The
 strict mode of the module does not reach it. In the first two rows, the variable of an omitted
 parameter and a missing property gave the same results. A mock declared inside `InModuleScope`
-follows the strict mode of the module.
+follows the strict mode of the module. `Set-StrictMode` at the top of the test file, outside any
+block, changes nothing for a mock body.
 
-`Set-StrictMode` at the top of the test file, outside any block, changes nothing for a mock body.
 The same body can thus pass in one place and fail in another, also in one test file.
 `$PesterBoundParameters.ContainsKey()` is correct in each place.
 
@@ -623,7 +623,7 @@ It 'Sends one GET request for each name' {
 - `-Exactly` is a switch. `Should-Invoke Cmd -Exactly 1` binds `1` to `-Times` by position, so it
   works by accident. But `-Times 1 -Exactly` is clearer and is the same as the classic syntax.
 - `-ExclusiveFilter` passes only when every recorded call matches the filter. To show that the code
-  made no other request, use it:
+  made no other request, use `-ExclusiveFilter`:
 
 ```powershell
 Should-Invoke -CommandName Invoke-RestMethod -ModuleName ModuleName -ExclusiveFilter {
@@ -683,9 +683,9 @@ its failure message shows the whole sequence.
 ## Shared Mocks
 
 Each test file declares the mocks that it needs (TST-02). When many files need the same set, put the
-set in a function. When the user asks for a shared setup file, or the project already has one, load
-the function from `Pester.BeforeContainer.ps1` (TST-48). Otherwise, load the function in the
-`BeforeAll` of each test file. Pester runs the setup file for every test file below its folder:
+set in a function. When the user asks for a shared setup file, or the project has one, load the
+function from `Pester.BeforeContainer.ps1` (TST-48). Otherwise, load the function in the `BeforeAll`
+of each test file. Pester runs the setup file for every test file below its folder:
 
 ```powershell
 # Tests/TestHelpers/MockFactory.ps1
@@ -717,9 +717,9 @@ BeforeAll {
 }
 ```
 
-- Dot-source the file inside `BeforeAll`. Top-level code in `Pester.BeforeContainer.ps1` runs during
-  discovery only. A function defined there thus no longer exists when the tests run.
-- The mock belongs to the block that calls the function, as if the block had declared it.
+- Dot-source `MockFactory.ps1` inside `BeforeAll`. Top-level code in `Pester.BeforeContainer.ps1`
+  runs during discovery only. A function defined there thus no longer exists when the tests run.
+- The mock belongs to the block that calls the function, as if that block declared it.
 - `Mock` itself must still run in a setup block or in a test, so call the function there. A call at
   the top level of a file, or directly in the body of a `Describe`, runs during discovery. Pester
   6.3.0 then reports no error, and the command is not mocked when the tests run.
