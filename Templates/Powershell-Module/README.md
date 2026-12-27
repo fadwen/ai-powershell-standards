@@ -88,7 +88,7 @@ The template has no `Classes` folder. The root module skips a folder that does n
 | FUN-10 | `Public/Get-TemplateFunction.ps1` | `[OutputType('ModuleName.EnvironmentSetting')]` names the type, and the object has the same name as `PSTypeName`. |
 | STY-31 | `Private/Import-TemplateSetting.ps1` | The function finds the settings file from `$PSScriptRoot`. |
 | TST-21 | `Tests/Get-TemplateFunction.Tests.ps1` | The mock of `Import-PowerShellDataFile` names the module, because the module makes the call. |
-| MOD-07 | `Tests/Import-TemplateSetting.Tests.ps1` | The test of the private function runs inside `InModuleScope`. |
+| MOD-07 | `Tests/Import-TemplateSetting.Tests.ps1` | The tests reach the private function with `InModuleScope`. |
 
 The rules are in
 [powershell-modules](../../.github/instructions/powershell-modules.instructions.md),
@@ -110,8 +110,8 @@ Invoke-Pester -Path ./Tests
 `Get-TemplateFunction` has full comment-based help. To ship the help of the exported commands as
 compiled external help, follow
 [powershell-platyps](../../.github/instructions/powershell-platyps.instructions.md). Add
-`.EXTERNALHELP` to a function only after you generate its Markdown. The keyword hides the comment
-block that PlatyPS generates the Markdown from.
+`.EXTERNALHELP` to a function only after you generate its Markdown. The reason is that the keyword
+hides the comment block that PlatyPS generates the Markdown from.
 
 ## License
 

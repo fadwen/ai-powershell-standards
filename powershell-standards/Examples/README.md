@@ -1,7 +1,8 @@
 # Examples
 
-This folder has working code that follows the PowerShell standards in this repository, and one file
-that breaks them on purpose. The function, the module, and the negative example have Pester tests.
+This folder has working code that follows the PowerShell standards in this repository. A file in
+`Documentation/Anti-Patterns/` breaks them on purpose. The function, the module, and the negative
+example have Pester tests.
 
 ## Requirements
 
@@ -9,7 +10,8 @@ that breaks them on purpose. The function, the module, and the negative example 
 - Windows, for `Basic-Function-Example.ps1`. It calls the CIM commands and queries computers over
   WinRM.
 - Pester 6.3.0 or later, to run the tests.
-- PSScriptAnalyzer 1.25.0 or later, for `Test-QualityGates.Tests.ps1`.
+- PSScriptAnalyzer 1.25.0 or later, for the tests of the negative example in
+  `Test-QualityGates.Tests.ps1`.
 
 ## Contents
 
@@ -19,7 +21,7 @@ that breaks them on purpose. The function, the module, and the negative example 
 | [Testing-Examples/](Testing-Examples/) | The tests for `Get-BasicServerInfo`, with the CIM commands and the clock mocked. |
 | [Module-Structure-Example/](Module-Structure-Example/) | A small working module. Its own [README](Module-Structure-Example/README.md) describes it. |
 | [Configuration/DefaultConfiguration.psd1](Configuration/DefaultConfiguration.psd1) | A settings file that contains data only. |
-| [Test-QualityGates.ps1](Test-QualityGates.ps1) | A negative example. It breaks the standards on purpose and is not code to copy. |
+| [Test-QualityGates.ps1](../../Documentation/Anti-Patterns/Test-QualityGates.ps1) | A negative example in `Documentation/Anti-Patterns/`. It breaks the standards on purpose and is not code to copy. |
 
 ## Usage
 
@@ -62,12 +64,13 @@ environment.
 
 ### The negative example
 
-[Test-QualityGates.ps1](Test-QualityGates.ps1) exists so that the quality gates have something to
-find. Its header lists each rule that it breaks, in two groups: the ones that PSScriptAnalyzer
-reports, and the ones that PSScriptAnalyzer does not report.
+[Test-QualityGates.ps1](../../Documentation/Anti-Patterns/Test-QualityGates.ps1) exists so that the
+quality gates have something to find. Its header lists each rule that it breaks, in two groups: the
+ones that PSScriptAnalyzer reports, and the ones that PSScriptAnalyzer does not report.
 
 ```powershell
-Invoke-ScriptAnalyzer -Path ./Test-QualityGates.ps1 -Settings ../../PSScriptAnalyzerSettings.psd1
+$negativeExample = '../../Documentation/Anti-Patterns/Test-QualityGates.ps1'
+Invoke-ScriptAnalyzer -Path $negativeExample -Settings ../../PSScriptAnalyzerSettings.psd1
 ```
 
 The command shows the first group. An analysis run that must pass must omit this file by name.
@@ -75,12 +78,12 @@ The command shows the first group. An analysis run that must pass must omit this
 ## Tests
 
 ```powershell
-Invoke-Pester -Path ./Testing-Examples, ./Test-QualityGates.Tests.ps1
+Invoke-Pester -Path ./Testing-Examples, ../../Documentation/Anti-Patterns/Test-QualityGates.Tests.ps1
 ```
 
 The command runs the tests for the function example and for the negative example. The tests for the
-negative example record what its functions do. They fail when the set of rules that the file breaks
-changes. The module example has its own tests. See its README.
+negative example record what its functions do. They fail when a contributor adds a place where the
+file breaks a rule, or removes one. The module example has its own tests. See its README.
 
 ## Related files
 

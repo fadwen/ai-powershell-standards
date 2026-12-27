@@ -37,9 +37,10 @@ three files:
 
 The scan script belongs to the standards. While the project has it, each later installation replaces
 it, with or without the parameter. The workflow and the configuration belong to the project. The
-script never replaces one that is already there.
+script never replaces a configuration that is already there. It replaces a workflow that the project
+changed only with -Force.
 
-The script installs the core rules one time, so that no agent loads them twice. It writes them to
+The script installs the core rules in one file only, so that no agent loads them twice. It writes them to
 .github/copilot-instructions.md, which GitHub Copilot reads and which a Claude Code rule imports.
 GitHub Copilot also reads AGENTS.md, so AGENTS.md is then a short pointer to that file. When the
 project uses only Codex, or has its own .github/copilot-instructions.md, AGENTS.md contains the
@@ -81,7 +82,7 @@ file.
 
 .PARAMETER Force
 Replaces a file that the project already has, also when this script did not install it. The script
-never replaces the attribution file.
+never replaces the attribution file or the configuration of the scanner.
 
 .EXAMPLE
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule'
