@@ -351,8 +351,7 @@ To catch a changed signature as well, compare the parameters in the committed Ma
 the loaded command:
 
 ```powershell
-$commonParameters = ([System.Management.Automation.PSCmdlet]::CommonParameters +
-    [System.Management.Automation.PSCmdlet]::OptionalCommonParameters)
+$commonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters
 
 foreach ($commandName in $exported) {
     $committed = Import-MarkdownCommandHelp -Path "./docs/ModuleName/$commandName.md"
@@ -366,6 +365,12 @@ foreach ($commandName in $exported) {
     }
 }
 ```
+
+The check omits only the common parameters of the loaded command. PlatyPS writes `Confirm`, `WhatIf`,
+and the paging parameters into the Markdown as parameters of their own, so both lists have them. The
+check thus also fails when a command gains or loses `SupportsShouldProcess`. This was measured with
+Microsoft.PowerShell.PlatyPS 1.0.4 on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell
+5.1.
 
 `Compare-CommandHelp` is not suitable for this check. It writes a line for every property that it
 inspects, so it returns output even when the two sides are identical.
