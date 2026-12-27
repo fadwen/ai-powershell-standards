@@ -110,9 +110,9 @@ CI runs the gate on Windows, Linux, and macOS, lints the Markdown, and scans the
 credentials. Four of the five checks are required for `main`. A pull request cannot merge until each
 of them passes, and the ruleset permits no bypass.
 
-The gate on macOS is not required while GitHub has too few macOS runners. GitHub often cancels its
-job before the job starts. The run then shows as failed, but no test failed. Read the result of the
-macOS job when it has one.
+The gate on macOS is not required while GitHub has too few macOS runners. GitHub often cancels the
+macOS job before the job starts. The run then shows as failed, but no test failed. Read the result
+of the macOS job when it has one.
 
 The scan is `Tools/Invoke-CredentialScan.ps1`, the script that the repository ships. It runs in two
 ways:
@@ -137,8 +137,8 @@ says:
   and that is not a credential.
 - Put the fingerprint under a comment that says what the value is.
 
-A line of `.betterleaksignore` is the SHA-256 of the value, and omits the value in each place. A
-line of `.trufflehogignore` names one place.
+A line of `.betterleaksignore` is the SHA-256 of a value. The scan then omits that value in each
+place. A line of `.trufflehogignore` names one place.
 
 ### The writing profile check
 
@@ -185,5 +185,5 @@ these things:
 - A Verification section that reports each check with its real result.
 
 A change to `Templates/Workflows/sync-copilot-standards.yml` does not go to the consuming
-repositories by itself, because the sync never changes the workflows of a consuming repository.
-Update the copy in each consuming repository.
+repositories by itself, because the sync never changes the workflows of a consuming repository. The
+owner of each consuming repository updates the copy there.

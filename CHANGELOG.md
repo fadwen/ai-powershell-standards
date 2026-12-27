@@ -81,8 +81,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   verbose lines start with `Omitted by`. Five error messages now also say what to do. Fourteen
   other messages have a different verb, such as "has" for "holds".
 - The README files of the templates, the examples, the prompt folder, and the attribution folder
-  have shorter sentences and lists. So do the attribution template and the profile. No command and
-  no file name changed.
+  have shorter sentences and lists. So do the attribution template and the attribution profile under
+  `standards/attribution/`. A new project gets the new first paragraph in
+  `.github/powershell-attribution.md`. The installer does not change a file that a project already
+  has.
 - The contributor documents have shorter sentences and lists: `CONTRIBUTING.md`, `SECURITY.md`,
   `CLAUDE.md`, and the pointer in `AGENTS.md`. `SECURITY.md` no longer says that the repository has
   no releases. No requirement changed.
@@ -216,6 +218,18 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The README of the examples gives the folder of the negative example,
+  `Documentation/Anti-Patterns/`, in its links and in its two commands. The commands named a file
+  that is not in the examples folder. The first command failed, and the second ran only the tests of
+  the function example.
+- `SECURITY.md` says which consuming repositories receive a fix at their next sync: those that
+  install from `main`. A repository that set `STANDARDS_REF` to a release tag or a commit receives a
+  fix only when it changes that value. `CLAUDE.md` says that only the generated files under
+  `.github/`, `.claude/`, and `.agents/` are not edited by hand. It said that of each file there,
+  the workflows included.
+- The README names both Claude Code rules that have no `paths`. The rule for pull requests also
+  loads when a session starts, and the README said that only one rule does. The README also said
+  that the module template has one function to replace, and it has two.
 - `Tools/Build-AgentInstructions.ps1` copies a rule with a vertical list into the core as a whole. It
   stopped at the first empty line or at the second line of an item, and no error appeared. A line of a
   rule without an indentation of two spaces is now an error.
