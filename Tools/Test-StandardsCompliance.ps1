@@ -27,7 +27,7 @@ The additional checks cover these things:
 - Commands that exist only in Windows PowerShell (VER-06).
 - Retired platyPS commands (PLT-01).
 - Literal secrets (SEC-01).
-- A web request that has a credential and follows redirects or links (SEC-09).
+- A web request that sends a credential and follows redirects or links (SEC-09).
 - A manifest that still has the placeholder GUID (MOD-03).
 
 The check for TST-19 reads a call as it is written. It finds the command by its name, also after a
@@ -87,7 +87,7 @@ then fails when a finding has the severity Error or Warning.
 .EXAMPLE
 ./Tools/Test-StandardsCompliance.ps1 -Path ./src
 
-Checks each PowerShell file under src, and fails when there is a finding.
+Checks each PowerShell file under src, and fails when a finding has the severity Error or Warning.
 
 .EXAMPLE
 ./Tools/Test-StandardsCompliance.ps1 -Path ./src -PassThru | Group-Object -Property RuleId
