@@ -76,6 +76,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The contributor documents have shorter sentences and lists: `CONTRIBUTING.md`, `SECURITY.md`,
+  `CLAUDE.md`, and the pointer in `AGENTS.md`. `SECURITY.md` no longer says that the repository has
+  no releases. No requirement changed.
 - `README.md` has shorter sentences and lists. No command, no parameter, and no file name changed.
 - The guide `v6-migration.md` has shorter sentences and lists. It now names PowerShell 7.7 as a
   supported version. No code sample and no requirement changed.

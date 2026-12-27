@@ -15,19 +15,6 @@
         RejectedWord = 1
         SentenceLength = 23
     }
-    'CLAUDE.md' = @{
-        RejectedWord = 2
-        SentenceLength = 1
-    }
-    'CONTRIBUTING.md' = @{
-        ParagraphLength = 1
-        RejectedWord = 7
-        SentenceLength = 10
-    }
-    'SECURITY.md' = @{
-        RejectedWord = 2
-        SentenceLength = 2
-    }
     'Templates/Enterprise-Application/README.md' = @{
         SentenceLength = 2
     }
@@ -66,8 +53,5 @@
     }
     'standards/examples/Get-FolderSize.ps1' = @{
         RejectedWord = 1
-    }
-    'standards/pointer.md' = @{
-        SentenceLength = 1
     }
 }
