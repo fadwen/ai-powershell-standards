@@ -59,8 +59,8 @@ in CI. On your own computer, they run only when the environment variable
 
 `Tools/Find-DependencyUpdate.ps1` sends requests to the PowerShell Gallery and to `api.github.com`,
 to find newer releases of the pins. It changes nothing. When the environment variable `GH_TOKEN` is
-set, the requests to GitHub send it. No request follows a redirect, so the token goes only to
-`api.github.com`.
+set, the requests to GitHub send it. No request to GitHub follows a redirect, so the token goes only
+to `api.github.com`.
 
 `Tools/Install-CopilotStandards.ps1` writes into the project folder that the caller passes, and
 supports `-WhatIf`:
@@ -74,7 +74,7 @@ supports `-WhatIf`:
 
   It removes the files in those locations that it no longer installs.
 - It writes `.github/copilot-instructions.md` and `AGENTS.md` only when the project has none or an
-  earlier installation wrote them. `-Force` replaces a file that the project wrote itself.
+  earlier installation wrote them.
 - It never changes the `CLAUDE.md` of the project.
 - It creates `.github/powershell-attribution.md` when the project has none, and never changes it
   afterwards.
@@ -84,11 +84,16 @@ supports `-WhatIf`:
   - A workflow that runs that script for each pull request and each push to `main`.
   - A configuration for the scanner.
 
-  That workflow then downloads and runs the scanner in the CI of the consuming repository. The
-  installer never replaces a configuration that is already there.
+  The scan script belongs to the standards. While the project has it, each later installation
+  replaces it, with or without the parameter. The workflow and the configuration belong to the
+  project. That workflow downloads and runs the scanner in the CI of the consuming repository.
 - `-RemoveLegacyFiles` removes the files that earlier versions installed or mirrored. The mirrored
   `powershell-standards/` folder is one of them.
-- `-IncludeSyncWorkflow` installs the sync workflow, and never replaces one that the project wrote.
+- `-IncludeSyncWorkflow` installs the sync workflow.
+- Four of these files can be the project's own: `.github/copilot-instructions.md`, `AGENTS.md`,
+  `PSScriptAnalyzerSettings.psd1`, and the sync workflow. The installer replaces such a file only
+  when an earlier installation wrote it, or with `-Force`. `-Force` never replaces the attribution
+  file or the configuration of the scanner.
 
 The installed sync workflow runs with `contents: write` and `pull-requests: write` in the consuming
 repository. It runs the installer and proposes the result as a pull request. It never pushes to the
