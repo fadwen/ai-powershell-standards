@@ -1,18 +1,24 @@
 # Test Data Management Guide
 
-This guide covers the data that tests use: cases for `-ForEach`, data files, files that a test
-creates, and helper functions that build objects. It supports rules TST-02, TST-03, TST-12, TST-30,
-and TST-31 in [powershell-pester.instructions.md](../powershell-pester.instructions.md). The
-behavior described here was checked on Pester 6.3.0.
+This guide covers the data that tests use:
+
+- Cases for `-ForEach`.
+- Data files.
+- Files that a test creates.
+- Helper functions that build objects.
+
+It supports rules TST-02, TST-03, TST-12, TST-30, and TST-31 in
+[powershell-pester.instructions.md](../powershell-pester.instructions.md). The behavior described
+here was measured on Pester 6.3.0.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
 
 ## Discovery-Time and Run-Time Data
 
-Pester reads a test file twice. During discovery it runs the file to find the `Describe`, `Context`,
-and `It` blocks. During the run it executes the setup blocks and the tests. Where data is built
-decides which of the two can see it.
+Pester reads a test file twice. During discovery, it runs the file to find the `Describe`,
+`Context`, and `It` blocks. During the run, it runs the setup blocks and the tests. The place where
+you build data decides which of the two can see the data.
 
 | The data is used by | Build it in | Reason |
 | --- | --- | --- |
@@ -48,37 +54,37 @@ Describe 'Get-UserDepartment' -Tag 'Unit' {
 
 ### Data Built in the Wrong Block
 
-A variable that is assigned in `BeforeAll` is `$null` during discovery. What follows depends on how
-the `-ForEach` argument is written. Measured on Pester 6.3.0:
+A variable that is assigned in `BeforeAll` is `$null` during discovery. The result then depends on
+how the `-ForEach` argument is written. These results were measured on Pester 6.3.0:
 
 | `-ForEach` argument, with `$users` assigned in `BeforeAll` | Result |
 | --- | --- |
 | `-ForEach $users` | Discovery of the file fails: `was given $null for -ForEach`. |
 | `-ForEach $users.ForEach({ @{ Name = $_.Name } })` | Discovery of the file fails: `was given an empty array for -ForEach`. |
-| `-ForEach ($users \| ForEach-Object { @{ Name = $_.Name } })` | One test is created with the name `$null` in place of the value, and it runs with empty data. |
+| `-ForEach ($users \| ForEach-Object { @{ Name = $_.Name } })` | Pester creates one test with the name `$null` in place of the value. The test runs with empty data. |
 
-The third form is the dangerous one. Piping `$null` to `ForEach-Object` runs the script block once,
-so the file reports one test where it should report many, and that test can pass.
+The third form is the dangerous one. When you pipe `$null` to `ForEach-Object`, the script block
+runs once. The file thus reports one test where it must report many, and that test can pass.
 
 A file that fails discovery adds nothing to `FailedCount`. It sets `FailedContainersCount` and makes
-the run result `Failed`, which is why the CI gate tests `Result` (TST-42).
+the run result `Failed`. That is why the CI gate checks `Result` (TST-42).
 
 The check for an empty list is the `Run.FailOnNullOrEmptyForEach` option, which is on by default.
-`-AllowNullOrEmptyForEach` on a `Describe`, `Context`, or `It` turns it off for that block. Opt out
-with the switch where an empty list is legitimate, or correct the code that builds the list so that
-it cannot be empty. In every other case TST-30 requires a list that is not empty.
+`-AllowNullOrEmptyForEach` on a `Describe`, `Context`, or `It` disables the check for that block.
+When an empty list is correct, pass that switch. In every other case, TST-30 requires a list that is
+not empty. Correct the code that builds the list, so that the list cannot be empty.
 
 ### Each File Builds Its Own Data
 
 Pester 6 discovers and runs one file at a time, and in a parallel run each file has its own
-runspace. A file therefore cannot use data or a helper that another test file loaded. Build the
-data in the file's own `BeforeDiscovery`, or in a shared setup file. See
+runspace. A file thus cannot use data or a helper that another test file loaded. Build the data in
+the `BeforeDiscovery` of the file, or in a shared setup file. See
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 ## Case Format
 
-Pass each case as a hashtable (TST-30). Each key becomes a variable inside the `It` block, and
-`<Key>` in the test name is replaced with its value.
+Pass each case as a hashtable (TST-30). Each key becomes a variable inside the `It` block. In the
+test name, Pester replaces `<Key>` with the value of the key.
 
 ```powershell
 BeforeDiscovery {
@@ -109,17 +115,18 @@ Pester evaluates the text between `<` and `>` as a PowerShell expression, so a n
 ### Keys That Must Not Be Used
 
 A key MUST NOT have the name of an automatic variable (TST-30, STY-13). PowerShell sets these
-variables itself, so the value from the case is lost or the test fails. Measured on Pester 6.3.0:
+variables itself. The test thus loses the value from the case, or it fails. These results were
+measured on Pester 6.3.0:
 
 | Key | What happens | Use instead |
 | --- | --- | --- |
 | `Input` | The test receives an empty enumerator. | `Text`, `InputObject`, `Value` |
 | `Args` | The test receives the argument list of the test script block. | `Arguments`, `ArgumentList` |
-| `Matches` | The value is replaced by the next `-match` in the test. | `ExpectedMatch` |
+| `Matches` | The next `-match` in the test replaces the value. | `ExpectedMatch` |
 | `Host`, `PID` | The test fails: `Cannot overwrite variable Host because it is read-only or constant`. | `ComputerName`, `ProcessId` |
 
-The other names in STY-13, such as `Error` and `Event`, are not allowed either, even where a simple
-test happens to pass with them.
+STY-13 does not permit the other names in its list either, such as `Error` and `Event`. This is so
+even where a simple test passes with them by accident.
 
 ```powershell
 # Non-compliant: $Input is an automatic variable, so the function receives nothing.
@@ -139,24 +146,24 @@ It 'Converts <Text> to <Expected>' -ForEach @(
 
 ## Deterministic Data
 
-Tests MUST NOT depend on the current time (TST-31), and the data that feeds `-ForEach` must be
-stable.
+Tests MUST NOT depend on the current time (TST-31). The data for `-ForEach` must also be stable.
 
-- For cases, prefer fixed fixtures, such as a `.psd1` file loaded with
-  `Import-PowerShellDataFile`, or a seeded generator. Do not build cases with an unseeded
-  `Get-Random`, with `Get-Date`, or with `[guid]::NewGuid()`: the test names would change on every
-  run and in every runspace, and a failure could not be matched with an earlier one or with a
-  report.
-- Keep `Get-Random` for values that are used inside `It` bodies, where the name is already fixed.
-  The assertion must then hold for every value that can come out, and the failure message should
-  state the value.
+- For cases, prefer one of these:
+  - Fixed fixtures, such as a `.psd1` file loaded with `Import-PowerShellDataFile`.
+  - A generator with a seed.
+
+  Do not build cases with `Get-Date`, with `[guid]::NewGuid()`, or with a `Get-Random` that has no
+  seed. The test names would then change on every run and in every runspace. You could not match a
+  failure with an earlier one or with a report.
+- Keep `Get-Random` for values inside the body of an `It` block, where the name is already fixed.
+  The assertion must then be true for every possible value. State the value in the failure message.
 - When the code under test reads the clock, mock `Get-Date`.
-- When the code under test needs a unique value and the test asserts on it, pass a fixed one from
-  the test.
+- Sometimes the code under test needs a unique value. When the test asserts on that value, pass a
+  fixed value from the test.
 
-A seeded generator returns the same values on every run. With the seed below, the three cases were
-563, 218, and 838 on PowerShell 7.6 and on Windows PowerShell 5.1. `Get-ThingSummary` is the
-function of the [performance test template](./performance-test-template.md). It emits one object
+A generator with a seed returns the same values on every run. With the seed below, the three cases
+were 563, 218, and 838 on PowerShell 7.6 and on Windows PowerShell 5.1. `Get-ThingSummary` is the
+function of the [performance test template](./performance-test-template.md). It returns one object
 for each state, with the number of things in that state.
 
 ```powershell
@@ -194,8 +201,8 @@ Describe 'Get-ThingSummary' -Tag 'Unit', 'Public' {
 }
 ```
 
-`Get-Random -SetSeed` also repeats its values, but it reseeds the generator of the whole session.
-An object of `[System.Random]` keeps the seed to the code that owns it.
+`Get-Random -SetSeed` also repeats its values, but it changes the seed of the generator for the
+whole session. The seed of a `[System.Random]` object applies only to the code that owns the object.
 
 When the code under test reads the clock, the test mocks `Get-Date`:
 
@@ -218,7 +225,7 @@ Describe 'Test-ReportStale' -Tag 'Unit' {
 
 ## Data Files
 
-Keep fixed data beside the tests, sorted by what it is for:
+Keep fixed data beside the tests. Sort it by its purpose:
 
 ```text
 Tests/
@@ -253,14 +260,14 @@ Tests/
     `-- DataValidation.ps1         checks a data set
 ```
 
-A suite with a handful of data files can keep them directly in `TestData`, with one helper file
-such as `TestHelpers/TestData.ps1`, and add the subfolders when the number of files grows.
+A suite with only a few data files can keep them directly in `TestData`, with one helper file such
+as `TestHelpers/TestData.ps1`. When the number of files grows, add the subfolders.
 
-The samples in this guide are written for a test file one level below `Tests`. For a file in
+The samples in this guide are for a test file one level below `Tests`. For a file in
 `Tests/Unit/Public`, add one more `Split-Path` to reach the `Tests` folder.
 
-A `.psd1` file suits cases, because `Import-PowerShellDataFile` returns hashtables without running
-code:
+A `.psd1` file is correct for cases, because `Import-PowerShellDataFile` returns hashtables and runs
+no code:
 
 ```powershell
 # Tests/TestData/server-cases.psd1
@@ -281,7 +288,8 @@ BeforeDiscovery {
 }
 ```
 
-A JSON file suits input that the code under test parses, and responses that a mock returns:
+A JSON file is correct for input that the code under test parses, and for responses that a mock
+returns:
 
 ```json
 [
@@ -310,26 +318,26 @@ BeforeAll {
 }
 ```
 
-Pass the text with `-InputObject` and assign the result. On Windows PowerShell 5.1,
-`$userJson | ConvertFrom-Json` sends a JSON array down the pipeline as one object, so wrapping that
-pipeline in `@()` gives an array with one element.
+Pass the text with `-InputObject`. Assign the result to a variable. On Windows PowerShell 5.1,
+`$userJson | ConvertFrom-Json` sends a JSON array through the pipeline as one object. `@()` around
+that pipeline thus gives an array with one element.
 
-Treat the files under `TestData` as read-only. A test that has to change a file copies it to
-`$TestDrive` first. Data files MUST NOT contain real secrets or personal data (SEC-01).
+Treat the files under `TestData` as read-only. When a test must change a file, copy the file to
+`$TestDrive` first. Data files MUST NOT contain real secrets or personal data (SEC-01, SEC-06).
 
 ## Files That a Test Creates
 
-Files that a test creates go in `$TestDrive` (TST-03). Measured on Pester 6.3.0:
+Create the files of a test in `$TestDrive` (TST-03). These statements were measured on Pester 6.3.0:
 
-- Each test file gets its own `$TestDrive` folder, so files do not leak from one test file to
-  another.
-- A file is removed when the block that created it ends. A file created in a `Describe`-level
-  `BeforeAll` exists for the whole `Describe` block. A file created inside an `It` exists until the
-  enclosing `Context` or `Describe` ends, so a later `It` in the same block can still see it.
-- `$TestDrive` holds a real file system path, so it also works with .NET methods and native
-  programs. The `TestDrive:` drive points at the same folder.
+- Each test file gets its own `$TestDrive` folder, so no test file sees the files of another.
+- Pester removes a file when the block that created it ends. A file created in a `BeforeAll` of a
+  `Describe` exists for the whole `Describe` block. A file created inside an `It` exists until the
+  enclosing `Context` or `Describe` ends. A later `It` in the same block can thus still see it.
+- `$TestDrive` contains a real file system path, so it also works with .NET methods and native
+  executables. The `TestDrive:` drive is the same folder.
 
-Create the files in `BeforeAll` or `BeforeEach`, not in one test for use by another (TST-31):
+Create the files in `BeforeAll` or `BeforeEach`. Do not create a file in one test for another test
+(TST-31):
 
 ```powershell
 Describe 'Import-UserList' -Tag 'Unit' {
@@ -370,10 +378,13 @@ Describe 'Get-DeploymentRegion' -Tag 'Unit' {
 
 ## Test Data Factory
 
-When many tests need the same kinds of object, build them in one place: a `TestDataFactory` class
-with one method for each kind of object and a cache, and a wrapper function for each method. The
-generator is seeded, so the factory returns the same objects on every run. Comment-based help is
-omitted here to keep the example short.
+When many tests need the same kinds of object, build the objects in one place:
+
+- A `TestDataFactory` class, with a cache and with one method for each kind of object.
+- A wrapper function for each method.
+
+The generator has a seed, so the factory returns the same objects on every run. This sample omits
+comment-based help to stay short (DOC-01).
 
 ```powershell
 # Tests/TestHelpers/TestDataFactory.ps1
@@ -448,14 +459,14 @@ function Clear-TestDataCache {
 }
 ```
 
-Add a method and a wrapper function for each further kind of object that the suite needs, such as
-servers, configurations, API responses, and log entries. `SaveTestData` writes a data set to a file
-for a test that needs one. Pass it a folder under `$TestDrive` (TST-03). The attribute on
-`New-TestUserList` is explained under
-[Functions That Build Test Objects](#functions-that-build-test-objects).
+For each further kind of object that the suite needs, add a method and a wrapper function. Examples
+of such kinds are servers, configurations, API responses, and log entries. `SaveTestData` writes a
+data set to a file for a test that needs one. Pass it a folder under `$TestDrive` (TST-03).
+[Functions That Build Test Objects](#functions-that-build-test-objects) explains the attribute on
+`New-TestUserList`.
 
-A test file dot-sources the factory in its top-level `BeforeAll`, and in `BeforeDiscovery` as well
-when `-ForEach` data comes from it:
+A test file dot-sources the factory in its top-level `BeforeAll`. When the factory also makes data
+for `-ForEach`, the test file dot-sources it in `BeforeDiscovery` as well:
 
 ```powershell
 BeforeDiscovery {
@@ -485,7 +496,7 @@ on PowerShell 7.6 and on Windows PowerShell 5.1.
 
 ### Data Isolation
 
-Create isolated test data for each test, and clean it up after the test:
+Create isolated test data for each test. Remove the data after the test:
 
 ```powershell
 Describe 'Factory users' -Tag 'Unit', 'Public' {
@@ -507,13 +518,13 @@ Describe 'Factory users' -Tag 'Unit', 'Public' {
 }
 ```
 
-The factory returns the cached objects for a request that it has seen, so a test that changes one
-of them would change it for the next test. Clearing the cache in `AfterEach` gives the next test
-objects of its own.
+When the factory gets the same request again, it returns the cached objects. A test that changes one
+of them would thus change it for the next test. The sample clears the cache in `AfterEach`, which
+gives the next test objects of its own.
 
 ### Performance Test Data
 
-Generate large data sets for performance tests with a shared helper in the same file:
+For performance tests, generate large data sets with a shared helper in the same file:
 
 ```powershell
 function New-PerformanceTestData {
@@ -552,10 +563,13 @@ function New-PerformanceTestData {
 
 ## Functions That Build Test Objects
 
-A suite that needs one kind of object can do without the factory. Write a small function that
-builds the object from fixed defaults, and let each test pass only the values it cares about. Keep
-the function free of random values and of the clock. Comment-based help is omitted here to keep the
-example short.
+A suite that needs one kind of object does not need the factory. In such a suite, do these things:
+
+- Write a small function that builds the object from fixed defaults.
+- Do not use random values or the clock in that function.
+- In each test, pass only the values that matter to the test.
+
+This sample omits comment-based help to stay short (DOC-01).
 
 ```powershell
 # Tests/TestHelpers/TestData.ps1
@@ -586,12 +600,12 @@ function New-TestUser {
 }
 ```
 
-PSScriptAnalyzer reports `PSUseShouldProcessForStateChangingFunctions` for any function whose verb is
-`New`. The attribute records why the rule does not apply here.
+PSScriptAnalyzer reports `PSUseShouldProcessForStateChangingFunctions` for any function whose verb
+is `New`. The attribute records why the rule does not apply here (DOC-23).
 
-Dot-source the file in the top-level `BeforeAll` of each test file that uses it, or in the
-`BeforeAll` of a shared setup file. A function that `-ForEach` data needs is dot-sourced in
-`BeforeDiscovery` as well.
+Dot-source the file in the top-level `BeforeAll` of each test file that uses it. The alternative is
+the `BeforeAll` of a shared setup file. When the data for `-ForEach` needs a function, dot-source
+the function in `BeforeDiscovery` as well.
 
 ```powershell
 BeforeAll {
@@ -611,10 +625,10 @@ Describe 'Get-UserSummary' -Tag 'Unit' {
 
 ## Credentials in Test Data
 
-A password MUST NOT be written in a test file or a data file, and
-`ConvertTo-SecureString -AsPlainText` MUST NOT be applied to a literal (SEC-01, SEC-04). When a test
-needs a `PSCredential` object only to pass it to the code under test, build one from a value created
-at run time:
+A test file or a data file MUST NOT contain a password (SEC-01). Code MUST NOT apply
+`ConvertTo-SecureString -AsPlainText` to a literal (SEC-04). Sometimes a test needs a `PSCredential`
+object only to pass it to the code under test. In that case, build the object from a value that is
+created at run time:
 
 ```powershell
 BeforeAll {
@@ -626,7 +640,8 @@ BeforeAll {
 }
 ```
 
-When several test files need a credential, the same code is a helper function beside the factory:
+When several test files need a credential, put the same code in a helper function beside the
+factory:
 
 ```powershell
 function New-TestCredential {
@@ -649,14 +664,14 @@ function New-TestCredential {
 }
 ```
 
-The tests assert on the user name or on the call that received the credential, never on the
-password. A test that needs a real secret is an integration test, and the secret comes from the CI
+The tests assert on the user name or on the call that received the credential, and never on the
+password. A test that needs a real secret is an integration test. Its secret comes from the CI
 system (CIC-06).
 
 ## Checking a Data Set
 
-To assert something about every item in a collection, assert the count and then use `Should-All`
-(TST-12):
+To assert something about every item in a collection, first assert the number of items. Then use
+`Should-All` (TST-12):
 
 ```powershell
 It 'Loads three users that all have a name and a known department' {
@@ -666,20 +681,30 @@ It 'Loads three users that all have a name and a known department' {
 }
 ```
 
-`Should-All` fails for an empty collection and names the items that did not pass the filter. A
-`foreach` loop with an assertion inside it passes when the collection is empty, because the
-assertion never runs. When the collection has items, the loop stops at the first failure and does
-not say which item it was. Measured on Pester 6.3.0 with the items 1, 2, 5, 4, 7 and the limit 5:
-the loop reported `Actual: [int] 5` and nothing about 7, and `Should-All` reported
+`Should-All` fails for an empty collection and names the items that did not pass the filter. When
+the collection is empty, a `foreach` loop with an assertion inside it passes, because the assertion
+never runs. When the collection has items, the loop ends at the first failure and does not say which
+item failed.
+
+This was measured on Pester 6.3.0 with the items 1, 2, 5, 4, 7 and the limit 5. The loop reported
+`Actual: [int] 5` and nothing about 7. `Should-All` reported
 `2 of them @(5, 7) did not pass the filter`.
 
-There is no `Should-BeIn` assertion. Test membership with `-in` inside the filter, as the last line
-of the example does, or with `Should-Any` over the allowed values. For a single value, the
-[assertion guide](./assertion-guide.md) pipes the list to `Should-ContainCollection`.
+There is no `Should-BeIn` assertion. Check membership in one of these ways:
+
+- With `-in` inside the filter, as the last line of the sample does.
+- With `Should-Any` over the permitted values.
+- With `Should-ContainCollection` for a single value. Pipe the list to it, as the
+  [assertion guide](./assertion-guide.md) does.
 
 ## Data in Parallel Runs
 
-In a parallel run each test file has its own runspace. A `$script:` variable, a cache in a helper,
-or a loaded module in one file is not visible in another, and each file has its own `$TestDrive`.
+In a parallel run, each test file has its own runspace and its own `$TestDrive`. These things in one
+file are not visible in another:
+
+- A `$script:` variable.
+- A cache in a helper.
+- A loaded module.
+
 Data that follows this guide needs no change for a parallel run. See
 [Test Execution Guide](./test-execution.md#parallel-test-execution).

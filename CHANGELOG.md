@@ -76,6 +76,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The guides `mocking-patterns.md` and `test-data-guide.md` have shorter sentences and lists. No
+  code sample and no requirement changed.
 - The guides `assertion-guide.md` and `custom-assertions.md` have shorter sentences and lists. No
   code sample and no requirement changed.
 - The skill `powershell-logging` has shorter sentences and lists. The steps that standardize the

@@ -8,9 +8,6 @@
     '.github/instructions/pester-supporting-docs/integration-test-template.md' = @{
         SentenceLength = 10
     }
-    '.github/instructions/pester-supporting-docs/mocking-patterns.md' = @{
-        SentenceLength = 12
-    }
     '.github/instructions/pester-supporting-docs/performance-test-template.md' = @{
         RejectedWord = 1
         SentenceLength = 6
@@ -21,10 +18,6 @@
     '.github/instructions/pester-supporting-docs/security-test-template.md' = @{
         RejectedWord = 1
         SentenceLength = 3
-    }
-    '.github/instructions/pester-supporting-docs/test-data-guide.md' = @{
-        RejectedWord = 1
-        SentenceLength = 9
     }
     '.github/instructions/pester-supporting-docs/test-execution.md' = @{
         SentenceLength = 18
