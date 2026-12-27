@@ -450,9 +450,21 @@ The temporary-file test counts the files that appeared in the temporary folder d
 
 ### Metrics Are Saved And Compared
 
-Six of the 12 tests add their figures to `$performanceMetrics`. The other six save no figure. The
-top-level `AfterAll` writes the figures to a JSON file in `Tests/Results`, one file for each run.
-The saved files are the history that the regression guidelines below use.
+These tests add figures to `$performanceMetrics`:
+
+| Test | Figure |
+| --- | --- |
+| `Should stay within the baseline across iterations` | `AverageMilliseconds`, `MaximumMilliseconds` |
+| `Should scale efficiently with data volume` | `ScalingEfficiency` |
+| `Should maintain consistent performance across iterations` | `CoefficientOfVariation` |
+| `Should maintain a reasonable memory footprint` | `MemoryUsedMB` |
+| `Should achieve the minimum throughput` | `ThingsPerSecond` |
+| `Should use CPU resources efficiently` | `ProcessorPercent` |
+
+The processor test saves no figure when it marks itself as skipped. The other tests save no figure.
+
+The top-level `AfterAll` writes the figures to a JSON file in `Tests/Results`, one file for each
+run. The saved files are the history that the regression guidelines below use.
 `performance-baselines.psd1` contains the baseline that a test compares with.
 
 A shared helper can also build the large input. See
