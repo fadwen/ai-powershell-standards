@@ -256,25 +256,25 @@ in the standards repository, under `standards/examples`:
 function Get-PagedResponse {
     <#
     .SYNOPSIS
-    Gets every page of a paged web request that carries a credential.
+    Gets every page of a paged web request that has a credential.
 
     .DESCRIPTION
-    Requests the first page, follows each link that a reply marks as rel="next" in its Link header,
-    and writes the body of each page as text. The credential in the request is sent with every
-    page, and only to the scheme, host, and port of the first request. A next link to another
-    host, a next link to a page that was already requested, a redirect, and a failed request each
-    end the function with a terminating error.
+    Requests the first page, and follows each link that a reply marks as rel="next" in its Link
+    header. Writes the body of each page as text. The function sends the credential in the request
+    with every page, and only to the scheme, host, and port of the first request. A next link to
+    another host, or to a page that it already requested, is a terminating error. So is a redirect
+    or a failed request.
 
     .PARAMETER Request
     The parameters of Invoke-WebRequest for the first page, as a hashtable. It must have a Uri key,
-    and it holds the credential, for example in Headers, or in Authentication and Token. The
-    function sets UseBasicParsing, ErrorAction, and MaximumRedirection itself.
+    and it has the credential, for example in Headers, or in Authentication and Token. The function
+    sets UseBasicParsing, ErrorAction, and MaximumRedirection itself.
 
     .EXAMPLE
     Get-PagedResponse -Request @{ Uri = 'https://api.example.com/items'; Headers = $headers } | ConvertFrom-Json
 
-    Gets every page of the item list and converts each one from JSON. $headers holds the
-    Authorization header.
+    Gets every page of the item list and converts each one from JSON. $headers has the Authorization
+    header.
 
     .INPUTS
     None.
@@ -810,15 +810,15 @@ under `standards/examples`:
 function New-PrivateFile {
     <#
     .SYNOPSIS
-    Creates a file that only the current user can read, before a secret is written to it.
+    Creates a file that only the current user can read, to keep a secret in.
 
     .DESCRIPTION
-    Creates an empty file, or takes the file that is already there without changing its content,
-    and sets its permissions so that only the current user has access. On Windows the file stops
-    inheriting permissions and keeps one entry, for the current user. On Linux and macOS the file
-    mode becomes read and write for the owner only. The secret is written afterwards, so it is
-    never on disk under the permissions of the folder. A file that cannot be created or restricted
-    is a terminating error, and a file that this call created is then removed.
+    Creates an empty file, or takes the file that is already there and keeps its content. Sets its
+    permissions so that only the current user has access. On Windows, the file inherits no
+    permissions and keeps one entry, for the current user. On Linux and macOS, the file mode becomes
+    read and write for the owner only. The caller writes the secret afterwards, so it is never on
+    disk under the permissions of the folder. A file that the function cannot create or restrict is
+    a terminating error, and the function then removes a file that this call created.
 
     .PARAMETER LiteralPath
     Path of the file. Wildcard characters are not expanded. The folder must exist.

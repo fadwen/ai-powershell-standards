@@ -4,14 +4,13 @@ function Get-FolderSize {
     Gets the number of files in a folder and their total size.
 
     .DESCRIPTION
-    Emits one object for each folder, with the count and the total length of the files directly
-    in it. A folder that cannot be read is reported as a non-terminating error and the remaining
-    folders are still processed.
+    Returns one object for each folder, with the count and the total length of the files directly in
+    it. The function reports a folder that it cannot read as a non-terminating error, and still
+    processes the remaining folders.
 
-    The function writes its progress, its warnings, and its failures with Write-PSFMessage. A
-    script that has enabled a PSFramework logging provider gets them in its log, and a caller
-    still sees them on the verbose, warning, and error streams. The PSFramework module is
-    required.
+    The function writes its progress, its warnings, and its failures with Write-PSFMessage. A script
+    that enabled a PSFramework logging provider gets them in its log. A caller still sees them on
+    the verbose, warning, and error streams. The function requires the PSFramework module.
 
     .PARAMETER LiteralPath
     One or more folders to measure. Wildcard characters are not expanded.
@@ -24,7 +23,7 @@ function Get-FolderSize {
     .EXAMPLE
     './reports', './archive' | Get-FolderSize
 
-    Measures two folders, taking the paths from the pipeline.
+    Measures two folders, and takes the paths from the pipeline.
 
     .INPUTS
     System.String. You can pipe folder paths to this function.

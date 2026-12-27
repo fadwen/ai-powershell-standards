@@ -4,10 +4,9 @@ function Get-ConfigValue {
     Gets named values from a JSON configuration file.
 
     .DESCRIPTION
-    Reads the JSON file once, then returns one object for each requested name. A name that is
-    not in the file is reported as a non-terminating error and the remaining names are still
-    processed. A file that cannot be read, or that does not contain a JSON object, is a
-    terminating error.
+    Reads the JSON file once, then returns one object for each requested name. It reports a name
+    that is not in the file as a non-terminating error, and still processes the other names. A file
+    that it cannot read, or that does not contain a JSON object, is a terminating error.
 
     .PARAMETER Path
     Path of the JSON configuration file. Wildcard characters are not expanded.
@@ -23,7 +22,7 @@ function Get-ConfigValue {
     .EXAMPLE
     'Region', 'Tier' | Get-ConfigValue -Path './settings.json'
 
-    Gets two values, taking the names from the pipeline.
+    Gets two values. The names come from the pipeline.
 
     .INPUTS
     System.String. You can pipe value names to this function.

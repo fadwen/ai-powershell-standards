@@ -12,13 +12,4 @@
         RejectedWord = 1
         SentenceLength = 23
     }
-    'Templates/Powershell-Module/Public/Get-TemplateFunction.ps1' = @{
-        RejectedWord = 1
-    }
-    'powershell-standards/Examples/Basic-Function-Example.ps1' = @{
-        RejectedWord = 2
-    }
-    'standards/examples/Get-FolderSize.ps1' = @{
-        RejectedWord = 1
-    }
 }

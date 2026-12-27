@@ -76,6 +76,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The help of the examples under `standards/examples/` has shorter sentences in the active voice.
+  These files show the new text: the function template of the core, the samples of SEC-09 and
+  SEC-54, and the samples of the `powershell-logging` skill. The help of `Get-BasicServerInfo` in
+  the worked examples and of `Get-TemplateFunction` in the module template has the same form. The
+  synopsis of `New-PrivateFile` now has less than 80 characters (DOC-10). No code changed.
 - The help of the scripts under `Tools/` has shorter sentences and lists. The credential scan writes
   its count after `Omitted from this scan:`, where it wrote `Left out of this scan:`, and its
   verbose lines start with `Omitted by`. Five error messages now also say what to do. Sixteen other

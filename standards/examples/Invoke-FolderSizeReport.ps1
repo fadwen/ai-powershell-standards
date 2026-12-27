@@ -6,18 +6,18 @@
 Measures folders and writes what happened to a log file.
 
 .DESCRIPTION
-Turns on a PSFramework log file, measures each folder with Get-FolderSize, and writes the results
-to the pipeline. The log is a file of JSON lines in the log folder, one file for each day, with
-timestamps in UTC. Log files of this script that are older than 30 days are removed. PSFramework's
-own log is off while the script runs and has its earlier state again when the script ends.
+Enables a PSFramework log file, measures each folder with Get-FolderSize, and writes the results to
+the pipeline. The log is a file of JSON lines in the log folder, one file for each day, with
+timestamps in UTC. The script removes its log files that are older than 30 days. PSFramework's own
+log is off while the script runs, and has its earlier state again when the script ends.
 
-The script stops at the first folder that cannot be measured. The failure is in the log file.
+The script stops at the first folder that it cannot measure. The failure is in the log file.
 
 .PARAMETER LiteralPath
 One or more folders to measure. Wildcard characters are not expanded.
 
 .PARAMETER LogDirectory
-Folder for the log files. It is created when it does not exist.
+Folder for the log files. The script creates it when it does not exist.
 
 .EXAMPLE
 ./Invoke-FolderSizeReport.ps1 -LiteralPath './reports', './archive' -LogDirectory './logs'
