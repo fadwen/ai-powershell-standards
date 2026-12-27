@@ -182,10 +182,13 @@ $wordStart = '(?<![\w$./\\])(?<!(?<!\w)-)'
 # The script reads a comment that has one of these keywords at the start of a line as comment-based
 # help. Get-Help is narrower: it finds no help in such a comment when, for example, another comment
 # is directly above it (DOC-04). Text that someone wrote as help is thus read as help, also where a
-# mistake hides it from Get-Help.
+# mistake hides it from Get-Help. A comment that is not help, but names a keyword at the start of a
+# line, is thus read as help too. Its text after .EXAMPLE counts as code and its text after .LINK
+# as names, and the script does not read them.
 #
-# A keyword of the second list has its value on its own line: the name of a parameter, a file, a
-# command, a category, or a session. A link section has a name or an address on each of its lines.
+# A keyword of $helpKeywordsWithValue has its value on its own line: the name of a parameter, a
+# file, a command, a category, or a session. A link section has a name or an address on each of its
+# lines.
 $helpKeywordsWithValue = @(
     'PARAMETER', 'EXTERNALHELP', 'FORWARDHELPTARGETNAME', 'FORWARDHELPCATEGORY', 'REMOTEHELPRUNSPACE'
 )
@@ -616,10 +619,11 @@ function ConvertTo-HelpMarkdown {
     Returns the text of the help with the same number of lines. A line number in the result is thus a
     line number in the comment. The function removes these things, which are no sentences:
 
-    - A help keyword, and the value that follows .PARAMETER or .EXTERNALHELP on the same line. A
-      section whose keyword is alone on its line is thus a paragraph of its own.
+    - A help keyword, and the value that follows it on the same line where the keyword takes one,
+      such as .PARAMETER or .EXTERNALHELP. A section whose keyword is alone on its line is thus a
+      paragraph of its own.
     - The code of an example, which ends at the first empty line after it.
-    - The lines of a .LINK section.
+    - The lines of a .LINK section, and a name on the line of .LINK.
 
     Other text after a keyword on its line stays, as text of the section. After .EXAMPLE, that text
     is code.

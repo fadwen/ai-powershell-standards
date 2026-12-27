@@ -400,6 +400,13 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
                 Description = 'code on the line of .EXAMPLE'
                 Lines = '.EXAMPLE Get-Thing; ensure the behaviour', 'Get-Other; ensure it', '', 'Gets things.'
             }
+            @{
+                Description = 'the code of a second example after an empty line'
+                Lines = @(
+                    '.EXAMPLE', 'Get-Thing', '', 'Gets one thing.', ''
+                    '.EXAMPLE', '', 'Get-Other; ensure the behaviour', '', 'Gets things.'
+                )
+            }
             @{ Description = 'a line under .LINK'; Lines = '.LINK', 'https://example.com/a; ensure the behaviour' }
             @{ Description = 'a name on the line of .LINK'; Lines = '.LINK Behaviour', '' }
             @{ Description = 'the name of a parameter'; Lines = '.PARAMETER Behaviour', 'A name.' }
