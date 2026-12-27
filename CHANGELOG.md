@@ -76,6 +76,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- `README.md` has shorter sentences and lists. No command, no parameter, and no file name changed.
 - The guide `v6-migration.md` has shorter sentences and lists. It now names PowerShell 7.7 as a
   supported version. No code sample and no requirement changed.
 - The guides `test-execution.md` and `cicd-integration.md` have shorter sentences and lists, and use

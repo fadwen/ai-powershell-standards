@@ -24,10 +24,6 @@
         RejectedWord = 7
         SentenceLength = 10
     }
-    'README.md' = @{
-        RejectedWord = 1
-        SentenceLength = 20
-    }
     'SECURITY.md' = @{
         RejectedWord = 2
         SentenceLength = 2
