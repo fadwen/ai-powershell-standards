@@ -99,7 +99,7 @@ that the entries require nothing until the branch rule "Require review from Code
 Unless the user asks, do not enable that rule.
 
 When the project has one maintainer, say that no such rule binds the author of a change. The check
-to read is then the warning "Left out of this scan". Each run that completes writes it.
+to read is then the warning "Omitted from this scan". Each run that completes writes it.
 
 ## Reading a finding
 
@@ -192,7 +192,7 @@ betterleaks 1. Thus change the three together, in one pull request:
    4. Add the fingerprint of the finding under the comment that says what the value is.
 
    One line now covers a value in every place, so the file becomes shorter.
-4. Read the "Left out of this scan" warning of the last run. Compare the count with the one before the
+4. Read the "Omitted from this scan" warning of the last run. Compare the count with the one before the
    change. betterleaks 2 also reads what a merge commit added. Thus the scan of the history can report a
    value that the earlier version did not report.
 
@@ -204,6 +204,6 @@ When the scan found a real credential, say so first. Then say these things:
 - Which files you added or changed.
 - Each finding of the first run, with its place. Say what was done about it: revoked, changed, or
   omitted. Give the reason.
-- The "Left out of this scan" warning of the last run, as a quote. It shows the user how much the scan
+- The "Omitted from this scan" warning of the last run, as a quote. It shows the user how much the scan
   does not report.
 - Whether the scan ran on this computer or only in the workflow, and what its last run reported.

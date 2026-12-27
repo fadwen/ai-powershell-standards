@@ -226,7 +226,7 @@ exit $(if ($items.Count -gt 0) { 183 } else { 0 })
             & $scanScript @Parameters @streams 4>&1 | ForEach-Object {
                 if ($_ -isnot [System.Management.Automation.VerboseRecord]) {
                     $findings.Add($_)
-                } elseif ($_.Message -like 'Left out by *') {
+                } elseif ($_.Message -like 'Omitted by *') {
                     $leftOutPlaces.Add($_.Message)
                 }
             }
@@ -290,7 +290,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.Problem | Should-BeNull
             $result.Findings.Count | Should-Be 0
             $result.Warnings | Should-BeCollection -Count 1
-            $result.Warnings[0] | Should-Be 'Left out of this scan: nothing.'
+            $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
         }
 
         It 'Scans the probe, then the history, then the files for <Scanner>' -ForEach $scannerCases {
@@ -441,7 +441,10 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result = & $invokeScan -Parameters $parameters
             $callsPath = Join-Path -Path (Split-Path -Path $standIn -Parent) -ChildPath 'calls.jsonl'
 
-            $result.Problem.Exception.Message | Should-BeLikeString '*gitleaks also applies*.gitleaksignore*'
+            # The message names the file in the root two times: as the file that gitleaks applies, and
+            # as the file whose entries the scan would not count.
+            $expected = '*gitleaks also applies*.gitleaksignore*would not count what*.gitleaksignore* omits.*'
+            $result.Problem.Exception.Message | Should-BeLikeString $expected
             Test-Path -LiteralPath $callsPath | Should-BeFalse
         }
 
@@ -480,7 +483,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $null = & $copy -Scanner gitleaks -ScannerPath $standIn @streams
 
             (& $getCalls -StandInPath $standIn) | Should-BeCollection -Count 3
-            @($copyWarnings | ForEach-Object { "$_" }) -join '; ' | Should-Be 'Left out of this scan: nothing.'
+            @($copyWarnings | ForEach-Object { "$_" }) -join '; ' | Should-Be 'Omitted from this scan: nothing.'
         }
     }
 
@@ -605,7 +608,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
 
             $word = $Source.ToLowerInvariant()
-            $expected = "*scan of the $word failed*exit code for a finding*$Where holds none*"
+            $expected = "*scan of the $word failed*exit code for a finding*$Where has none*"
             $result.Problem.Exception.Message | Should-BeLikeString $expected
             $result.Findings.Count | Should-Be 0
         }
@@ -643,7 +646,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result = & $invokeStandInScan -Scanner 'gitleaks' -Repository $shallow -StandIn $standIn
 
-            $expected = '*does not hold the whole history*fetch-depth: 0*'
+            $expected = '*does not have the whole history*fetch-depth: 0*'
             $result.Problem.Exception.Message | Should-BeLikeString $expected
         }
 
@@ -654,7 +657,39 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result = & $invokeStandInScan -Scanner 'gitleaks' -Repository $folder -StandIn $standIn
 
-            $result.Problem.Exception.Message | Should-BeLikeString '*is not inside a git repository*'
+            $expected = '*git gave no work tree to scan for*Give a folder in the work tree*git wrote: ?*'
+            $result.Problem.Exception.Message | Should-BeLikeString $expected
+        }
+
+        It 'Says what git wrote for a repository that has no work tree' {
+            $bare = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            & $invokeGit -Path $TestDrive -Arguments 'init', '--quiet', '--bare', $bare
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'gitleaks')
+
+            $result = & $invokeStandInScan -Scanner 'gitleaks' -Repository $bare -StandIn $standIn
+
+            # The folder is a repository, so the message must not say that it is none. The line of git
+            # names the work tree, which is the cause.
+            $result.Problem.Exception.Message | Should-BeLikeString '*git gave no work tree to scan for*'
+            $result.Problem.Exception.Message | Should-BeLikeString '*or correct what git reports. git wrote: ?*'
+            $result.Problem.Exception.Message | Should-NotBeLikeString '*not inside a git repository*'
+        }
+
+        It 'Says what to do when git is not installed' {
+            $repository = & $newRepository
+            $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'gitleaks')
+            $emptyFolder = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            $null = New-Item -Path $emptyFolder -ItemType Directory
+            $savedPath = $env:PATH
+            try {
+                $env:PATH = $emptyFolder
+                $result = & $invokeStandInScan -Scanner 'gitleaks' -Repository $repository -StandIn $standIn
+            } finally {
+                $env:PATH = $savedPath
+            }
+
+            $expected = 'git was not found.*Install git, or add its folder to PATH.'
+            $result.Problem.Exception.Message | Should-BeLikeString $expected
         }
     }
 
@@ -818,7 +853,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
 
             $result.Warnings | Should-BeCollection -Count 1
-            $result.Warnings[0] | Should-Be 'Left out of this scan: nothing.'
+            $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
         }
 
         It 'Says how many fingerprints <IgnoreFile> names' -ForEach @(
@@ -839,7 +874,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result.Problem | Should-BeNull
             $result.Warnings | Should-BeCollection -Count 1
-            $result.Warnings[0] | Should-BeLikeString "Left out of this scan:*2 fingerprint(s) in $IgnoreFile*"
+            $result.Warnings[0] | Should-BeLikeString "Omitted from this scan:*2 fingerprint(s) in $IgnoreFile*"
         }
 
         It 'Scans twice with the default configuration of betterleaks, and leaves nothing out' {
@@ -854,7 +889,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result.Problem | Should-BeNull
             $result.Warnings | Should-BeCollection -Count 1
-            $result.Warnings[0] | Should-Be 'Left out of this scan: nothing.'
+            $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
             $calls | Should-BeCollection -Count 5
         }
 
@@ -870,7 +905,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
 
             $result.Warnings | Should-BeCollection -Count 1
-            $result.Warnings[0] | Should-Be 'Left out of this scan: nothing.'
+            $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
             (& $getCalls -StandInPath $standIn) | Should-BeCollection -Count 3
         }
 
@@ -900,7 +935,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.Warnings | Should-BeCollection -Count 1
             $byRule = '2 by aws-access-token, 1 by github-pat'
             $expected = "3 place(s) that $Scanner reports without $configName, $byRule"
-            $result.Warnings[0] | Should-Be "Left out of this scan: $expected."
+            $result.Warnings[0] | Should-Be "Omitted from this scan: $expected."
             $calls | Should-BeCollection -Count 5
             $order = @($calls | ForEach-Object { '{0} with {1}' -f $_.Source, $_.Configuration })
             $own = "with $configName"
@@ -923,7 +958,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result.Findings | Should-BeCollection -Count 1
             $result.Warnings | Should-BeCollection -Count 1
-            $result.Warnings[0] | Should-Be 'Left out of this scan: nothing.'
+            $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
         }
 
         It 'Names each place that the configuration leaves out when -Verbose is given' {
@@ -936,7 +971,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
             $result = & $invokeStandInScan -Scanner 'gitleaks' -Repository $repository -StandIn $standIn
 
-            $expected = 'Left out by .gitleaks.toml: Files, aws-access-token in leak.txt, line 7.'
+            $expected = 'Omitted by .gitleaks.toml: Files, aws-access-token in leak.txt, line 7.'
             $result.LeftOutPlaces | Should-BeCollection -Count 1
             $result.LeftOutPlaces[0] | Should-Be $expected
         }
@@ -1040,7 +1075,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result = & $invokeStandInScan -Scanner 'trufflehog' -Repository $repository -StandIn $standIn
 
             $result.Warnings | Should-BeCollection -Count 1
-            $result.Warnings[0] | Should-Be 'Left out of this scan: nothing.'
+            $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
         }
 
         It 'Leaves no exit code of <Scanner> behind when the scan passes over <LeftOut>' -ForEach @(
@@ -1289,7 +1324,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $parameters = @{ Scanner = $Scanner; RepositoryPath = $Repository; ScannerPath = $executable }
             $result = & $invokeScan -Parameters $parameters
             # A scan that could not run fails the test with its own message.
-            if ($result.Problem -and $result.Problem.Exception.Message -notlike '*may be credentials*') {
+            if ($result.Problem -and $result.Problem.Exception.Message -notlike '*can be credentials*') {
                 throw $result.Problem
             }
 
@@ -1318,7 +1353,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $result.Problem | Should-BeNull
             $result.Findings.Count | Should-Be 0
             $result.Warnings | Should-BeCollection -Count 1
-            $result.Warnings[0] | Should-Be 'Left out of this scan: nothing.'
+            $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
         }
 
         It 'Refuses an archive of <Scanner> whose hash is not the expected one' -ForEach @(
@@ -1450,7 +1485,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $second.Problem | Should-BeNull
             $second.Findings.Count | Should-Be 0
             $second.Warnings | Should-BeCollection -Count 1
-            $second.Warnings[0] | Should-BeLikeString "Left out of this scan:*$IgnoreFile*"
+            $second.Warnings[0] | Should-BeLikeString "Omitted from this scan:*$IgnoreFile*"
         }
     }
 
@@ -1578,7 +1613,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $second.Findings.Count | Should-Be 0
             $second.Warnings | Should-BeCollection -Count 1
             $expected = "2 place(s) that $Scanner reports without $configName, 2 by $Rule"
-            $second.Warnings[0] | Should-Be "Left out of this scan: $expected."
+            $second.Warnings[0] | Should-Be "Omitted from this scan: $expected."
         }
 
         It 'Fails with <Scanner> when the configuration switches off a rule of the probe' -ForEach @(
@@ -1861,7 +1896,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $alone.ExitCode | Should-Be 0
             $second.Findings | Should-BeCollection -Count $first.Findings.Count
             $second.Warnings.Count | Should-Be 1
-            $second.Warnings[0] | Should-Be 'Left out of this scan: nothing.'
+            $second.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
         }
     }
 
@@ -1901,7 +1936,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             # The fifth place is in the configuration itself, whose comment quotes the expression.
             $expected = '5 place(s) that betterleaks reports without .betterleaks.toml, 5 by generic-password'
             $with.Warnings | Should-BeCollection -Count 1
-            $with.Warnings[0] | Should-Be "Left out of this scan: $expected."
+            $with.Warnings[0] | Should-Be "Omitted from this scan: $expected."
             $leftOutFiles = @($with.LeftOutPlaces | ForEach-Object { ($_ -split ' in |, line ')[1] } | Sort-Object)
             $leftOutFiles -join ',' | Should-Be '.betterleaks.toml,Guide.md,Guide.md,Sample.ps1,Sample.ps1'
         }
@@ -2004,7 +2039,7 @@ Describe 'The credential scan of this repository' -Tag 'Unit' {
         $digest = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($text))
         $contentSha256 = [System.Convert]::ToHexString($digest).ToLowerInvariant()
 
-        $whatToDo = 'read what the credential scan then writes after "Left out of this scan"'
+        $whatToDo = 'read what the credential scan then writes after "Omitted from this scan"'
         $reason = "the default configuration of betterleaks changed: $whatToDo, and pin the new content"
         $readSha256 = '877f0d1d34730c33cd7077326fe873908545da93f6b9ea619064e5e0e55d971c'
         $contentSha256 | Should-Be $readSha256 -Because $reason

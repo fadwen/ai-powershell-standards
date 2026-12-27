@@ -5,69 +5,85 @@
 Installs the PowerShell standards into a project for GitHub Copilot, Claude Code, and Codex.
 
 .DESCRIPTION
-Copies the generated instruction files from this repository into the project at ProjectPath.
-Run it again to update a project: files that the standards own are replaced, and files that the
-standards no longer produce are removed.
+Copies the generated instruction files from this repository into the project at ProjectPath. To
+update a project, run the script again. It replaces the files that the standards own, and removes
+the files that the standards no longer produce.
 
-Files the standards own are always replaced. They are the topic rules
-(.github/instructions/powershell-*.instructions.md), the Pester guides and the evidence files beside
-them, the Claude Code rules (.claude/rules/powershell-standards), and the skills whose names start
-with 'powershell-'.
+The script always replaces the files that the standards own:
 
-Files a project may already have are never replaced unless they were installed by this script or
--Force is given. They are .github/copilot-instructions.md, AGENTS.md, PSScriptAnalyzerSettings.psd1,
-and the sync workflow. When one is left alone, a warning says how to connect it to the standards.
-The project's CLAUDE.md is never touched: Claude Code loads the standards from its rules folder.
+- The topic rules (.github/instructions/powershell-*.instructions.md).
+- The Pester guides (.github/instructions/pester-supporting-docs) and the evidence files
+  (.github/instructions/powershell-evidence).
+- The Claude Code rules (.claude/rules/powershell-standards).
+- The skills whose names start with 'powershell-'.
 
-.github/powershell-attribution.md lists the author details that agents write into new code. It is
-created when it is missing and never changed afterwards, not even with -Force, so the project edits
-it freely. Its first content is the profile under standards/attribution/profiles whose name is the
-project's GitHub owner, or the empty template when that owner has no profile.
+The script never replaces a file that a project can already have, unless this script installed the
+file or -Force is given. These files are .github/copilot-instructions.md, AGENTS.md,
+PSScriptAnalyzerSettings.psd1, and the sync workflow. When the script does not replace one, a
+warning says how to connect it to the standards. The script never changes the CLAUDE.md of the
+project, because Claude Code loads the standards from its rules folder.
 
-The credential scan is installed only when IncludeCredentialScan names a scanner. It is three
-files: the scan script (.github/scripts/Invoke-CredentialScan.ps1), a workflow that runs it
-(.github/workflows/credential-scan.yml), and the configuration of the chosen scanner in the root
-of the project. The script belongs to the standards and is replaced by every later installation,
-with or without the parameter, as long as the project has it. The workflow and the configuration
-belong to the project: a file that is already there is never replaced.
+.github/powershell-attribution.md lists the author details that agents write into new code. The
+script creates it when it is missing, and never changes it afterwards, also not with -Force. Thus
+the project can edit it freely. Its first content is the profile under
+standards/attribution/profiles whose name is the GitHub owner of the project. When that owner has no
+profile, the first content is the empty template.
 
-The core rules are installed once, so that no agent loads them twice. They go into
+The script installs the credential scan only when IncludeCredentialScan names a scanner. The scan is
+three files:
+
+- The scan script (.github/scripts/Invoke-CredentialScan.ps1).
+- A workflow that runs it (.github/workflows/credential-scan.yml).
+- The configuration of the chosen scanner, in the root of the project.
+
+The scan script belongs to the standards. While the project has it, each later installation replaces
+it, with or without the parameter. The workflow and the configuration belong to the project. The
+script never replaces a configuration that is already there. It replaces a workflow that the project
+changed only with -Force.
+
+The script installs the core rules in one file only, so that no agent loads them twice. It writes them to
 .github/copilot-instructions.md, which GitHub Copilot reads and which a Claude Code rule imports.
 GitHub Copilot also reads AGENTS.md, so AGENTS.md is then a short pointer to that file. When the
-project uses only Codex, or has its own .github/copilot-instructions.md, AGENTS.md holds the core.
+project uses only Codex, or has its own .github/copilot-instructions.md, AGENTS.md contains the
+core.
 
 .PARAMETER ProjectPath
 Root folder of the project to install into. It must exist.
 
 .PARAMETER Agent
-The coding agents the project uses. The default is all three. The topic rules under
-.github/instructions are installed for every choice, because the core file points to them. Files
-that an earlier installation wrote for an agent that is no longer listed are removed.
+The coding agents that the project uses. The default is all three. The script installs the topic
+rules under .github/instructions for each choice, because the core file refers to them. The script
+removes the files that an earlier installation wrote for an agent that is no longer in the list.
 
 .PARAMETER IncludeAnalyzerSettings
 Also installs PSScriptAnalyzerSettings.psd1, the settings that check the layout rules.
 
 .PARAMETER IncludeSyncWorkflow
-Also installs .github/workflows/sync-copilot-standards.yml, a scheduled workflow that reruns this
-installation from the standards repository and opens a pull request when files change.
+Also installs .github/workflows/sync-copilot-standards.yml. This scheduled workflow runs this
+installation again from the standards repository, and opens a pull request when files change.
 
 .PARAMETER IncludeCredentialScan
 Also installs a credential scan that runs the named scanner: betterleaks, gitleaks, or trufflehog.
-The workflow runs on every pull request and on every push to main, so it uses the project's CI
-time from then on. Without this parameter no scan is added.
+The workflow runs on each pull request and on each push to main, so it uses the CI time of the
+project from then on. Without this parameter, the script adds no scan.
 
 .PARAMETER RemoveLegacyFiles
-Removes the files that versions before 2.0 installed or mirrored: the earlier instruction files, the
-prompt files and their Claude Code commands, and the mirrored powershell-standards folder. Without
-this switch they are reported in a warning and left in place.
+Removes the files that versions before 2.0 installed or mirrored:
+
+- The earlier instruction files.
+- The prompt files and their Claude Code commands.
+- The mirrored powershell-standards folder.
+
+Without this switch, a warning reports these files, and the script does not remove them.
 
 .PARAMETER Owner
-GitHub owner of the project, which chooses the attribution profile. By default it is read from the
-project's origin remote. It only matters when the project has no attribution file yet.
+GitHub owner of the project, which selects the attribution profile. The default is the owner of the
+origin remote of the project. The parameter has an effect only when the project has no attribution
+file.
 
 .PARAMETER Force
-Replaces a file the project already has even when this script did not install it. The attribution
-file is never replaced.
+Replaces a file that the project already has, also when this script did not install it. The script
+never replaces the attribution file or the configuration of the scanner.
 
 .EXAMPLE
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule'
@@ -88,9 +104,9 @@ Installs the standards and a credential scan that runs gitleaks.
 None.
 
 .OUTPUTS
-PowerShellStandards.InstalledFile. One object for each file considered, with Path and Status
-properties. Status is Installed, Updated, Unchanged, Skipped, or Removed. An attribution file that
-the project already has is reported as Unchanged.
+PowerShellStandards.InstalledFile. One object for each file that the script considered, with Path
+and Status properties. Status is Installed, Updated, Unchanged, Skipped, or Removed. The status of
+an attribution file that the project already has is Unchanged.
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
     'PSAvoidUsingPlainTextForPassword', 'IncludeCredentialScan',
@@ -136,7 +152,7 @@ if (-not (Test-Path -LiteralPath $projectRoot -PathType Container)) {
 }
 
 if ($projectRoot.TrimEnd('\', '/') -eq $standardsRoot.TrimEnd('\', '/')) {
-    throw 'ProjectPath is the standards repository itself. Its files are built by Build-AgentInstructions.ps1.'
+    throw 'ProjectPath is the standards repository itself. Build-AgentInstructions.ps1 builds its files.'
 }
 
 $manifestPath = Join-Path -Path (Join-Path -Path $standardsRoot -ChildPath 'standards') -ChildPath 'manifest.psd1'
@@ -204,7 +220,7 @@ if ($Agent -contains 'ClaudeCode') {
         $importLines = @(
             '@../../../AGENTS.md'
             ''
-            'Source of this rule: `AGENTS.md`, which holds the core rules in this project.'
+            'Source of this rule: `AGENTS.md`, which has the core rules in this project.'
             ''
         )
         $plan.Add(@{ Text = ($importLines -join "`n"); Destination = $coreRule; Owner = 'Standards' })
@@ -281,7 +297,7 @@ if ($IncludeCredentialScan) {
     $pinPattern = "$versionPattern.*?'linux_(?:x64|amd64)' = '(?<hash>[0-9a-f]{64})'"
     $pin = [regex]::Match($scanSourceText, $pinPattern)
     if (-not $pin.Success) {
-        throw "The scan script holds no version and hash for $IncludeCredentialScan on a Linux runner."
+        throw "The scan script has no version and no hash for $IncludeCredentialScan on a Linux runner."
     }
     $workflowSource = Join-Path -Path $standardsRoot -ChildPath 'Templates/Workflows/credential-scan.yml'
     $workflowText = [System.IO.File]::ReadAllText($workflowSource).Replace("`r`n", "`n")

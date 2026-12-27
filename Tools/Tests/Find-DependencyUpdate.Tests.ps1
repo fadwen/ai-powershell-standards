@@ -39,7 +39,7 @@ BeforeAll {
         [PSCustomObject]@{ tag_name = $Tag; prerelease = [bool]$Prerelease; draft = [bool]$Draft }
     }
 
-    # Runs the check and keeps what it emitted and what it threw.
+    # Runs the check and keeps what it wrote and what it threw.
     $invokeCheck = {
         param([string]$PinPath)
 

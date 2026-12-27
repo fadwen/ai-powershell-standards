@@ -76,6 +76,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The help of the scripts under `Tools/` has shorter sentences and lists. The credential scan writes
+  its count after `Omitted from this scan:`, where it wrote `Left out of this scan:`, and its
+  verbose lines start with `Omitted by`. Five error messages now also say what to do. Sixteen other
+  messages have a different word, such as "has" for "holds".
 - The README files of the templates, the examples, the prompt folder, and the attribution folder
   have shorter sentences and lists. So do the attribution template and the attribution profile under
   `standards/attribution/`. A new project gets the new first paragraph in
@@ -214,6 +218,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The credential scan says what git wrote when git gives it no folder to scan. Its error said "is
+  not inside a git repository" also for a repository without a work tree, and for a repository that
+  git refuses for its owner. The help of `Tools/Install-CopilotStandards.ps1` says that `-Force`
+  replaces a workflow of the credential scan that the project changed. It said that the script never
+  replaces that workflow.
 - The README of the examples gives the folder of the negative example,
   `Documentation/Anti-Patterns/`, in its links and in its two commands. The commands named a file
   that is not in the examples folder. The first command failed, and the second ran only the tests of

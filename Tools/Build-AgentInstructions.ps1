@@ -8,33 +8,33 @@ Builds the agent instruction files from the sources in the standards folder.
 Reads standards/manifest.psd1, standards/core.md, the rule files under standards/rules, and the
 skills under standards/skills. From them it writes the files that each coding agent reads:
 
-- .github/copilot-instructions.md holds the core.
-- AGENTS.md points to that file. GitHub Copilot loads AGENTS.md as well as its own file, so the
-  core is written once. Install-CopilotStandards.ps1 writes the core to AGENTS.md for a project
-  that does not use GitHub Copilot.
-- .github/instructions/<Id>.instructions.md holds each topic for GitHub Copilot.
-- .claude/rules/powershell-standards/<Id>.md is the Claude Code rule for each topic. It carries the
-  same globs and imports the Copilot file, so no rule text is written twice. The rule named
+- .github/copilot-instructions.md has the core.
+- AGENTS.md refers to that file. GitHub Copilot loads AGENTS.md as well as its own file, so the core
+  is in one file only. Install-CopilotStandards.ps1 writes the core to AGENTS.md for a project that
+  does not use GitHub Copilot.
+- .github/instructions/<Id>.instructions.md has each topic for GitHub Copilot.
+- .claude/rules/powershell-standards/<Id>.md is the Claude Code rule for each topic. It has the same
+  globs and imports the Copilot file, so no rule text is written twice. The rule with the name
   copilot-instructions.md in that folder imports the core.
-- .github/skills, .claude/skills, and .agents/skills each receive every skill, with each include
-  directive in it replaced by the file that it names.
+- .github/skills, .claude/skills, and .agents/skills each receive every skill. In each skill, the
+  file that an include directive names replaces the directive.
 
-A file that is no longer produced is removed from those locations when its name starts with
-'powershell-'.
+The script removes a file that it no longer produces from those locations when the name of the file
+starts with 'powershell-'.
 
-With -Check nothing is written or removed. The script compares what it would write with the files
-on disk and fails when any file is out of date or stale.
+With -Check, the script writes nothing and removes nothing. It compares what it would write with the
+files on disk, and fails when a file is out of date or stale.
 
 .PARAMETER RepositoryRoot
 Root folder of the repository. The default is the parent of the folder that contains this script.
 
 .PARAMETER Check
-Compares instead of writing, and fails when the generated files do not match their sources.
+Compares and does not write. Fails when the generated files do not match their sources.
 
 .EXAMPLE
 ./Tools/Build-AgentInstructions.ps1
 
-Rebuilds every generated file.
+Builds each generated file again.
 
 .EXAMPLE
 ./Tools/Build-AgentInstructions.ps1 -Check
@@ -174,11 +174,11 @@ function Get-RuleEntry {
 
     .DESCRIPTION
     A rule is a list item that starts with an ID in bold, such as '- **ERR-10** ...'. The lines that
-    follow it with an indentation of two spaces or more, or of a tab, belong to the same rule, such as
-    the items of a nested list and their second lines. An empty line belongs to it when such a line
-    comes next.
-    A line with less indentation directly after a line of a rule is a terminating error, because
-    Markdown shows it as a part of the rule.
+    follow it with an indentation of two spaces or more, or of a tab, belong to the same rule.
+    Examples are the items of a nested list and their second lines. An empty line belongs to the
+    rule when such a line comes next.
+    A line with less indentation directly after a line of a rule is a terminating error. Markdown
+    shows such a line as a part of the rule.
 
     .PARAMETER Text
     Markdown text of a rule file, with LF line endings.
@@ -228,7 +228,8 @@ function Get-RuleEntry {
         $isOutside = ($emptyLineCount -gt 0 -or $line.StartsWith('- ', $ordinal) -or
             $line -match '^#{1,6}(?:\s|$)')
         if ($null -ne $ruleId -and -not $isOutside) {
-            $message = "Rule $ruleId continues on a line without an indentation of two spaces: '$line'."
+            $problem = "Rule $ruleId continues on a line without an indentation of two spaces: '$line'."
+            $message = "$problem Indent the line, or put an empty line before it to end the rule."
             $exception = [System.IO.InvalidDataException]::new($message)
             $category = [System.Management.Automation.ErrorCategory]::InvalidData
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -304,7 +305,8 @@ foreach ($rule in $manifest.Rules) {
             throw "Rule $($entry.Id) is in '$($rule.Id)', whose rules must start with '$($rule.Prefix)-'."
         }
         if ($ruleTextById.ContainsKey($entry.Id)) {
-            throw "Rule $($entry.Id) is defined more than once."
+            $advice = 'Remove the copy, or give one of the rules another ID.'
+            throw "Rule $($entry.Id) is defined more than once. $advice"
         }
         $ruleTextById[$entry.Id] = $entry.Text
     }
@@ -338,7 +340,7 @@ foreach ($directive in [regex]::Matches($core, '(?m)^<!-- rules: (?<ids>[A-Z0-9,
     $ruleIds = @($directive.Groups['ids'].Value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     $ruleLines = foreach ($ruleId in $ruleIds) {
         if (-not $ruleTextById.ContainsKey($ruleId)) {
-            throw "'$corePath' lists rule $ruleId, which no rule file defines."
+            throw "'$corePath' lists rule $ruleId, which no rule file defines. Correct the ID, or define the rule."
         }
         $ruleTextById[$ruleId]
     }
