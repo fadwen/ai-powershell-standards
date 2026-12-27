@@ -25,8 +25,8 @@ Most of the content of this repository is text. But other repositories trust thi
 - **The sync workflow copies it into other repositories.** A consuming repository runs
   `sync-copilot-standards.yml`. That workflow checks out this repository at the reference that it
   names, and installs the files from it. A change that is merged here goes to each consuming
-  repository on its next sync. It arrives as a pull request that the consuming repository must still
-  merge.
+  repository that installs from `main`, on its next sync. It arrives as a pull request that the
+  consuming repository must still merge.
 
 Report each of the two types of problem in the same way as a vulnerability in code.
 
@@ -45,7 +45,8 @@ supports `-WhatIf`:
 
 - It replaces the files that the standards own:
   - `.github/instructions/powershell-*.instructions.md`.
-  - The Pester guides and the evidence files under `.github/instructions/`.
+  - The Pester guides in `.github/instructions/pester-supporting-docs/` and the evidence files in
+    `.github/instructions/powershell-evidence/`.
   - `.claude/rules/powershell-standards/`.
   - The skills whose names start with `powershell-`.
 
@@ -72,5 +73,7 @@ injection. The installer never installs it into a consuming repository.
 
 ## Supported versions
 
-This repository has releases, but only the default branch receives fixes. Consuming repositories
-receive the fixes through their next sync.
+This repository has releases, but only the default branch receives fixes. A release tag does not
+receive a fix. A consuming repository that installs from `main` receives each fix through its next
+sync. A consuming repository that set `STANDARDS_REF` to a release tag or a commit does not. It
+receives a fix only when it changes that value to a version that contains the fix.
