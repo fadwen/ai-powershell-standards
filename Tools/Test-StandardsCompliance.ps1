@@ -10,6 +10,14 @@ Runs PSScriptAnalyzer with the settings file of the standards. It then applies c
 PSScriptAnalyzer does not cover, and reads the parsed code for them. Each finding has the ID of the
 rule that the code breaks, such as ERR-11. A reader can thus find the rule in the rule files.
 
+The script does not pass on these findings of PSScriptAnalyzer:
+
+- PSMissingModuleManifestField, for a .psd1 file whose one statement is a hashtable without a key.
+  PSScriptAnalyzer takes such a data file for a module manifest. An empty file that is meant as a
+  manifest is thus not reported either.
+- PSAvoidUsingComputerNameHardcoded, PSReviewUnusedParameter, and
+  PSUseDeclaredVarsMoreThanAssignments, in a test file. Those rules report false findings there.
+
 The additional checks cover these things:
 
 - Functions without [CmdletBinding()] or without help (FUN-01, DOC-01).
@@ -230,6 +238,16 @@ if ($files.Count -eq 0) {
     throw "No PowerShell files were found under '$resolvedPath'. Nothing was checked. $leftOutText".TrimEnd()
 }
 
+# PSScriptAnalyzer takes a data file whose hashtable has no key for a module manifest, and reports
+# that ModuleVersion is missing. Such a file names no module, so that finding is not reported.
+$isEmptyDataFile = {
+    param([string]$LiteralPath)
+
+    $dataAst = [Parser]::ParseFile($LiteralPath, [ref]$null, [ref]$null)
+    $tables = @($dataAst.FindAll({ param($node) $node -is [HashtableAst] }, $false))
+    $tables.Count -eq 1 -and $tables[0].KeyValuePairs.Count -eq 0 -and $dataAst.EndBlock.Statements.Count -eq 1
+}
+
 $blockingFindingCount = 0
 
 foreach ($file in $files) {
@@ -247,6 +265,9 @@ foreach ($file in $files) {
     }
     foreach ($record in Invoke-ScriptAnalyzer @analyzerParameters) {
         $ruleName = [string]$record.RuleName
+        if ($ruleName -eq 'PSMissingModuleManifestField' -and (& $isEmptyDataFile -LiteralPath $filePath)) {
+            continue
+        }
         $ruleId = $ruleName
         if ($ruleIdByAnalyzerRule.ContainsKey($ruleName)) {
             $ruleId = $ruleIdByAnalyzerRule[$ruleName]

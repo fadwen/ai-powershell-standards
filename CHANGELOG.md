@@ -236,6 +236,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The help of the module example under `powershell-standards/Examples/Module-Structure-Example/`
   says that `Get-ExampleData` returns its objects, where it said "emits". The help of the examples
   under `standards/examples/` already says "returns". The compiled help is built again.
+- The evidence files for the style rules and the function rules follow the writing profile. They
+  had 18 sentences of more than 25 words. Each version, each condition, and each result is the
+  same. The baseline of the prose check is now empty.
 
 ### Fixed
 
@@ -293,6 +296,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Test-QualityGates.ps1`. That file is in `Documentation/Anti-Patterns/`, which is not one of the
   measured folders, and the help now says so. The header of the negative example gives the path of
   the example to copy.
+- `Tools/Test-StandardsCompliance.ps1` does not report `PSMissingModuleManifestField` for a data
+  file whose hashtable has no key. PSScriptAnalyzer takes such a file for a module manifest.
 
 ## [2.1.0] - 2026-12-22
 

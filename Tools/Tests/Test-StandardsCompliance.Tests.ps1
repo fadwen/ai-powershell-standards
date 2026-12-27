@@ -408,6 +408,12 @@ function Get-Thing {
             Code = "irm -Uri 'https://api.example.com/items' -Token `$token"
         }
         @{
+            RuleId = 'PSMissingModuleManifestField'
+            Reason = 'a manifest has no ModuleVersion'
+            FileName = 'Fixture.psd1'
+            Code = "@{`n    RootModule = 'Fixture.psm1'`n}"
+        }
+        @{
             RuleId = 'MOD-03'
             Reason = 'a manifest still has the placeholder GUID'
             FileName = 'Fixture.psd1'
@@ -523,6 +529,12 @@ function Get-Thing {
 
     # Code that looks close to a violation and is allowed.
     $allowedCases = @(
+        @{
+            RuleId = 'PSMissingModuleManifestField'
+            Reason = 'a data file has a hashtable without a key'
+            FileName = 'Counts.psd1'
+            Code = "# The permitted counts.`n@{`n}"
+        }
         @{
             RuleId = 'TST-19'
             Reason = 'a test file splats ErrorAction Continue to the command it is named after'

@@ -1,10 +1,4 @@
 # The number of findings of Tools/Test-WritingProfile.ps1 that each file is permitted to have.
 # Tools/Update-WritingProfileBaseline.ps1 lowers a number after a text is corrected.
 @{
-    '.github/instructions/powershell-evidence/powershell-functions.md' = @{
-        SentenceLength = 3
-    }
-    '.github/instructions/powershell-evidence/powershell-style.md' = @{
-        SentenceLength = 15
-    }
 }
