@@ -36,8 +36,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   add a member to it or change its properties, unless that is the purpose of the command. To add a
   property, the function returns a new object. `Add-Member` on the input left the new property on
   the caller's object, and a second call wrote `MemberAlreadyExists`.
-- FUN-28: a property name that comes from data is not passed to a parameter that takes a property
-  name. Such a parameter reads the name as a wildcard pattern:
+- FUN-28: a parameter that takes a property name reads the name as a wildcard pattern. A property
+  name that comes from data is not passed to such a parameter:
 
   - `-Property` of `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`,
     `Compare-Object`, `ConvertTo-Html`, and the `Format-` commands.
@@ -53,10 +53,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `-ceq`, `-in`, `-contains`, and a `switch` clause treat a composed and a decomposed accented
   letter as equal, and ignore a soft hyphen. A `@{}` key does so on Windows PowerShell 5.1 and not
   on PowerShell 7. `-Unique` keeps `a` and `A` apart on `Select-Object` and not on `Sort-Object`.
-- FUN-07: a script block that is made in one place and run later reads the values it was made for.
-  In a loop that means `.GetNewClosure()`, without which every block reads the last value. A closed
-  block no longer sees a private function and the `$script:` state of its module. The note says so,
-  and how to give the block both.
+- FUN-07: a script block that is made in one place and run later reads the values that it was made
+  for. In a loop that means `.GetNewClosure()`, without which every script block reads the last
+  value. A closed script block no longer sees a private function and the `$script:` state of its
+  module. The note says so, and how to give the script block both.
 - VER-11: code does not depend on the older behavior of a feature that a PowerShell version changed. The
   requirement was only in a note.
 - VER-12 and VER-13, whose requirements were only in notes. When a project is pinned to a version without
@@ -178,7 +178,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   error preferences let a caller continue after a guard that ends with an error.
 - The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
   PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around the
-  call counts some arrays wrongly on one version or the other. It does so with and without
+  call counts some arrays wrongly on one version or the other. `@()` does so with and without
   parentheses inside it. The note gives the form that keeps the array whole on both versions:
   `-NoEnumerate` where `ConvertFrom-Json` has the parameter.
 - DOC-03: in a script without a `param()` block, two blank lines separate the help block from a
@@ -198,8 +198,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   refused. The `Test-PathInRoot` sample compared the text of the two paths. For a junction inside
   the root that points outside it, the sample answered "inside" while the file was written outside.
   The sample now also refuses each existing part of the path that is a reparse point. When it cannot
-  resolve the path or read a part of it, the sample answers `$false`, with an error that says why. A
-  hard link is not seen, and the note says so.
+  resolve the path or read a part of it, the sample now answers `$false`, with an error that says
+  why. A hard link is not seen, and the note says so.
 - SEC-17: a file name from input is also refused when it ends in a period or a space. It is also
   refused when it is a name that Windows reserves for a device, such as `NUL`, `COM1`, or `COM` with
   a superscript digit. Those names pass the check against `GetInvalidFileNameChars()`, and Windows
@@ -272,8 +272,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   folder, such as a worktree under `.claude/worktrees`. It ran both copies of each test, and failed
   because two copies of a module were loaded, for a commit that passes in CI.
   `Tools/Test-StandardsCompliance.ps1` omits such a checkout too when it is given the folder around
-  it. A clone or a submodule inside a project was checked before and is not checked now: give its
-  own folder as `-Path` to check it.
+  it. A clone or a submodule inside a project was checked before and is not checked now. To check
+  it, give its own folder as `-Path`.
 
   Both scripts write a warning that names each folder that they omit. In a folder that is not in a
   checkout itself, such as a folder of clones, they omit nothing. Both use the new
