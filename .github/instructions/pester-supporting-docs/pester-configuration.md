@@ -627,7 +627,8 @@ option on, such an assertion fails with `Pester Should -Be syntax is disabled`.
 ## Options and Values That Do Not Exist
 
 These names are in older guidance. On Pester 6.3.0, a key from the first table is an error when
-Pester creates the configuration. Pester rejects a value from the second table when the run starts.
+Pester creates the configuration. When the run starts, Pester rejects each value from the second
+table except `Minimal`.
 
 | Not an option | Use instead |
 | --- | --- |

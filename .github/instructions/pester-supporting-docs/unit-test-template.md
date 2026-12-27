@@ -250,8 +250,10 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
 - **Private functions.** The file uses `InModuleScope` only to call `Get-ThingUri` directly
   (TST-21).
 
-TST-41 says what to cover: each parameter set, each documented output, each validation failure, and
-each error path. The four contexts divide this work:
+TST-41 says what to cover: each parameter set, each documented output, each validation failure,
+each error path, and both outcomes of a `Test-` function. For a function that continues past a
+failed item, it also asks for a test under `Continue` and a test under `Stop`. The four contexts
+divide this work:
 
 | Context | What it tests |
 | --- | --- |

@@ -154,12 +154,14 @@ Describe 'Connect-ThingService credential handling' -Tag 'Security', 'Credential
 
     It 'Should fail without prompting when no credential is passed' {
         Mock -CommandName Get-Credential -ModuleName ModuleName -MockWith { }
+        Mock -CommandName Read-Host -ModuleName ModuleName -MockWith { }
         Mock -CommandName Invoke-RestMethod -ModuleName ModuleName -MockWith { }
 
         { Connect-ThingService } |
             Should-Throw -FullyQualifiedErrorId 'CredentialRequired,Connect-ThingService'
 
         Should-NotInvoke -CommandName Get-Credential -ModuleName ModuleName
+        Should-NotInvoke -CommandName Read-Host -ModuleName ModuleName
         Should-NotInvoke -CommandName Invoke-RestMethod -ModuleName ModuleName
     }
 

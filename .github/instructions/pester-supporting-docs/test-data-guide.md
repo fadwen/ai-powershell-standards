@@ -78,7 +78,8 @@ not empty. Correct the code that builds the list, so that the list cannot be emp
 
 Pester 6 discovers and runs one file at a time, and in a parallel run each file has its own
 runspace. A file thus cannot use data or a helper that another test file loaded. Build the data in
-the `BeforeDiscovery` of the file, or in a shared setup file. See
+the `BeforeDiscovery` of the file. A shared setup file is an alternative only when the user asks
+for one, or the project has one (TST-48). See
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 ## Case Format
@@ -603,8 +604,9 @@ function New-TestUser {
 PSScriptAnalyzer reports `PSUseShouldProcessForStateChangingFunctions` for any function whose verb
 is `New`. The attribute records why the rule does not apply here (DOC-23).
 
-Dot-source the file in the top-level `BeforeAll` of each test file that uses it. The alternative is
-the `BeforeAll` of a shared setup file. When the data for `-ForEach` needs a function, dot-source
+Dot-source the file in the top-level `BeforeAll` of each test file that uses it. When the user asks
+for a shared setup file, or the project has one, the alternative is the `BeforeAll` of that file
+(TST-48). When the data for `-ForEach` needs a function, dot-source
 the function in `BeforeDiscovery` as well.
 
 ```powershell
