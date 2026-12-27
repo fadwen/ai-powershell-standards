@@ -125,10 +125,10 @@ Things to know:
 - The installer never replaces a file that your project wrote. When the project has its own
   `AGENTS.md` or `.github/copilot-instructions.md`, the installer does not change that file. A
   warning says how to connect the file to the standards.
-- The installer installs the core rules one time, so that no agent loads them twice. It writes them
-  to `.github/copilot-instructions.md`. GitHub Copilot reads that file, and a Claude Code rule
-  imports it. Copilot also reads `AGENTS.md`, so that file is then a short pointer. Codex follows
-  the pointer to the core rules. When you install for Codex only, or the project has its own
+- The installer installs the core rules in one file only, so that no agent loads them twice. It
+  writes them to `.github/copilot-instructions.md`. GitHub Copilot reads that file, and a Claude
+  Code rule imports it. Copilot also reads `AGENTS.md`, so that file is then a short pointer. Codex
+  follows the pointer to the core rules. When you install for Codex only, or the project has its own
   `.github/copilot-instructions.md`, `AGENTS.md` contains the core rules.
 - When you change `-Agent`, the installer removes the files that an earlier installation wrote for
   an agent that you no longer list.
@@ -427,8 +427,8 @@ Other documents:
 
 ## Work on this repository
 
-The rules are written one time, under `standards/`. A script generates from these sources each file
-that the agents read.
+The rules are written in one place, under `standards/`. A script generates from these sources each
+file that the agents read.
 
 ```text
 standards/
