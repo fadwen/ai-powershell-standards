@@ -396,6 +396,10 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
                 Description = 'the code of an example after an empty line'
                 Lines = '.EXAMPLE', '', 'Get-Thing; ensure the behaviour', '', 'Gets one thing.'
             }
+            @{
+                Description = 'code on the line of .EXAMPLE'
+                Lines = '.EXAMPLE Get-Thing; ensure the behaviour', 'Get-Other; ensure it', '', 'Gets things.'
+            }
             @{ Description = 'a line under .LINK'; Lines = '.LINK', 'https://example.com/a; ensure the behaviour' }
             @{ Description = 'a name on the line of .LINK'; Lines = '.LINK Behaviour', '' }
             @{ Description = 'the name of a parameter'; Lines = '.PARAMETER Behaviour', 'A name.' }
@@ -469,6 +473,15 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
 
             $findings.Check | Should-BeCollection @('SentenceLength')
             $findings[0].Line | Should-Be 5
+        }
+
+        It 'Reads the text after code that is on the line of .EXAMPLE' {
+            $code = @('<#', '.EXAMPLE Get-Thing', '', "$(& $newWords 26).", '#>') -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('SentenceLength')
+            $findings[0].Line | Should-Be 4
         }
 
         It 'Counts the sentences of a paragraph and the semicolons in help' {

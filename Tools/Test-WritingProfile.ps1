@@ -621,7 +621,8 @@ function ConvertTo-HelpMarkdown {
     - The code of an example, which ends at the first empty line after it.
     - The lines of a .LINK section.
 
-    Other text after a keyword on its line stays, as text of the section.
+    Other text after a keyword on its line stays, as text of the section. After .EXAMPLE, that text
+    is code.
 
     .PARAMETER Text
     The text of a comment that contains a help keyword, without its comment characters.
@@ -659,6 +660,10 @@ function ConvertTo-HelpMarkdown {
                 $rest = $rest -replace '^[ \t]+\S+', ''
             }
             if ($section -eq 'LINK' -or -not $rest.Trim()) {
+                ''
+            } elseif ($inCode) {
+                # Text on the line of .EXAMPLE is the first line of the code.
+                $hasCode = $true
                 ''
             } else {
                 # Other text on the line of a keyword is text of the section, at the indentation of
