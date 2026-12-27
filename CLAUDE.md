@@ -1,7 +1,7 @@
 # AI PowerShell Standards
 
-These are PowerShell standards that GitHub Copilot, Claude Code, and Codex share. The rules exist
-one time, under `standards/`. `Tools/Build-AgentInstructions.ps1` generates the instruction files,
+These are PowerShell standards that GitHub Copilot, Claude Code, and Codex share. The rules exist in
+one place, under `standards/`. `Tools/Build-AgentInstructions.ps1` generates the instruction files,
 the Claude Code rules, the skills, and `AGENTS.md`. Do not edit a generated file under `.github/`,
 `.claude/`, or `.agents/` by hand. Edit each other file there directly, such as a Pester guide, an
 evidence file, or a workflow.
