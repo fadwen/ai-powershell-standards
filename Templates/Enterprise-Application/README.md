@@ -1,8 +1,8 @@
 # Multi-module application layout
 
-A reference layout for a repository that holds several PowerShell modules and the scripts that use
-them. This folder contains no files to copy: it describes where the files of such a project go and
-which rules of the standards apply to them. For a template with working code, use
+This is a reference layout for a repository that has several PowerShell modules and the scripts that
+use them. This folder contains no files to copy. It describes where the files of such a project go,
+and which rules of the standards apply to them. For a template with working code, use
 [Templates/Powershell-Module](../Powershell-Module/).
 
 ## Layout
@@ -30,8 +30,8 @@ Application/
         Publish-Report.Tests.ps1        the tests for the scripts
 ```
 
-The module and script names are placeholders. Add other folders only when the project has something
-to put in them.
+The names of the modules and the scripts are placeholders. Add other folders only when the project
+has something to put in them.
 
 ## What the standards ask of the project
 
@@ -41,11 +41,11 @@ to put in them.
   does not call (MOD-04).
 - Every manifest names its exported functions without wildcards and has its own GUID (MOD-02,
   MOD-03).
-- A script under `Scripts` declares its PowerShell version, sets strict mode and
-  `$ErrorActionPreference = 'Stop'`, and passes `-ErrorAction Stop` to a module command whose errors
+- A script under `Scripts` declares its PowerShell version, and sets strict mode and
+  `$ErrorActionPreference = 'Stop'`. It passes `-ErrorAction Stop` to a module command whose errors
   must stop the script (VER-03, ERR-01, ERR-24).
-- A pull request pipeline runs PSScriptAnalyzer and Pester for the whole repository and fails when
-  either reports a problem (CIC-01).
+- The CI pipeline of a pull request runs PSScriptAnalyzer and Pester for the whole repository, and
+  fails when either reports a problem (CIC-01).
 
 The rules are in
 [powershell-modules](../../.github/instructions/powershell-modules.instructions.md),
@@ -55,14 +55,15 @@ The rules are in
 
 ## Adding the standards to the project
 
-Run this from the root of the standards repository, with the path of an existing project folder:
+Run this command from the root of the standards repository, with the path of an existing project
+folder:
 
 ```powershell
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\Application' -IncludeAnalyzerSettings
 ```
 
-Installs the instruction files for the coding agents, together with `PSScriptAnalyzerSettings.psd1`.
-The script creates none of the folders in the layout above.
+The command installs the instruction files for the coding agents, together with
+`PSScriptAnalyzerSettings.psd1`. The script creates none of the folders in the layout above.
 
 ## Tests
 

@@ -7,28 +7,13 @@
     '.github/instructions/powershell-evidence/powershell-style.md' = @{
         SentenceLength = 15
     }
-    '.github/prompts/README.md' = @{
-        SentenceLength = 1
-    }
     'CHANGELOG.md' = @{
         ParagraphLength = 1
         RejectedWord = 1
         SentenceLength = 23
     }
-    'Templates/Enterprise-Application/README.md' = @{
-        SentenceLength = 2
-    }
     'Templates/Powershell-Module/Public/Get-TemplateFunction.ps1' = @{
         RejectedWord = 1
-    }
-    'Templates/Powershell-Module/README.md' = @{
-        SentenceLength = 1
-    }
-    'Templates/Script-Collection/README.md' = @{
-        SentenceLength = 1
-    }
-    'Templates/Workflows/README.md' = @{
-        SentenceLength = 2
     }
     'Tools/Find-DependencyUpdate.ps1' = @{
         RejectedWord = 1
@@ -41,15 +26,6 @@
     }
     'powershell-standards/Examples/Basic-Function-Example.ps1' = @{
         RejectedWord = 2
-    }
-    'powershell-standards/Examples/README.md' = @{
-        SentenceLength = 1
-    }
-    'standards/attribution/profiles/fadwen.md' = @{
-        SentenceLength = 1
-    }
-    'standards/attribution/template.md' = @{
-        SentenceLength = 1
     }
     'standards/examples/Get-FolderSize.ps1' = @{
         RejectedWord = 1
