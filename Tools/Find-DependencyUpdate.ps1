@@ -14,8 +14,8 @@ such as the PowerShell 7.6 LTS line. A pin of one number, such as 7 for an actio
 behind only when a newer major version is released.
 
 When the environment variable GH_TOKEN is set, the GitHub requests send it. The token raises the
-rate limit that a shared runner would otherwise reach. No request follows a redirect, so the token
-goes only to api.github.com (SEC-09).
+rate limit that a shared runner would otherwise reach. No request to GitHub follows a redirect, so
+the token goes only to api.github.com (SEC-09).
 
 A pin whose latest release cannot be looked up does not stop the others. After the others are done,
 the script reports each such pin: it throws an error that names them.
