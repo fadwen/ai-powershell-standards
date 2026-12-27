@@ -91,9 +91,10 @@ supports `-WhatIf`:
   `powershell-standards/` folder is one of them.
 - `-IncludeSyncWorkflow` installs the sync workflow.
 - Four of these files can be the project's own: `.github/copilot-instructions.md`, `AGENTS.md`,
-  `PSScriptAnalyzerSettings.psd1`, and the sync workflow. The installer replaces such a file only
-  when an earlier installation wrote it, or with `-Force`. `-Force` never replaces the attribution
-  file or the configuration of the scanner.
+  `PSScriptAnalyzerSettings.psd1`, and the sync workflow. `-Force` replaces each of them. Without
+  `-Force`, the installer replaces one of the first two only when an earlier installation wrote
+  it. It does not replace a changed copy of the other two, also when an earlier installation wrote
+  that copy. `-Force` never replaces the attribution file or the configuration of the scanner.
 
 The installed sync workflow runs with `contents: write` and `pull-requests: write` in the consuming
 repository. It runs the installer and proposes the result as a pull request. It never pushes to the
