@@ -25,7 +25,7 @@ Get-ExampleData [-ServiceName] <string[]> [[-Environment] <string>]
 
 ## DESCRIPTION
 
-Emits one ExampleServiceResult object for each service name, in the order the names are received. A service that cannot be queried is reported as a non-terminating error, and the remaining names are still processed.
+Returns one ExampleServiceResult object for each service name, in the order in which it receives the names. When it cannot query a service, it writes a non-terminating error for that service and continues with the other names.
 
 There is no real service behind this module. The statuses come from a fixed table that knows the services Billing, Identity, and Reporting. Every other name fails with the error ID ServiceNotFound.
 
@@ -45,7 +45,7 @@ Gets the status of the Billing service in the Development environment.
 'Billing', 'Identity', 'Reporting' | Get-ExampleData -Environment 'Test'
 ```
 
-Gets the status of three services in the Test environment, taking the names from the pipeline.
+Gets the status of three services in the Test environment. The names come from the pipeline.
 
 ### Example 3: Continue after a service that cannot be queried
 
@@ -59,7 +59,7 @@ Gets the status of Billing and Reporting, and writes a non-terminating error for
 
 ### -Environment
 
-Environment to query, which is recorded on each result.
+Environment to query. The command records it on each result.
 
 ```yaml
 Type: System.String
@@ -116,11 +116,11 @@ You can pipe service names to this function, or objects that have a ServiceName 
 
 ### ExampleServiceResult
 
-One object for each service that was queried, with ServiceName, Environment, Status, and CheckedAt properties.
+One object for each service that the command queried, with ServiceName, Environment, Status, and CheckedAt properties.
 
 ## NOTES
 
-The error for a service that cannot be queried is non-terminating. To end the command at the first such service, pass -ErrorAction Stop.
+The error for a service that the command cannot query is non-terminating. To end the command at the first such service, pass -ErrorAction Stop.
 
 ## RELATED LINKS
 

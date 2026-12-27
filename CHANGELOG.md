@@ -233,6 +233,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   say that `Tools/Invoke-CredentialScan.ps1` downloads and runs a scanner, or that
   `Tools/Find-DependencyUpdate.ps1` sends requests to the network. It also names three more things
   that the installer writes: the attribution file, the analyzer settings, and the credential scan.
+- The help of the module example under `powershell-standards/Examples/Module-Structure-Example/`
+  says that `Get-ExampleData` returns its objects, where it said "emits". The help of the examples
+  under `standards/examples/` already says "returns". The compiled help is built again.
 
 ### Fixed
 
