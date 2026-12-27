@@ -39,10 +39,10 @@ $target = $configuration.CodeCoverage.CoveragePercentTarget.Value
 file. Keep one standard file that lists every section. A reader then finds each setting and its
 value in one place.
 
-Keep the settings files and the runner script in the `Tests` folder, as the layout in
-[Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows. A `build`
-folder beside `Tests` is the alternative. Both are one level below the repository root, so the
-scripts are the same in either folder.
+Keep the settings files and the runner script in the `Tests` folder.
+[Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows the layout. A
+`build` folder beside `Tests` is the alternative. Both are one level below the repository root, so
+the scripts are the same in either folder.
 
 ```powershell
 # Tests/PesterConfiguration.psd1
@@ -302,7 +302,7 @@ is for. The alternative is to keep `Auto`.
 The loader does these steps:
 
 1. It reads the standard file.
-2. When the file of the environment exists, it merges that file over the standard file.
+2. When the file of the environment exists, the loader merges that file over the standard file.
 3. It creates the configuration.
 
 The functions are in a helper file that the runner script dot-sources. See
@@ -412,8 +412,8 @@ differ for one kind of run.
 
 Pester 6.3.0 checks a hashtable in three ways, at two different times.
 
-A value of the wrong type throws when `New-PesterConfiguration` creates the configuration. This
-occurs most often with a Boolean that is written as a string in a `.psd1` or JSON file:
+A value of the wrong type throws when Pester creates the configuration. This occurs most often with
+a Boolean that is written as a string in a `.psd1` or JSON file:
 
 ```powershell
 New-PesterConfiguration -Hashtable @{ Run = @{ Parallel = 'yes' } }
@@ -454,7 +454,7 @@ that named the key.
 
 Before the run starts, check these things in a loaded configuration:
 
-- The Pester version is the pinned one.
+- The Pester version is the one that the project requires.
 - The test paths exist.
 - The folder for the reports exists.
 - The coverage target is a percentage.
@@ -545,8 +545,8 @@ enables neither option. It sets `Run.PassThru` and examines the result itself.
 Neither option reports a run that found no tests. In a measurement on 6.3.0, a file without tests
 gave the result `Passed` with `Run.Throw` set.
 
-`Invoke-Pester` always sets `$LASTEXITCODE` to the number of failed tests, blocks, and files. When
-Pester itself fails, for example because it found no test file, it sets `-1`.
+`Invoke-Pester` always sets `$LASTEXITCODE`. The value is the number of failed tests, blocks, and
+files. When Pester itself fails, for example because it found no test file, the value is `-1`.
 
 ### Filter
 
@@ -627,8 +627,7 @@ option on, such an assertion fails with `Pester Should -Be syntax is disabled`.
 ## Options and Values That Do Not Exist
 
 These names are in older guidance. On Pester 6.3.0, a key from the first table is an error when
-`New-PesterConfiguration` creates the configuration. Pester rejects a value from the second table
-when the run starts.
+Pester creates the configuration. Pester rejects a value from the second table when the run starts.
 
 | Not an option | Use instead |
 | --- | --- |
@@ -714,7 +713,7 @@ omits files that match `Run.TestExtension` from the figures.
 `CodeCoverage.CoveragePercentTarget` changes what Pester prints and writes to the report. In a
 measurement on 6.3.0, a run with 60 percent coverage and a target of 99 had the result `Passed`. The
 script enforces the gate itself. It compares the figure with the configured target, which the result
-object repeats. When the gate fails, it lists the uncovered commands for each file.
+object repeats. When the gate fails, the script lists the uncovered commands for each file.
 
 ```powershell
 $result = Invoke-Pester -Configuration $configuration
@@ -793,9 +792,9 @@ test that passed.
 
 The value of `Auto` depends on the environment:
 
-- When the `NO_COLOR` environment variable is set, it becomes `Plaintext`.
-- When the host supports virtual terminal sequences, it becomes `Ansi`.
-- In each other case, it becomes `ConsoleColor`.
+- When the `NO_COLOR` environment variable is set, `Auto` becomes `Plaintext`.
+- When the host supports virtual terminal sequences, `Auto` becomes `Ansi`.
+- In each other case, `Auto` becomes `ConsoleColor`.
 
 This was measured on 6.3.0 with the output of a `pwsh` process captured as text. `Auto` and `Ansi`
 wrote escape sequences into the text, and `ConsoleColor` and `Plaintext` wrote none. The CI file
@@ -855,8 +854,8 @@ Before a test throws a text or uses it in a name, remove ANSI color sequences fr
 
 `Run.Parallel`, `Run.Shuffle`, and `Mock.Global` are off by default, and Pester marks them as
 experimental. Unless the user asks, do not enable `Run.Parallel` or `Mock.Global` in a configuration
-that you generate (TST-48). `Run.Shuffle` is the exception. Enable it in every run except a run of
-performance tests (TST-46).
+that you generate (TST-48). The fast-feedback job in CI can use `Run.Parallel`. `Run.Shuffle` is
+different. Enable it in every run except a run of performance tests (TST-46).
 
 - `Run.Parallel` and `Run.ParallelThrottleLimit`: see
   [Test Execution Guide](./test-execution.md#parallel-test-execution).
@@ -872,9 +871,9 @@ Enable `Run.Shuffle` in every run, on the computer of a developer and in CI (TST
 for each run, and name the seed in the failure message. A developer then finds an order dependence
 while they write the test, and not in the log of a CI job.
 
-The first shuffled run of one suite of 1,300 tests failed three tests under seed 1. The order of the
-files had always hidden these failures. Each test wrote into a folder that an earlier test in the
-same file created. Two other seeds passed.
+The first shuffled run of one suite of 1,300 tests failed three tests under seed 1. The declared
+order of the tests in each file always hid these failures. Each test wrote into a folder that an
+earlier test in the same file created. Two other seeds passed.
 
 That was on Pester 6.2.0. From 6.3.0, each file has its own generator, so a seed gives another order
 than it did before. One file that runs alone with the seed repeats the order that it had in the

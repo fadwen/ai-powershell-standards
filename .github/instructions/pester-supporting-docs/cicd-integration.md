@@ -1,8 +1,9 @@
 # CI/CD Integration Guide
 
-This guide shows how to run Pester in a CI pipeline so that a problem always fails the build. It
-supports the CI rules in [powershell-cicd.instructions.md](../powershell-cicd.instructions.md) and
-rules TST-40 to TST-42 in [powershell-pester.instructions.md](../powershell-pester.instructions.md).
+This guide shows how to run Pester in a CI pipeline so that each problem that the gate finds fails
+the build. It supports the CI rules in
+[powershell-cicd.instructions.md](../powershell-cicd.instructions.md) and rules TST-40 to TST-42 in
+[powershell-pester.instructions.md](../powershell-pester.instructions.md).
 
 The gate script and the runner script ran on Pester 6.3.0 under PowerShell 7.6 and Windows
 PowerShell 5.1. The inline scripts of the GitHub Actions workflow ran locally. The definitions of
@@ -63,10 +64,12 @@ Three more facts decide how to divide the jobs:
    The three versions import on 7.4.5 and later. The assembly of Pester 6.2.0 refers to 7.4.0.0, and
    that version imports on every 7.4 release. This was measured on Linux, macOS, and Windows with
    PowerShell 7.4.0 to 7.4.7 and 7.4.22. The assembly of Pester 6.3.0 refers to 7.4.0.0 as well. In
-   a measurement on PowerShell 7.4.0 on Windows, it imported and ran a test.
+   a measurement on PowerShell 7.4.0 on Windows, Pester 6.3.0 imported without an error and ran a
+   test.
 
    Hosted runners have the latest patch release, so the failure affects self-hosted agents and
-   pinned container images. The fixed version of Pester, 6.3.0 (CIC-02), prevents it.
+   container images that stay on PowerShell 7.4.0 to 7.4.4. A job that installs exactly Pester 6.3.0
+   (CIC-02) does not have this failure.
 
 ```text
 validate (discovery only, fast)
@@ -87,10 +90,10 @@ The CI pipelines in this guide call the runner. CI passes `-Environment CI`. In 
 coverage gate, it also passes `-CodeCoverage`. Without that switch, the runner does not measure
 coverage.
 
-Keep the script and the settings files in the `Tests` folder, as the layout in
-[Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows. A `build`
-folder beside `Tests` is the alternative. Both are one level below the repository root, so only the
-path in each call changes.
+Keep the script and the settings files in the `Tests` folder.
+[Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows the layout. A
+`build` folder beside `Tests` is the alternative. Both are one level below the repository root, so
+only the path in each call changes.
 
 The alternative is the minimal script below, which has only the gate and its reports. With it, each
 call in a CI pipeline becomes `./Tests/Invoke-Tests.ps1` without the test type and environment. The
@@ -491,7 +494,8 @@ jobs:
 
 - `actions/setup-powershell` is not an official action. GitHub-hosted runners have a supported
   PowerShell 7 installed (`shell: pwsh`), and `windows-latest` also has Windows PowerShell 5.1
-  (`shell: powershell`). Do not install a version. Select the shell instead.
+  (`shell: powershell`). To use one of these versions, select its shell. You do not have to install
+  it.
 - When a step needs a specific release, assert that release. Do not assume what the runner image
   has. The runner script and the gate script assert it with their `#requires -Version 7.6` line. An
   inline step does so with a check:
@@ -840,7 +844,7 @@ Notes on the pipeline:
 
 The pattern is the same in every CI system. A step fails when the script throws. Do these steps:
 
-1. Install the pinned tools.
+1. Install the tools at fixed versions (CIC-02).
 2. Call the script.
 3. Publish the reports that the script wrote.
 
@@ -1098,13 +1102,13 @@ The gate consists of the analyzer, the unit tests, the security tests, and the c
 one of them reports a problem, the CI pipeline of a pull request fails (CIC-01). Do not turn a
 failure of the gate into a warning so that a build passes.
 
-The steps for integration tests and performance tests write a warning when a test fails, and the
-build continues. Those tests depend on external resources and on the load of the runner. The
-alternative is that they fail the build as well. Use one of these ways:
+Integration tests and performance tests are not a part of the gate. When one of them fails, its step
+writes a warning, and the build continues. Those tests depend on external resources and on the load
+of the runner. The alternative is that they fail the build as well. Use one of these ways:
 
 - Call the runner without `-PassThru`.
-- Some tests need resources that a pull request build does not have. Put these tests in a separate
-  workflow that fails when they fail.
+- When tests need resources that a pull request build does not have, put them in a separate
+  workflow. That workflow fails when they fail.
 
 `Invoke-Pester` sets `$LASTEXITCODE` to the number of failures. The `pwsh` shell of GitHub Actions
 fails a step whose last exit code is not zero. Before the script acts on the failure that the
@@ -1156,12 +1160,13 @@ that Pester 6.2.0 printed does not replay its order on 6.3.0.
 
 ## Checklist
 
-- The workflow installs fixed tool versions: Pester 6.3.0 and PSScriptAnalyzer 1.25.0 (CIC-02).
-- The CI pipeline calls one script. The script checks these three things (TST-40, TST-42):
+- The workflow installs the tools at fixed versions: Pester 6.3.0 and PSScriptAnalyzer 1.25.0
+  (CIC-02).
+- The CI pipeline calls one script. The script checks these three conditions (TST-40, TST-42):
 
-  - That a test ran.
-  - The value of `Result`.
-  - The coverage.
+  - A test ran.
+  - `Result` is `Passed`.
+  - Coverage is at least 80 percent.
 - A discovery-only job runs first, and the other jobs depend on it.
 - A sequential job measures coverage. A parallel job measures none.
 - The workflow references every action by a release tag or a full commit ID (CIC-09).
