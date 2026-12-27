@@ -71,8 +71,8 @@ the run result `Failed`. That is why the CI gate checks `Result` (TST-42).
 
 The check for an empty list is the `Run.FailOnNullOrEmptyForEach` option, which is on by default.
 `-AllowNullOrEmptyForEach` on a `Describe`, `Context`, or `It` disables the check for that block.
-When an empty list is correct, pass that switch. Otherwise, correct the code that builds the list,
-so that the list cannot be empty. In every other case, TST-30 requires a list that is not empty.
+When an empty list is correct, pass that switch. In every other case, TST-30 requires a list that is
+not empty. Correct the code that builds the list, so that the list cannot be empty.
 
 ### Each File Builds Its Own Data
 
@@ -158,7 +158,8 @@ Tests MUST NOT depend on the current time (TST-31). The data for `-ForEach` must
 - Keep `Get-Random` for values inside the body of an `It` block, where the name is already fixed.
   The assertion must then be true for every possible value. State the value in the failure message.
 - When the code under test reads the clock, mock `Get-Date`.
-- When a test asserts on a value that must be unique, pass a fixed value from the test.
+- Sometimes the code under test needs a unique value. When the test asserts on that value, pass a
+  fixed value from the test.
 
 A generator with a seed returns the same values on every run. With the seed below, the three cases
 were 563, 218, and 838 on PowerShell 7.6 and on Windows PowerShell 5.1. `Get-ThingSummary` is the
@@ -322,7 +323,7 @@ Pass the text with `-InputObject`. Assign the result to a variable. On Windows P
 that pipeline thus gives an array with one element.
 
 Treat the files under `TestData` as read-only. When a test must change a file, copy the file to
-`$TestDrive` first. Data files MUST NOT contain real secrets or personal data (SEC-01).
+`$TestDrive` first. Data files MUST NOT contain real secrets or personal data (SEC-01, SEC-06).
 
 ## Files That a Test Creates
 
@@ -458,9 +459,9 @@ function Clear-TestDataCache {
 }
 ```
 
-For each further kind of object that the suite needs, add a method and a wrapper function. Such
-kinds are servers, configurations, API responses, and log entries. `SaveTestData` writes a data set
-to a file for a test that needs one. Pass it a folder under `$TestDrive` (TST-03).
+For each further kind of object that the suite needs, add a method and a wrapper function. Examples
+of such kinds are servers, configurations, API responses, and log entries. `SaveTestData` writes a
+data set to a file for a test that needs one. Pass it a folder under `$TestDrive` (TST-03).
 [Functions That Build Test Objects](#functions-that-build-test-objects) explains the attribute on
 `New-TestUserList`.
 
@@ -564,9 +565,9 @@ function New-PerformanceTestData {
 
 A suite that needs one kind of object does not need the factory. In such a suite, do these things:
 
-1. Write a small function that builds the object from fixed defaults.
-2. In each test, pass only the values that matter to the test.
-3. Do not use random values or the clock in the function.
+- Write a small function that builds the object from fixed defaults.
+- Do not use random values or the clock in that function.
+- In each test, pass only the values that matter to the test.
 
 This sample omits comment-based help to stay short (DOC-01).
 
@@ -693,7 +694,7 @@ There is no `Should-BeIn` assertion. Check membership in one of these ways:
 
 - With `-in` inside the filter, as the last line of the sample does.
 - With `Should-Any` over the permitted values.
-- For a single value, pipe the list to `Should-ContainCollection`, as the
+- With `Should-ContainCollection` for a single value. Pipe the list to it, as the
   [assertion guide](./assertion-guide.md) does.
 
 ## Data in Parallel Runs

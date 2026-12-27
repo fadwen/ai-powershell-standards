@@ -28,7 +28,7 @@ data and not to the tests. When the file, or a figure in it, is missing, a test 
 }
 ```
 
-A `.psd1` file contains only literals. Write a duration as a number of milliseconds, not as a
+A `.psd1` file contains only literals. Thus write a duration as a number of milliseconds, not as a
 `[timespan]`.
 
 ## The Test File
@@ -395,7 +395,8 @@ $elapsed | Should-BeLessThan ([timespan]::FromSeconds(5))
 - The baseline test runs several iterations and asserts the average and the maximum. The maximum can
   be at most half more than the baseline.
 - The scaling test uses the best of several runs instead. The minimum is the better figure for a
-  ratio. A single run can include a garbage collection or another process that uses the processor.
+  ratio, because a single run can include a garbage collection or another process that uses the
+  processor.
 - The limits are high enough for a slower computer. A limit close to the usual time makes the test
   fail at random, and people ignore a test that fails at random.
 
@@ -434,7 +435,7 @@ then compares the time of a call in a job with the time of a single call outside
 
 The processor test reads the `% Processor Time` counter of its own process before and after the
 work. It computes the share from the raw values of the two samples. When `Get-Counter` or the
-counter is not available, the file skips the test.
+counter is not available, the test marks itself as skipped.
 
 The test finds its own counter instance through the `ID Process` counter, because the name of the
 instance does not contain the process ID. In a measurement, a filter on the ID in the name matched
@@ -474,9 +475,9 @@ performance tests (TST-46). The runner script in
 [Test Execution Guide](./test-execution.md#the-test-runner-script) shuffles every other run and
 keeps the performance tests in their declared order.
 
-Put the comment `#pester:no-shuffle` at the top of every performance test file as well. The runner
-shuffles a run of every test type. The comment then keeps the blocks and tests of the file in the
-order in which they are written. See
+Put the comment `#pester:no-shuffle` at the top of every performance test file as well. When a run
+includes every test type, the runner shuffles it. The comment then keeps the blocks and tests of the
+file in the order in which they are written. See
 [Test Execution Guide](./test-execution.md#shuffled-test-order).
 
 ### Coverage Is Off
@@ -512,7 +513,7 @@ measures. Tag the `Describe` block with `Performance` and with the category, her
 
 - Compare the figures with the baselines of earlier runs.
 - Track the trend of the performance over time.
-- Send an alert when the performance becomes much worse.
+- When the performance becomes much worse, send an alert.
 - Maintain a database of performance metrics.
 
 ### Resource Monitoring

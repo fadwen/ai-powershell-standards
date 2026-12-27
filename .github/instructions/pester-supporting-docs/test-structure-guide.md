@@ -113,9 +113,9 @@ own source file, the two forms give the same files.
 ### Contract Tests
 
 A contract test asserts something about the module as a whole, in a file of its own. FUN-05 asks for
-a contract test that refuses a `$script:` read inside a job or a parallel block. Such a block does
-not see the state of the module. The test parses each source file. It thus needs no mock and does
-not load the module:
+a contract test that refuses a `$script:` read inside a job or a parallel block. The reason is that
+such a block does not see the state of the module. The test parses each source file. It thus needs
+no mock and does not load the module:
 
 ```powershell
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
@@ -251,22 +251,22 @@ Invoke-Pester -Path ./Tests/Unit/Public/Get-ServerHealth.Tests.ps1
 When many files need the same setup, put it in one place. Do not repeat it in every file. From
 Pester 6.1, that place is a file named `Pester.BeforeContainer.ps1`.
 
-The source of Pester marks the mechanism as experimental. Add the first such file to a project only
-when the user asks for it (TST-48). When many files repeat the same setup, propose such a file. Use
-it when the user agrees or the project already has one.
+The source of Pester marks the mechanism as experimental. Thus add the first such file to a project
+only when the user asks for it (TST-48). When many files repeat the same setup, propose such a file.
+When the user agrees, or the project already has such a file, use the file.
 
 The file supplements the setup of each test file and does not replace it. Each test file still loads
 what it needs in its own `BeforeAll`. You can thus still discover and run each file alone (TST-02).
 
-Before Pester discovers and runs a test file, it dot-sources the `Pester.BeforeContainer.ps1` files
-for it. These are all such files between the repository root (`Run.RepoRoot`) and the folder of the
-test file, the outermost first. Pester does this in sequential runs, in parallel runs, and in a
-discovery-only run (`Run.SkipRun`).
+Before Pester discovers and runs a test file, Pester dot-sources the `Pester.BeforeContainer.ps1`
+files for that test file, the outermost first. These are all such files between the repository root
+(`Run.RepoRoot`) and the folder of the test file. Pester does this in sequential runs, in parallel
+runs, and in a discovery-only run (`Run.SkipRun`).
 
 ### Discovery Time and Run Time
 
-A setup file follows the same rule as a test file. Its top-level code runs during discovery only.
-Put what the tests need when they run in a `BeforeAll` in the setup file.
+A setup file follows the same rule as a test file. Its top-level code runs during discovery only. In
+the setup file, put what the tests need at run time in a `BeforeAll`.
 
 ```powershell
 # Pester.BeforeContainer.ps1 at the repository root
@@ -315,11 +315,11 @@ When top-level setup does not reach the tests, no warning appears. A setup file 
 
 Two more requirements:
 
-- Build every path from `$PSScriptRoot`. The file runs before each test file in sequential and in
-  parallel runs. A relative path would resolve against the working directory of that moment. The
-  `Run.BeforeContainer` script block option of 6.0 had no file from which to build a path. Pester
-  6.1 removed the option for that reason.
-- The files run once for each test file. Write them so that you can safely repeat what they do.
+- Build every path from `$PSScriptRoot` (TST-03). The file runs before each test file in sequential
+  and in parallel runs. A relative path would resolve against the working directory of that moment.
+  The `Run.BeforeContainer` script block option of 6.0 had no file from which to build a path.
+  Pester 6.1 removed the option for that reason.
+- The files run once for each test file. Thus what they do must be safe to repeat.
 
 A setup file imports the module and loads shared helpers for the files that depend on it. It does
 not replace TST-02: each test file still loads the code under test in its own `BeforeAll`.
@@ -373,10 +373,10 @@ foreach ($container in $result.Containers) {
 The search starts at `Run.RepoRoot`, and Pester considers nothing above it. When the option is not
 set, Pester finds the root from the current location. Some runs can thus miss the setup files
 without any message. Examples are a run started outside the repository, and one in a checkout that
-has neither a `.git` folder nor a `.git` file.
+has neither a `.git` folder nor a `.git` file. Pester 6.2.0 does not find the root of a worktree or
+a submodule, where `.git` is a file.
 
-Pester 6.2.0 does not find the root of a worktree or a submodule, where `.git` is a file. Set the
-option in scripts and CI jobs. See
+Set the option in scripts and CI jobs. See
 [Pester Configuration Guide](./pester-configuration.md#runreporoot).
 
 ## Hidden Folders and Excluded Paths
@@ -432,7 +432,7 @@ selection smaller, combine `Filter.Tag` with `Filter.ExcludeTag`.
 ### The Reserved Tag None
 
 Pester 6 reserves `None` (in any letter case) as a filter value. The value selects tests that have
-no tag on themselves or on any parent block. Do not use it as a tag name (TST-04). With it, Pester
+no tag on themselves or on any parent block. Do not use it as a tag name (TST-04). The filter `None`
 selects a `Describe` block tagged `None` together with every untagged test.
 
 ```powershell

@@ -20,10 +20,10 @@ its default.
 ## What The Should-* Assertions Change
 
 - Each assertion does one job, so its options are its own (`Should-BeString -IgnoreWhitespace`). Its
-  failure message is specific too. It shows one of these:
-  - A caret under the first character of a string that differs.
-  - A line diff for a long string.
-  - The expected and the actual item of a collection at each index that differs.
+  failure message is specific too. For example, it can show one of these:
+  - For a string, a caret under the first character that differs.
+  - For a long string, a line diff.
+  - For a collection, the expected and the actual item at each index that differs.
 - `-Expected` decides how Pester compares the values. `1 | Should-Be $true` and `'1' | Should-Be 1`
   both pass. When the type matters, assert the type as well.
 - Every assertion of a family uses the same rules for `$null`, an empty collection, and a
@@ -151,8 +151,8 @@ conditions are true:
 - The strings have more than 10 lines or more than 120 characters.
 
 Pester 6.1 prints the caret for the same strings. In the diff, the expected line numbers are on the
-left and the actual line numbers are on the right. The output thus stays readable when the code
-under test added or removed lines:
+left and the actual line numbers are on the right. The output thus stays readable when one string
+has lines that the other does not have:
 
 ```text
 Expected strings to be the same, but they were different.
@@ -261,7 +261,7 @@ $results | Should-All { $_.State | Should-Be 'ready' }
 ```
 
 When the source has no defined order, use `-IgnoreOrder` on `Should-BeCollection` and on
-`Should-ContainCollection`. The keys of a hashtable are such a source.
+`Should-ContainCollection` (TST-14). The keys of a hashtable are such a source.
 
 ### Errors
 
@@ -282,7 +282,8 @@ error ID:
 - `-ExceptionMessage` and `-FullyQualifiedErrorId` compare with `-like` against the whole value, and
   they ignore case. Without wildcards, the pattern must equal the whole message, and
   `'ThingReadFailed'` does not match `'ThingReadFailed,Get-Thing'`. For a partial match, write
-  `'*disk*'` or `'ThingReadFailed*'`. The classic `Should -Throw 'text'` compares the same way.
+  `'*disk*'` or `'ThingReadFailed*'` (TST-15). The classic `Should -Throw 'text'` compares the same
+  way.
 - `-ExceptionType` passes for the type that you give and for a type that derives from it. The
   parameter compares the outer exception.
 - PowerShell wraps the failure of a .NET method call in a `MethodInvocationException`. The error
@@ -345,7 +346,7 @@ on the source of the error:
 non-terminating error then does not count, and only a terminating error passes.
 
 For module code, follow TST-17. Merge the error stream. Then count the records. To test that the
-error stops the caller on request, pass `-ErrorAction Stop` inside the script block.
+error stops the caller on request, pass `-ErrorAction Stop` inside the script block (TST-19).
 
 ### Mocks
 
@@ -456,8 +457,9 @@ It 'Returns the expected user' {
 }
 ```
 
-For a single assertion, pass `-ErrorAction Continue`. When later lines depend on an assertion, such
-as a count before an index, keep the default, `Stop`.
+To record the failure of a single assertion and continue, pass `-ErrorAction Continue` to that
+assertion. When later lines depend on an assertion, such as a count before an index, keep the
+default, `Stop`.
 
 ## Choosing An Assertion
 
@@ -467,7 +469,7 @@ as a count before an index, keep the default, `Stop`.
 - Use `Should-HaveType`. Do not assert `.GetType().Name` as a string (TST-13).
 - Prefer one `Should-BeEquivalent -ExcludePathsNotOnExpected` to a series of assertions on
   properties. When the order matters, add assertions by index.
-- Assert an error by its type or error ID. A message that the code itself defines changes more
-  often.
+- Assert an error by its type or error ID (TST-15). A message that the code itself defines changes
+  more often.
 - Use `-Because` to record the reason for a value that is not obvious:
   `$retryCount | Should-Be 3 -Because 'the retry policy stops after three attempts'`.
