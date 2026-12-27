@@ -7,7 +7,7 @@ function Get-PagedResponse {
     Requests the first page, and follows each link that a reply marks as rel="next" in its Link
     header. Writes the body of each page as text. The function sends the credential in the request
     with every page, and only to the scheme, host, and port of the first request. A next link to
-    another host, or to a page that was already requested, is a terminating error. So is a redirect
+    another host, or to a page that it already requested, is a terminating error. So is a redirect
     or a failed request.
 
     .PARAMETER Request

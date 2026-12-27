@@ -5,9 +5,9 @@ function Get-TemplateFunction {
 
     .DESCRIPTION
     Reads the settings file of the module once, then returns one object for each requested
-    environment. An environment that the file does not define is reported as a non-terminating
-    error and the remaining names are still processed. A settings file that cannot be read, or that
-    has no Environments table, is a terminating error.
+    environment. It reports an environment that the file does not define as a non-terminating error,
+    and still processes the other names. A settings file that it cannot read, or that has no
+    Environments table, is a terminating error.
 
     .PARAMETER Name
     One or more environment names, such as Development or Production.
@@ -20,7 +20,7 @@ function Get-TemplateFunction {
     .EXAMPLE
     'Development', 'Production' | Get-TemplateFunction
 
-    Gets the settings of two environments, taking the names from the pipeline.
+    Gets the settings of two environments. The names come from the pipeline.
 
     .INPUTS
     System.String. You can pipe environment names to this function.

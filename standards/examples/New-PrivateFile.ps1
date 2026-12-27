@@ -1,15 +1,15 @@
 function New-PrivateFile {
     <#
     .SYNOPSIS
-    Creates a file that only the current user can read, before a secret is written to it.
+    Creates a file that only the current user can read, to keep a secret in.
 
     .DESCRIPTION
     Creates an empty file, or takes the file that is already there and keeps its content. Sets its
     permissions so that only the current user has access. On Windows, the file inherits no
     permissions and keeps one entry, for the current user. On Linux and macOS, the file mode becomes
     read and write for the owner only. The caller writes the secret afterwards, so it is never on
-    disk under the permissions of the folder. A file that cannot be created or restricted is a
-    terminating error, and a file that this call created is then removed.
+    disk under the permissions of the folder. A file that it cannot create or restrict is a
+    terminating error, and it then removes a file that this call created.
 
     .PARAMETER LiteralPath
     Path of the file. Wildcard characters are not expanded. The folder must exist.
