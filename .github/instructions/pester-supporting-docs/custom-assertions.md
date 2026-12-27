@@ -75,7 +75,7 @@ Three instructions cover most of the function:
 
 1. Call `New-ShouldAssertion` once, at the top. Pass three values each time: the `$PSCmdlet` of the
    function, the value of its `-Actual`, and `$Input`. For a piped call, `-Actual` is `$null`. For a
-   call with `-Actual`, `$Input` is empty. The helper finds out which one the caller used.
+   call with `-Actual`, `$Input` is empty. The helper determines which one the caller used.
 2. Read the value from `$assert.Actual()`, not from `$Actual`. The method handles the input as the
    built-in assertions do.
 3. For a pass, do nothing. The function ends and does not call `Fail()`.
@@ -246,11 +246,11 @@ not allowed by Assert-BeUnder, because it leads to unexpected behavior. To compa
 Should-BeCollection, or a more specialized collection assertion such as Should-Any or Should-All.
 ```
 
-The message names the function, not the alias of the call.
+The message names the function, not the alias that the caller used.
 
 When the check uses an operator or a method that fails on a collection, guard the actual side as
 well. Such a failure is an ordinary PowerShell error. It occurs before the code reaches `Fail()`,
-and it has no hint. Thus check the value first, and call `Fail()`.
+and it has no hint. Thus check the value first. When it is a collection, call `Fail()`.
 
 ## Packaging: Name It Assert-, Export A Should- Alias
 
@@ -284,7 +284,7 @@ directly gets no warning and needs no alias. Where PSScriptAnalyzer checks the t
 
 ## Where To Put Them
 
-Custom assertions are test helpers, and each test file loads the helpers it uses (TST-02). The
+Custom assertions are test helpers, and each test file loads the helpers that it uses (TST-02). The
 [test structure guide](./test-structure-guide.md) describes the folder layout.
 
 ```text
@@ -353,7 +353,7 @@ Describe 'Should-BeValidSemVer' -Tag 'Unit', 'TestHelpers' {
 }
 ```
 
-The message pattern in the second test matters. Without it, `Should-Throw` also passes when
+The message pattern in the second test matters. Without a pattern, `Should-Throw` also passes when
 PowerShell does not find the assertion. The third test finds a token that Pester did not fill.
 
 ## Soft Assertions And Mock Filters
@@ -363,7 +363,7 @@ path of the built-in assertions. With `Should.ErrorAction = 'Continue'`, Pester 
 custom assertion, and the test continues.
 
 Inside a `-ParameterFilter`, an assertion that passes returns `$true`, so the filter matches. An
-assertion that fails ends the test with its own message:
+assertion that fails ends the test with the message of that assertion:
 
 ```powershell
 Should-Invoke -CommandName Publish-Module -ModuleName ModuleName -Times 1 -Exactly -ParameterFilter {
