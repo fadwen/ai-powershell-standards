@@ -11,7 +11,7 @@ the pipeline. The log is a file of JSON lines in the log folder, one file for ea
 timestamps in UTC. The script removes its log files that are older than 30 days. PSFramework's own
 log is off while the script runs, and has its earlier state again when the script ends.
 
-The script stops at the first folder that cannot be measured. The failure is in the log file.
+The script stops at the first folder that it cannot measure. The failure is in the log file.
 
 .PARAMETER LiteralPath
 One or more folders to measure. Wildcard characters are not expanded.

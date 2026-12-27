@@ -42,8 +42,8 @@ Get-ExampleData -ServiceName 'Billing', 'Missing', 'Reporting'
 The command returns the results for Billing and Reporting, and writes a non-terminating error for
 Missing. To end the command at the first error instead, add `-ErrorAction Stop`.
 
-For each parameter, run `Get-Help Get-ExampleData -Full`. For the behavior that the examples above
-use, run `Get-Help about_ModuleExample`.
+For the help of each parameter, run `Get-Help Get-ExampleData -Full`. For the behavior that the
+examples above use, run `Get-Help about_ModuleExample`.
 
 ## Layout
 
@@ -80,7 +80,7 @@ Module-Structure-Example/
 | ERR-10 | `Private/Get-ExampleServiceStatus.ps1` | For an unknown service, the function makes an `ErrorRecord` with the ID `ServiceNotFound`, and passes it to `$PSCmdlet.ThrowTerminatingError()`. |
 | ERR-13 | `Public/Get-ExampleData.ps1` | The `catch` block passes that error to `$PSCmdlet.WriteError()` and continues with the next name. |
 | DOC-09 | `Public/Get-ExampleData.ps1` | The exported function has `.EXTERNALHELP` and a one-line synopsis. The private functions keep full comment-based help. |
-| MOD-07 | `Tests/ModuleExample.Tests.ps1` | The tests of the private functions and the class run inside `InModuleScope`. |
+| MOD-07 | `Tests/ModuleExample.Tests.ps1` | The tests reach the private functions and the class with `InModuleScope`. |
 | TST-17 | `Tests/ModuleExample.Tests.ps1` | The partial-failure tests merge the error stream and count the error records. |
 | TST-20 | `Tests/ModuleExample.Tests.ps1` | The only mock is `Get-Date`, the clock. |
 

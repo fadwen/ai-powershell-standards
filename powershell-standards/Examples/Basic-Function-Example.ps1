@@ -5,10 +5,10 @@ function Get-BasicServerInfo {
 
     .DESCRIPTION
     Opens a CIM session to each computer, reads its operating system and computer system
-    information, and returns one object for each computer. A computer that cannot be queried is
-    reported as a non-terminating error and the remaining computers are still processed. Each
-    session is closed before the next computer is queried. The function works on Windows only,
-    and ends with a terminating error on another operating system.
+    information, and returns one object for each computer. It reports a computer that it cannot
+    query as a non-terminating error, and still processes the other computers. It closes each
+    session before it queries the next computer. The function works on Windows only, and ends with a
+    terminating error on another operating system.
 
     .PARAMETER ComputerName
     One or more computer names, as NetBIOS names or fully qualified domain names. A name starts

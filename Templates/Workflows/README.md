@@ -88,15 +88,15 @@ exception. It belongs to the standards, and each later installation or sync repl
 | `SCANNER_VERSION` | The version to download. The installer writes the one that the scan script was tested with. |
 | `SCANNER_SHA256` | The SHA-256 of the release archive of that version for the runner, as the checksum file of the release gives it. |
 
-Change the version and the hash together. In the same change, read what the new version reports,
-because the built-in rules of a scanner belong to its version. The script supports betterleaks 2.x,
-gitleaks 8.x, and trufflehog 3.x, and refuses a different major version.
+Change the version and the hash together. In the same change, read what the new version reports. The
+reason is that the built-in rules of a scanner belong to its version. The script supports
+betterleaks 2.x, gitleaks 8.x, and trufflehog 3.x, and refuses a different major version.
 
 The job checks out with `fetch-depth: 0`. The script refuses a clone that does not have the whole
-history. A scan of one commit passes while a credential is in an earlier commit.
+history. The reason is that a scan of one commit passes while a credential is in an earlier commit.
 
 ### What it uses
 
 - `actions/checkout` v7.0.1, pinned to a commit.
-- The release archive of the scanner. The script downloads it from the repository of the scanner on
-  GitHub, and compares it with the hash above before it unpacks it.
+- The release archive of the scanner. The script downloads the archive from the repository of the
+  scanner on GitHub. It compares the archive with the hash above, and then unpacks the archive.
