@@ -212,6 +212,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `SECURITY.md` says which consuming repositories receive a fix at their next sync: those that
+  install from `main`. A repository that set `STANDARDS_REF` to a release tag or a commit receives a
+  fix only when it changes that value. `CLAUDE.md` says that only the generated files under
+  `.github/`, `.claude/`, and `.agents/` are not edited by hand. It said that of each file there,
+  the workflows included.
+- The README names both Claude Code rules that have no `paths`. The rule for pull requests also
+  loads when a session starts, and the README said that only one rule does. The README also said
+  that the module template has one function to replace, and it has two.
 - `Tools/Build-AgentInstructions.ps1` copies a rule with a vertical list into the core as a whole. It
   stopped at the first empty line or at the second line of an item, and no error appeared. A line of a
   rule without an indentation of two spaces is now an error.

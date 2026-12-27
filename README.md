@@ -64,7 +64,7 @@ Choose the row that fits your situation:
 | Nothing yet, and a module to write | [Start a new module from the template](#start-a-new-module-from-the-template) |
 | A team that wants its own edition of the rules | [Use this repository as a template](#use-this-repository-as-a-template) |
 
-You do not need to configure anything afterwards. Open the project in your editor, and ask for
+You do not need to configure anything afterwards. Open the project in your editor. Then ask for
 PowerShell. [Each agent loads the rules by itself](#how-each-agent-loads-the-rules).
 
 ## Install in a project
@@ -120,8 +120,8 @@ What each agent receives:
 
 Things to know:
 
-- The installer installs the topic rules under `.github/instructions/` for each agent. The core file
-  tells an agent that does not load them automatically to read them.
+- The core file tells an agent that does not load the topic rules automatically to read them. Thus
+  the installer installs the topic rules under `.github/instructions/` for each agent.
 - The installer never replaces a file that your project wrote. When the project has its own
   `AGENTS.md` or `.github/copilot-instructions.md`, the installer does not change that file. A
   warning says how to connect the file to the standards.
@@ -168,7 +168,7 @@ Invoke-Pester -Path (Join-Path -Path $projectPath -ChildPath 'Tests')
 ```
 
 The README of the template then lists the six steps that make the copy your module. For example, you
-rename the manifest and the root module, generate a GUID, and replace the function of the template.
+rename the manifest and the root module, generate a GUID, and replace the functions of the template.
 Two other folders under `Templates/` describe layouts and contain no code to copy. They are for
 [a collection of scripts](Templates/Script-Collection/README.md) and for
 [an application that has several modules](Templates/Enterprise-Application/README.md).
@@ -181,15 +181,15 @@ Claude Code, and Codex follow the rules in it from the first commit.
 
 A repository from the template is correct for two cases:
 
-- **You want to try the standards.** Create the repository and open it. Then ask an agent for a
+- **You want to try the standards.** Create the repository. Open it. Then ask an agent for a
   PowerShell function.
 - **You want your own edition of the rules.** Change the files under `standards/`. Build the
   generated files again, as [Work on this repository](#work-on-this-repository) describes. Then set
   `STANDARDS_REPO` in the sync workflow of each project to your repository.
 
-For a new module or a set of scripts, the module template and the installer are a better start. A
-repository from this template also contains the tools, the sources, and the examples of the
-standards.
+A repository from this template also contains the tools, the sources, and the examples of the
+standards. Thus, for a new module or a set of scripts, the module template and the installer are a
+better start.
 
 ## How each agent loads the rules
 
@@ -205,10 +205,10 @@ You do not need to configure anything for the three agents.
   }
   ```
 
-- **Claude Code.** Claude Code finds `.claude/rules/` and its subfolders by itself. The rule that
-  has no `paths` loads the core rules when a session starts. Each other rule loads its topic when
-  Claude reads or edits a matching file. The rules import the Copilot files, so there is one copy to
-  maintain.
+- **Claude Code.** Claude Code finds `.claude/rules/` and its subfolders by itself. Two rules have
+  no `paths`, and they load when a session starts. One imports the core rules, and the other imports
+  the rules for pull requests. Each other rule loads its topic when Claude reads or edits a matching
+  file. The rules import the Copilot files, so there is one copy to maintain.
 
   To see what is loaded, run `/memory` in Claude Code. The installer never changes your own
   `CLAUDE.md`.
@@ -308,8 +308,8 @@ longer form, which uploads the test results and the coverage as artifacts.
 
 This repository runs the same type of gate on itself.
 [quality-gates-pr.yml](.github/workflows/quality-gates-pr.yml) runs
-[Invoke-QualityGate.ps1](Tools/Invoke-QualityGate.ps1) and markdownlint on each pull request.
-[Work on this repository](#work-on-this-repository) says what the gate checks.
+[Invoke-QualityGate.ps1](Tools/Invoke-QualityGate.ps1) and markdownlint on each pull request. See
+[Work on this repository](#work-on-this-repository) for what the gate checks.
 
 ## Add your own rules
 
@@ -390,9 +390,9 @@ Version 2.0 replaced the instruction files and the prompt files. Run the install
 | Mirrored `powershell-standards/Examples/` | No longer installed. The rules have their own tested templates. |
 | Installer parameters `-StandardsType` and `-LinkType` | Removed. The installer no longer creates project folders or links. |
 
-Skills replaced the prompt files. The documentation of VS Code says that prompt files run only in a
-mode that VS Code will remove. Agents load a skill when a request matches its description. With most
-agents, you can name a skill directly, for example `/powershell-review`.
+Skills replaced the prompt files, because the documentation of VS Code says that prompt files run
+only in a mode that VS Code will remove. Agents load a skill when a request matches its description.
+With most agents, you can name a skill directly, for example `/powershell-review`.
 
 [CHANGELOG.md](CHANGELOG.md) lists the rules whose meaning changed.
 
