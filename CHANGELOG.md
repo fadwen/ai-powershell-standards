@@ -76,6 +76,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The README files of the templates, the examples, the prompt folder, and the attribution folder
+  have shorter sentences and lists. So do the attribution template and the profile. No command and
+  no file name changed.
 - The contributor documents have shorter sentences and lists: `CONTRIBUTING.md`, `SECURITY.md`,
   `CLAUDE.md`, and the pointer in `AGENTS.md`. `SECURITY.md` no longer says that the repository has
   no releases. No requirement changed.
