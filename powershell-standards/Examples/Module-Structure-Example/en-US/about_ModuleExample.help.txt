@@ -26,7 +26,7 @@ LONG DESCRIPTION
 
     A service that cannot be queried does not end the command. The command
     writes a non-terminating error for that service and continues with the
-    next one, so the results for the other services are still returned:
+    next one, so it still returns the results for the other services:
 
         Get-ExampleData -ServiceName 'Billing', 'Missing', 'Reporting'
 
@@ -37,7 +37,7 @@ LONG DESCRIPTION
 
   OUTPUT
 
-    Get-ExampleData emits ExampleServiceResult objects. Each object has the
+    Get-ExampleData returns ExampleServiceResult objects. Each object has the
     properties ServiceName, Environment, Status, and CheckedAt. Status is
     Healthy, Degraded, or Unavailable. The IsUsable() method returns $true
     when the status is Healthy or Degraded:

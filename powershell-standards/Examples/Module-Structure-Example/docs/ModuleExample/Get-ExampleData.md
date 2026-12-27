@@ -25,7 +25,7 @@ Get-ExampleData [-ServiceName] <string[]> [[-Environment] <string>]
 
 ## DESCRIPTION
 
-Emits one ExampleServiceResult object for each service name, in the order the names are received. A service that cannot be queried is reported as a non-terminating error, and the remaining names are still processed.
+Returns one ExampleServiceResult object for each service name, in the order in which it receives the names. When it cannot query a service, it writes a non-terminating error for that service and continues with the other names.
 
 There is no real service behind this module. The statuses come from a fixed table that knows the services Billing, Identity, and Reporting. Every other name fails with the error ID ServiceNotFound.
 
@@ -45,7 +45,7 @@ Gets the status of the Billing service in the Development environment.
 'Billing', 'Identity', 'Reporting' | Get-ExampleData -Environment 'Test'
 ```
 
-Gets the status of three services in the Test environment, taking the names from the pipeline.
+Gets the status of three services in the Test environment. The names come from the pipeline.
 
 ### Example 3: Continue after a service that cannot be queried
 

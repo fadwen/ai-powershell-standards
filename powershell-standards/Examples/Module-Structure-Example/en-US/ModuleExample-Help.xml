@@ -10,7 +10,7 @@
       <command:noun>ExampleData</command:noun>
     </command:details>
     <maml:description>
-      <maml:para>Emits one ExampleServiceResult object for each service name, in the order the names are received. A service that cannot be queried is reported as a non-terminating error, and the remaining names are still processed.
+      <maml:para>Returns one ExampleServiceResult object for each service name, in the order in which it receives the names. When it cannot query a service, it writes a non-terminating error for that service and continues with the other names.
 
 There is no real service behind this module. The statuses come from a fixed table that knows the services Billing, Identity, and Reporting. Every other name fails with the error ID ServiceNotFound.</maml:para>
     </maml:description>
@@ -102,7 +102,7 @@ Get-ExampleData -ServiceName 'Billing'
 'Billing', 'Identity', 'Reporting' | Get-ExampleData -Environment 'Test'
 ```</maml:para>
           <maml:para>&#x80;</maml:para>
-          <maml:para>Gets the status of three services in the Test environment, taking the names from the pipeline.</maml:para>
+          <maml:para>Gets the status of three services in the Test environment. The names come from the pipeline.</maml:para>
         </maml:introduction>
         <dev:code />
         <dev:remarks />
