@@ -76,6 +76,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The guides `test-execution.md` and `cicd-integration.md` have shorter sentences and lists, and use
+  the term "CI pipeline". No code sample and no requirement changed.
 - The guides `test-structure-guide.md` and `pester-configuration.md` have shorter sentences and
   lists. No code sample and no requirement changed.
 - The text of the four test templates, for unit, integration, performance, and security tests, has
