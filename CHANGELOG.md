@@ -296,6 +296,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Test-QualityGates.ps1`. That file is in `Documentation/Anti-Patterns/`, which is not one of the
   measured folders, and the help now says so. The header of the negative example gives the path of
   the example to copy.
+- `Tools/Test-StandardsCompliance.ps1` does not report `PSMissingModuleManifestField` for a data
+  file whose hashtable has no key. PSScriptAnalyzer takes such a file for a module manifest.
 
 ## [2.1.0] - 2026-12-22
 

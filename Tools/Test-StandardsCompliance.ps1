@@ -230,6 +230,16 @@ if ($files.Count -eq 0) {
     throw "No PowerShell files were found under '$resolvedPath'. Nothing was checked. $leftOutText".TrimEnd()
 }
 
+# PSScriptAnalyzer takes a data file whose hashtable has no key for a module manifest, and reports
+# that ModuleVersion is missing. Such a file names no module, so that finding is not reported.
+$isEmptyDataFile = {
+    param([string]$LiteralPath)
+
+    $dataAst = [Parser]::ParseFile($LiteralPath, [ref]$null, [ref]$null)
+    $tables = @($dataAst.FindAll({ param($node) $node -is [HashtableAst] }, $false))
+    $tables.Count -eq 1 -and $tables[0].KeyValuePairs.Count -eq 0 -and $dataAst.EndBlock.Statements.Count -eq 1
+}
+
 $blockingFindingCount = 0
 
 foreach ($file in $files) {
@@ -247,6 +257,9 @@ foreach ($file in $files) {
     }
     foreach ($record in Invoke-ScriptAnalyzer @analyzerParameters) {
         $ruleName = [string]$record.RuleName
+        if ($ruleName -eq 'PSMissingModuleManifestField' -and (& $isEmptyDataFile -LiteralPath $filePath)) {
+            continue
+        }
         $ruleId = $ruleName
         if ($ruleIdByAnalyzerRule.ContainsKey($ruleName)) {
             $ruleId = $ruleIdByAnalyzerRule[$ruleName]
