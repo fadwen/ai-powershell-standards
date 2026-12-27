@@ -73,10 +73,10 @@ and in CI. The script takes the type of test and the environment. It does these 
 - It writes the reports.
 - It applies the gate.
 
-Keep the script, its helper file, and the settings files in the `Tests` folder, as the layout in
-[Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows. A `build`
-folder beside `Tests` is the alternative. Both are one level below the repository root, so the
-script is the same in either folder.
+Keep the script, its helper file, and the settings files in the `Tests` folder.
+[Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows the layout. A
+`build` folder beside `Tests` is the alternative. Both are one level below the repository root, so
+the script is the same in either folder.
 
 ```powershell
 #requires -Version 7.6
@@ -511,13 +511,14 @@ Notes on the script:
 - A flat `Tests` folder (MOD-01) has no folder for a test type. The script then runs every test file
   in `Tests`, and only the tag of the test type selects the tests. There, `-Tag` thus decides the
   selection by itself.
-- Every report in `Tests/Results` has the test type and the time in its name. Runs thus do not
-  overwrite each other, and one artifact pattern collects them: `Tests/Results/TestResults*.xml`,
-  `Tests/Results/Coverage*.xml`, and `Tests/Results/TestMetrics*.json`. Do not commit the folder.
+- Every report in `Tests/Results` has the test type and the time in its name. A run thus does not
+  overwrite the reports of another run, and one artifact pattern collects each kind of report:
+  `Tests/Results/TestResults*.xml`, `Tests/Results/Coverage*.xml`, and
+  `Tests/Results/TestMetrics*.json`. Do not commit the folder.
 - `Run.Parallel` and `Run.Shuffle` are experimental. The script enables `Run.Parallel` only when the
   caller passes `-Parallel`. It shuffles every run except a run of performance tests (TST-46).
-  `-NoShuffle` runs the tests in their declared order, for example for a comparison with a shuffled
-  failure.
+  `-NoShuffle` runs the tests in their declared order, for example to compare the result with a
+  shuffled failure.
 - The script targets PowerShell 7.6. For a project that declares Windows PowerShell 5.1 support,
   change the first line to `#requires -Version 5.1`. In a measurement with that line, the script and
   its helper functions ran under Windows PowerShell 5.1, with and without `-Parallel`.
@@ -549,8 +550,9 @@ Notes on the script:
 
 ### Checking the Environment First
 
-Before the runner loads Pester, it checks the environment: the PowerShell version, the pinned Pester
-version, and the test data folder. `Test-PesterConfiguration` checks the configuration. See
+Before the runner loads Pester, it checks the environment: the PowerShell version, the required
+version of Pester, and the test data folder. `Test-PesterConfiguration` checks the configuration.
+See
 [Pester Configuration Guide](./pester-configuration.md#validating-a-configuration-before-the-run).
 
 ```powershell
@@ -724,8 +726,8 @@ $($rows -join [Environment]::NewLine)
 }
 ```
 
-The function encodes with `[System.Net.WebUtility]::HtmlEncode`, for which the script loads no
-assembly. `[System.Web.HttpUtility]::HtmlEncode` gives the same text. But in a measurement on
+The function encodes with `[System.Net.WebUtility]::HtmlEncode`. You do not have to load an assembly
+for that method. `[System.Web.HttpUtility]::HtmlEncode` gives the same text. But in a measurement on
 Windows PowerShell 5.1, it failed with `Unable to find type [System.Web.HttpUtility]` until
 `Add-Type -AssemblyName System.Web` ran. On PowerShell 7.6, it worked without that line.
 
@@ -850,7 +852,8 @@ the tag was on `$test.Block.Tag`.
 
 ### What a Failure Looks Like
 
-A failed run does not always have a failed test. This table was measured on Pester 6.3.0:
+A failed run does not always have a failed test. The values in this table were measured on Pester
+6.3.0:
 
 | What happened | `Result` | `FailedCount` | `FailedBlocksCount` | `FailedContainersCount` |
 | --- | --- | --- | --- | --- |
@@ -864,15 +867,15 @@ A failed run does not always have a failed test. This table was measured on Pest
 When Pester finds no test file at all, `Invoke-Pester` writes an error, returns no result object,
 and sets `$LASTEXITCODE` to `-1`.
 
-The gate thus checks these three things, and never `FailedCount` alone (TST-42):
+The gate thus checks these three conditions, and never `FailedCount` alone (TST-42):
 
-- That there is a result.
-- That a test ran.
-- The value of `Result`.
+- There is a result.
+- A test ran.
+- `Result` is `Passed`.
 
 `TotalCount` does not show that a test ran. It also counts the tests that a filter omitted and the
-tests that were skipped. This table was measured on Pester 6.3.0 with PowerShell 7.6.11 and Windows
-PowerShell 5.1:
+tests that were skipped. The values in this table were measured on Pester 6.3.0 with PowerShell
+7.6.11 and Windows PowerShell 5.1:
 
 | Run | `Result` | `TotalCount` | `NotRunCount` | `SkippedCount` | `PassedCount` |
 | --- | --- | --- | --- | --- | --- |
@@ -922,8 +925,8 @@ the same failure is difficult to diagnose.
 
 ## Parallel Test Execution
 
-`Run.Parallel` is experimental and off by default. Unless the user asks, do not enable it in a
-configuration that you generate (TST-48).
+`Run.Parallel` is experimental and off by default. Unless the user asks, enable it only in the
+fast-feedback job in CI (TST-48).
 
 With the option on, Pester runs test files at the same time, each file in its own runspace of the
 same process. The option works on PowerShell 7 and on Windows PowerShell 5.1. In the samples,
@@ -970,8 +973,8 @@ A file passed with `New-PesterContainer -Path`, with or without `-Data`, runs in
 
 ### Which Files to Opt Out
 
-When a file cannot share the computer with other tests, start the file with the
-`#pester:no-parallel` directive:
+When a file cannot share the computer with other tests, put the `#pester:no-parallel` directive at
+the start of the file:
 
 ```powershell
 #pester:no-parallel
@@ -1040,7 +1043,7 @@ Before 6.2, such a file disappeared. This was measured on 6.1.0 with the same fi
 
 Each worker starts with an empty runspace. A test file that needs a module, a variable, or a helper
 that another test file loaded fails in a parallel run. First check that each file passes when it
-runs alone. Put shared helpers in a setup file. See
+runs alone. When the user asks for a setup file, put shared helpers in it (TST-48). See
 [Pester Test Structure Guide](./test-structure-guide.md#shared-setup-files).
 
 ## Shuffled Test Order
@@ -1090,9 +1093,10 @@ A seed that Pester 6.2.0 printed gives another order on 6.3.0. Such a seed thus 
 failure from before the update.
 
 Do not shuffle performance tests (TST-46). A performance baseline depends on a fixed order, so the
-runner script does not enable the option for a run of performance tests. The runner shuffles a run
-of every test type. Each performance test file thus also starts with `#pester:no-shuffle`, as the
-file in [Performance Test Template](./performance-test-template.md#the-run-is-not-shuffled) does.
+runner script does not enable the option for a run of performance tests. The runner does shuffle a
+run with `-TestType All`, which also contains the performance tests. Each performance test file thus
+also starts with `#pester:no-shuffle`, as the file in
+[Performance Test Template](./performance-test-template.md#the-run-is-not-shuffled) does.
 
 ### When a Test Fails Only in a Shuffled Run
 
@@ -1114,11 +1118,11 @@ State in module scope still reaches other files when the module is imported once
 4. Correct the test, not the order. Move the setup into the block that needs it, or restore the
    state in `AfterEach`.
 
-When the blocks of a file must run in the declared order, start the file with the
-`#pester:no-shuffle` directive. Its blocks and tests then keep their order. This was measured on
-Pester 6.3.0 under eleven seeds, with the directive before or after the `#Requires` line. The blocks
-and tests of the file ran as written every time. The position of the file among the other files
-still changed.
+When a file must keep the order of its blocks, put the `#pester:no-shuffle` directive at the start
+of the file. The blocks and tests of the file then keep their order. This was measured on Pester
+6.3.0 under eleven seeds, with the directive before or after the `#Requires` line. The blocks and
+tests of the file ran as written every time. The position of the file among the other files still
+changed.
 
 ```powershell
 #pester:no-shuffle
