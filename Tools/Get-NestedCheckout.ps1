@@ -6,16 +6,16 @@ Lists the other git checkouts that are inside a checkout.
 
 .DESCRIPTION
 Returns the full path of each folder below Path that has a .git item of its own: a worktree, a
-clone, or a submodule. The code in such a folder belongs to another checkout, so a tool that reads
-all of Path can leave it out. Path itself is not returned, also when it is a worktree. A checkout
-inside one that is returned is not returned separately.
+clone, or a submodule. The code in such a folder belongs to another checkout, so a tool that
+reads all of Path can omit it. The script does not return Path itself, also when Path is a worktree.
+It does not return a checkout inside a returned checkout separately.
 
 When neither Path nor a folder above it has a .git item, Path is not part of a checkout. A clone
-below it is then not another checkout, and nothing is returned.
+below it is then not another checkout, and the script returns nothing.
 
 The script looks for the .git item and does not call git. It does not follow a symbolic link or a
-junction. A folder below Path that the user may not enter or list gives a warning, and the search
-goes on with the other folders.
+junction. For a folder below Path that the user cannot enter or list, the script writes a warning,
+and the search continues with the other folders.
 
 .PARAMETER Path
 Folder to search. Wildcard characters are not expanded.

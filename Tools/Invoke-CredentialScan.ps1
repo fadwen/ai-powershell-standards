@@ -5,68 +5,76 @@
 Scans a git repository for credentials with betterleaks, gitleaks, or trufflehog.
 
 .DESCRIPTION
-Runs one of three credential scanners over a repository and fails when it reports a finding.
+Runs one of three credential scanners over a repository, and fails when the scanner reports a
+finding.
 
-The script downloads the scanner as a release archive, at one fixed version, and compares the
-SHA-256 of the archive with the value it holds for that version before it unpacks it. A release
-tag can be moved to other content; the hash then no longer matches.
+The script downloads the scanner as a release archive, at one fixed version. Before it unpacks the
+archive, it compares the SHA-256 of the archive with the value that it has for that version. A
+release tag can be moved to other content. The hash then no longer matches.
 
-Before it reads the repository, the scan has to find two values that the script makes in a folder
-outside it. trufflehog ends with exit code 0 for a folder that does not exist, and a
-configuration can leave out more than was meant, so a scan that reports nothing proves nothing by
+Before the scan reads the repository, it must find two values that the script makes in a folder
+outside the repository. trufflehog ends with exit code 0 for a folder that does not exist. A
+configuration can also omit more than was meant. Thus a scan that reports nothing proves nothing by
 itself.
 
-The repository is then scanned twice. The history scan reads what every commit of every branch
-and tag added, because a credential stays in a repository after the commit that removes it. The
-file scan reads the files of the checkout, because the history scan of gitleaks and of trufflehog
-does not read what a merge commit itself added. betterleaks reads that only when it is asked to,
-with --include merges, and the script asks. The history scan needs the whole history, so the
-script fails on a shallow clone.
+The script then scans the repository two times. The history scan reads what each commit of each
+branch and tag added. A credential stays in a repository after the commit that removes it. The file
+scan reads the files of the checkout. It is necessary because the history scan of gitleaks and of
+trufflehog does not read what a merge commit itself added. betterleaks reads that text only with
+--include merges, and the script passes that option.
 
-A finding is reported with its place and never with its value. Nothing that is found is sent to
-the service that it seems to belong to: trufflehog runs with --no-verification, and betterleaks
-with --validate=false and --analyze=false.
+The history scan needs the whole history, so the script fails on a shallow clone.
 
-betterleaks also takes a configuration, an ignore file, a key for its fingerprints, and the
-switches for those checks from environment variables whose names start with BETTERLEAKS_, and
-gitleaks takes a configuration from GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML when it is given
-none. The script runs each without the variables that start with its name, so that the files
-named below are all that a scan reads.
+The script reports a finding with its place and never with its value. It sends nothing that it finds
+to the service that the value seems to belong to. trufflehog runs with --no-verification, and
+betterleaks runs with --validate=false and --analyze=false.
 
-A comment on a line does not leave that line out. Each scanner passes over a line that holds
-its marker, gitleaks:allow, betterleaks:allow, or trufflehog:ignore, and betterleaks also over a
-line with the marker of gitleaks. Such a line is in no count of this script, so each scanner
-runs with the option that reports it: --ignore-gitleaks-allow, --no-allow-signatures, or
---no-ignore-tag. A value is left out in the ignore file or in the configuration, where the scan
-counts it.
+betterleaks also takes these things from environment variables whose names start with BETTERLEAKS_:
 
-Each scanner is given a configuration file and an ignore file from the root of the repository
-when they exist:
+- A configuration.
+- An ignore file.
+- A key for its fingerprints.
+- The switches for those checks.
+
+gitleaks takes a configuration from GITLEAKS_CONFIG and GITLEAKS_CONFIG_TOML when it is given none.
+The script runs each scanner without the variables that start with its name. The files named below
+are then all that a scan reads.
+
+A comment on a line does not omit that line. By default, each scanner skips a line that contains its
+marker: gitleaks:allow, betterleaks:allow, or trufflehog:ignore. betterleaks also skips a line with
+the marker of gitleaks. Such a line is in no count of this script. Thus each scanner runs with the
+option that reports the line: --ignore-gitleaks-allow, --no-allow-signatures, or --no-ignore-tag.
+The ignore file or the configuration omits a value, and the scan counts it there.
+
+The script gives each scanner a configuration file and an ignore file from the root of the
+repository, when they exist:
 
   betterleaks   .betterleaks.toml         .betterleaksignore
   gitleaks      .gitleaks.toml            .gitleaksignore
   trufflehog    .trufflehog-exclude.txt   .trufflehogignore
 
-For trufflehog the configuration is a list of regular expressions, one on a line, for paths to
-leave out. trufflehog has no ignore file of its own: this script reads .trufflehogignore and
-leaves out a finding whose fingerprint is listed there. A fingerprint has the form that gitleaks
-uses, commit:file:rule:line for the history and file:rule:line for the files.
+For trufflehog, the configuration is a list of regular expressions, one on each line, for the paths
+to omit. trufflehog has no ignore file of its own. This script reads .trufflehogignore, and omits a
+finding whose fingerprint is in that file. A fingerprint has the form that gitleaks uses:
+commit:file:rule:line for the history, and file:rule:line for the files.
 
-The ignore file of betterleaks names a value and not a place. A line is the SHA-256 of the
-value, 64 hexadecimal characters, as the scan reports it for a finding, and it leaves that value
-out wherever it stands: in every file, in every commit, and under every rule. betterleaks passes
-over any other line, so the script fails for one, and names the line.
+The ignore file of betterleaks names a value and not a place. A line is the SHA-256 of the value, 64
+hexadecimal characters, as the scan reports it for a finding. The line omits that value in each
+place: in every file, in every commit, and under every rule. betterleaks ignores each other line.
+Thus the script fails for such a line, and names it.
 
-Both files come from the commit that is scanned, so a change can leave out the finding that it
-adds. The scan guards against an accident, not against an author who means to get past it. To
-keep what is left out in view, every run that completes writes a warning that says how much the
-ignore file and the configuration leave out, "nothing" included. A run in which a scan fails
-writes none, because the count would miss what that scan reports, and its error says why. For
-betterleaks and gitleaks the script does not read the count from the text of the configuration,
-which can spell a setting in more than one way. It scans a second time
-without the configuration and counts the places that are reported only then, by rule. With
--Verbose it names each of those places. A configuration that holds nothing but a title and the
-built-in rules is not scanned twice.
+Both files come from the commit that is scanned, so a change can omit the finding that it adds. The
+scan guards against an accident, not against an author who wants to avoid the scan. Each run that
+completes writes a warning, so that the omitted findings stay visible. The warning says how much the
+ignore file and the configuration omit, also when that is "nothing". A run in which a scan fails
+writes no such warning, because the count would not include what that scan reports. Its error says
+why.
+
+For betterleaks and gitleaks, the script does not read the count from the text of the configuration.
+That text can write a setting in more than one way. It scans a second time without the
+configuration, and counts the places that only that scan reports, by rule. With -Verbose, it names
+each of those places. The script does not scan a second time for a configuration that contains only
+a title and the built-in rules.
 
 .PARAMETER Scanner
 The scanner to run: betterleaks, gitleaks, or trufflehog.
@@ -75,19 +83,19 @@ The scanner to run: betterleaks, gitleaks, or trufflehog.
 The repository to scan. The default is the repository that contains this script.
 
 .PARAMETER ConfigPath
-The configuration file of the scanner. The default is the file named in the description, in the
-root of the repository. A default file that does not exist is left out; a path given here must
-exist.
+The configuration file of the scanner. The default is the file named in the description, in the root
+of the repository. The script omits a default file that does not exist. A path that is passed here
+must exist.
 
 .PARAMETER IgnorePath
-The file that lists the findings to leave out. The default is the file named in the description,
-in the root of the repository. A default file that does not exist is left out; a path given here
-must exist. gitleaks also applies the .gitleaksignore in the root of the repository, whatever file
-it is given, so with gitleaks the scan fails when a path given here names another file while that
-one exists.
+The file that lists the findings to omit. The default is the file named in the description, in the
+root of the repository. The script omits a default file that does not exist. A path that is passed
+here must exist. gitleaks also applies the .gitleaksignore in the root of the repository, whatever
+file it is given. Thus with gitleaks, the scan fails when a path that is passed here names another
+file while that .gitleaksignore exists.
 
 .PARAMETER Version
-A version of the scanner other than the one this script holds. It must have the same major
+A version of the scanner other than the one that this script has. It must have the same major
 version, because the options of a scanner belong to its major version. Give Sha256 with it.
 
 .PARAMETER Sha256
@@ -99,13 +107,13 @@ A scanner that is already on this computer. The script then downloads nothing an
 a version.
 
 .PARAMETER ToolPath
-The folder that the scanner is downloaded to and unpacked in. The default is a folder under the
+The folder where the script downloads and unpacks the scanner. The default is a folder under the
 temporary folder of the runner or of the system.
 
 .EXAMPLE
 ./Invoke-CredentialScan.ps1 -Scanner gitleaks
 
-Scans the repository that contains the script with gitleaks, at the version the script holds.
+Scans the repository that contains the script with gitleaks, at the version that the script has.
 
 .EXAMPLE
 ./Invoke-CredentialScan.ps1 -Scanner betterleaks -Version '2.0.3' -Sha256 $env:SCANNER_SHA256
@@ -226,11 +234,11 @@ $isLeaksFamily = $Scanner -ne 'trufflehog'
 $isBetterleaks = $Scanner -eq 'betterleaks'
 
 if ($PSBoundParameters.ContainsKey('Version') -ne $PSBoundParameters.ContainsKey('Sha256')) {
-    throw 'Version and Sha256 belong together. Give both, or neither to use the version that this script holds.'
+    throw 'Version and Sha256 belong together. Give both, or give neither to use the version that this script has.'
 }
 
 if (-not (Get-Command -Name git -CommandType Application -ErrorAction SilentlyContinue)) {
-    throw 'git was not found. The scan of the history needs it.'
+    throw 'git was not found. The scan of the history needs it. Install git, or add its folder to PATH.'
 }
 
 # --- The repository ----------------------------------------------------------------------------
@@ -238,14 +246,15 @@ if (-not (Get-Command -Name git -CommandType Application -ErrorAction SilentlyCo
 $startPath = if ($RepositoryPath) { Convert-Path -LiteralPath $RepositoryPath } else { $PSScriptRoot }
 $topLevel = & git -C $startPath rev-parse --show-toplevel 2>$null
 if ($LASTEXITCODE -ne 0) {
-    throw "'$startPath' is not inside a git repository. Exit code $LASTEXITCODE."
+    $advice = 'Give a folder of a git repository as RepositoryPath.'
+    throw "'$startPath' is not inside a git repository. Exit code $LASTEXITCODE. $advice"
 }
 $repositoryRoot = Convert-Path -LiteralPath $topLevel
 
 $shallow = & git -C $repositoryRoot rev-parse --is-shallow-repository
 if ($LASTEXITCODE -ne 0 -or $shallow -ne 'false') {
     $advice = 'In a workflow, check out with fetch-depth: 0.'
-    throw "The clone does not hold the whole history, so the scan would read a part of it. $advice"
+    throw "The clone does not have the whole history, so the scan would read a part of it. $advice"
 }
 
 # A path that the caller names must exist. A default is used only when the file is there.
@@ -278,8 +287,8 @@ if ($Scanner -eq 'gitleaks' -and $ignoreFile) {
     $hasRootIgnoreFile = Test-Path -LiteralPath $rootIgnoreFile -PathType Leaf
     if ($hasRootIgnoreFile -and (Convert-Path -LiteralPath $rootIgnoreFile) -ne $ignoreFile) {
         $problem = "gitleaks also applies '$rootIgnoreFile', besides the ignore file that IgnorePath names"
-        $advice = 'Keep the entries in one of the two files, and remove the other or leave IgnorePath out.'
-        throw "$problem, and this scan would not count what it leaves out. $advice"
+        $advice = 'Keep the entries in one of the two files, and remove the other file or omit IgnorePath.'
+        throw "$problem, and this scan would not count what that file omits. $advice"
     }
 }
 
@@ -346,7 +355,7 @@ try {
             $expectedHash = $definition.Hashes[$hashKey]
         }
         if (-not $expectedHash) {
-            throw "This script holds no SHA-256 for $archiveName. Give Version and Sha256, or ScannerPath."
+            throw "This script has no SHA-256 for $archiveName. Give Version and Sha256, or ScannerPath."
         }
 
         $toolRoot = if ($ToolPath) { $ToolPath } else { Join-Path -Path $workPath -ChildPath 'tool' }
@@ -583,7 +592,7 @@ try {
             # left. A report that holds none then was not read, and the scan must not pass for
             # that.
             if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
-                $failure = 'The scanner ended with the exit code for a finding, and its report holds none.'
+                $failure = 'The scanner ended with the exit code for a finding, and its report has none.'
             }
         } elseif ($isLeaksFamily) {
             $command = if ($Source -eq 'History') { 'git' } else { 'dir' }
@@ -629,7 +638,7 @@ try {
             # left. A report that holds none then was not written or not read, and the scan must
             # not pass for that.
             if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
-                $failure = 'The scanner ended with the exit code for a finding, and its report holds none.'
+                $failure = 'The scanner ended with the exit code for a finding, and its report has none.'
             }
         } else {
             # --fail gives exit code 183 for a finding. --fail-on-scan-errors gives 1 for a source
@@ -691,7 +700,7 @@ try {
                 # This script applies the ignore list, so exit code 183 with no finding in the
                 # output means that the output was not read.
                 if ($run.ExitCode -eq 183 -and $readCount -eq 0) {
-                    $failure = 'The scanner ended with the exit code for a finding, and its output holds none.'
+                    $failure = 'The scanner ended with the exit code for a finding, and its output has none.'
                 }
             }
         }
@@ -834,7 +843,7 @@ try {
                 $leftOut.Add("$placeCount, $($byRule -join ', ')")
                 foreach ($finding in $configuredOut) {
                     $values = $configName, $finding.Source, $finding.Rule, $finding.File, $finding.Line
-                    Write-Verbose ('Left out by {0}: {1}, {2} in {3}, line {4}.' -f $values)
+                    Write-Verbose ('Omitted by {0}: {1}, {2} in {3}, line {4}.' -f $values)
                 }
             }
         } else {
@@ -854,7 +863,7 @@ try {
 # error that follows says why.
 if ($problems.Count -eq 0) {
     $summary = if ($leftOut.Count -gt 0) { $leftOut -join '; ' } else { 'nothing' }
-    Write-Warning "Left out of this scan: $summary."
+    Write-Warning "Omitted from this scan: $summary."
 }
 
 $allFindings
@@ -864,7 +873,7 @@ if ($allFindings.Count -gt 0) {
         $values = $finding.Source, $finding.Rule, $finding.File, $finding.Line, $finding.Fingerprint
         '  {0}: {1} in {2}, line {3}. Fingerprint: {4}' -f $values
     }
-    $count = "$Scanner reported $($allFindings.Count) value(s) that may be credentials."
+    $count = "$Scanner reported $($allFindings.Count) value(s) that can be credentials."
     $advice = 'Read each one. Revoke a real credential first: a commit that removes it leaves it in the history.'
     $problems.Add((@("$count $advice") + $places) -join "`n")
 }

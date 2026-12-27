@@ -6,24 +6,34 @@
 Runs the repository's tests with code coverage and fails when the result is not good enough.
 
 .DESCRIPTION
-Runs every Pester test under RepositoryRoot, measures code coverage of the files in CoveragePath,
-and fails when the Pester result is not 'Passed', when no tests ran, or when coverage is below
-MinimumCoverage. CI runs this script, and it can be run locally to get the same answer.
+Runs every Pester test under RepositoryRoot, and measures the code coverage of the files in
+CoveragePath. Fails in each of these cases:
+
+- The Pester result is not 'Passed'.
+- No tests ran.
+- Coverage is below MinimumCoverage.
+
+CI runs this script. You can run it locally and get the same result.
 
 When RepositoryRoot is in a git checkout, a worktree, a clone, or a submodule inside it is another
-checkout. The tests of that checkout are not run, and a warning names its folder.
+checkout. The script does not run the tests of that checkout, and a warning names its
+folder.
 
-The tests include the check that generated instruction files match their sources, the compliance
-check of the repository's own PowerShell files, and the check of its text against the writing
-profile, so this one script is the whole gate.
+The tests include these checks:
+
+- The generated instruction files match their sources.
+- The PowerShell files of the repository itself pass the compliance check.
+- The text of the repository agrees with the writing profile.
+
+Thus this one script is the whole gate.
 
 .PARAMETER RepositoryRoot
 Folder whose tests are run. The default is the repository that contains this script.
 
 .PARAMETER CoveragePath
 Files whose coverage is measured. The default is the scripts under Tools, standards/examples, and
-powershell-standards/Examples, leaving out test files, Test-QualityGates.ps1 (which breaks the rules on
-purpose), and this script.
+powershell-standards/Examples. The default omits test files, Test-QualityGates.ps1 (which breaks the
+rules on purpose), and this script.
 
 .PARAMETER MinimumCoverage
 Lowest acceptable code coverage, as a percentage. The default is 80.

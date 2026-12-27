@@ -15,15 +15,6 @@
     'Templates/Powershell-Module/Public/Get-TemplateFunction.ps1' = @{
         RejectedWord = 1
     }
-    'Tools/Find-DependencyUpdate.ps1' = @{
-        RejectedWord = 1
-    }
-    'Tools/Tests/Build-AgentInstructions.Tests.ps1' = @{
-        RejectedWord = 1
-    }
-    'Tools/Tests/Find-DependencyUpdate.Tests.ps1' = @{
-        RejectedWord = 1
-    }
     'powershell-standards/Examples/Basic-Function-Example.ps1' = @{
         RejectedWord = 2
     }

@@ -23,10 +23,16 @@ baseline thus always states the truth. Update-WritingProfileBaseline.ps1 lowers 
 
 Words are counted as the profile says under "How to count words". The two checks of length read the
 paragraphs and the list items of Markdown. The check of semicolons also reads headings and table
-cells. The other four read all of these and the comments of PowerShell files. No check reads code,
-quoted text, a block quote, front matter, the tables of the profile itself, or the entries of a
-released version in CHANGELOG.md. Generated files and the help Markdown under a docs folder are not
-read, and neither is another git checkout inside the repository.
+cells. The other four read all of these and the comments of PowerShell files. No check reads these
+things:
+
+- Code, quoted text, or a block quote.
+- Front matter.
+- The tables of the profile itself.
+- The entries of a released version in CHANGELOG.md.
+
+The script does not read generated files, the help Markdown under a docs folder, or another git
+checkout inside the repository.
 
 A clean result does not prove that a text follows the profile. The active voice, the tenses, the
 limit of 20 words for an instruction, and one topic for each paragraph need a reader.
@@ -277,9 +283,10 @@ function Get-MarkdownBlock {
     Divides Markdown text into paragraphs, list items, headings, and table rows.
 
     .DESCRIPTION
-    Returns one object for each block, with the number of its first line. Fenced code, block quotes,
-    front matter, HTML comments, and link definitions are left out. Text that comes after the nested
-    list of an item has the number of the item in Owner, because it belongs to the same paragraph.
+    Returns one object for each block, with the number of its first line. The function omits fenced
+    code, block quotes, front matter, HTML comments, and link definitions. Text that comes after the
+    nested list of an item has the number of the item in Owner, because it belongs to the same
+    paragraph.
 
     .PARAMETER Text
     The Markdown text, with LF line endings.
@@ -423,8 +430,9 @@ function Get-Sentence {
 
     .DESCRIPTION
     A sentence ends at a period, a question mark, or an exclamation mark before a space, and at the
-    end of the text. Text in parentheses counts as one word of its sentence. It is also returned as a
-    sentence of its own, with IsParenthesis set. Parentheses around full sentences only are left out.
+    end of the text. Text in parentheses counts as one word of its sentence. The function also
+    returns it as a sentence of its own, with IsParenthesis set. The function omits parentheses that
+    contain full sentences only.
 
     .PARAMETER Text
     Text from ConvertTo-PlainProse.
@@ -505,11 +513,11 @@ function Get-RejectedWordPattern {
     Makes a pattern of the words that the glossary rejects.
 
     .DESCRIPTION
-    Reads the glossary of the writing profile. It takes the synonyms in bold from the tables of terms,
-    and the left column of the table under "Words to replace". The pattern also finds the usual forms of
-    each word, such as the plural. A word that BritishSpelling finds is left out. The function returns
-    nothing for a text without such words. A term with an
-    uppercase letter, such as "PR", is compared with its case.
+    Reads the glossary of the writing profile. It takes the synonyms in bold from the tables of
+    terms, and the left column of the table under "Words to replace". The pattern also finds the
+    usual forms of each word, such as the plural. The function omits a word that BritishSpelling
+    finds. The function returns nothing for a text without such words. A term with an uppercase
+    letter, such as "PR", is compared with its case.
 
     .PARAMETER GlossaryText
     The Markdown text of the writing profile, with LF line endings.

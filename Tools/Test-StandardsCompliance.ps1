@@ -6,63 +6,88 @@
 Checks PowerShell files against the rules of the PowerShell standards that a tool can check.
 
 .DESCRIPTION
-Runs PSScriptAnalyzer with the standards' settings file, then applies checks for rules that
-PSScriptAnalyzer does not cover, by reading the parsed code. Every finding carries the ID of the
-rule it breaks, such as ERR-11, so that it can be looked up in the rule files.
+Runs PSScriptAnalyzer with the settings file of the standards. It then applies checks for rules that
+PSScriptAnalyzer does not cover, and reads the parsed code for them. Each finding has the ID of the
+rule that the code breaks, such as ERR-11. A reader can thus find the rule in the rule files.
 
-The additional checks cover: functions without [CmdletBinding()] or without help (FUN-01, DOC-01),
-version stamps in help (DOC-07), [OutputType([PSCustomObject])] (FUN-10), throw and
-Write-Error -ErrorAction Stop in advanced functions (ERR-11), a statement after the report in a
-catch (ERR-17), $Error[0] in catch (ERR-21), a test file that silences the errors of the command or
-script it is named after (TST-19),
-$ErrorActionPreference set in a root module (ERR-02), arrays grown with += in a loop (STY-40),
-ArrayList (STY-41), non-ASCII characters outside strings (STY-06), #requires for a version past its
-end of support (VER-05), commands that exist only in Windows PowerShell (VER-06), retired platyPS
-commands (PLT-01), literal secrets (SEC-01), a web request that carries a credential and follows
-redirects or links (SEC-09), and a manifest that still has the placeholder GUID (MOD-03).
+The additional checks cover these things:
+
+- Functions without [CmdletBinding()] or without help (FUN-01, DOC-01).
+- Version stamps in help (DOC-07).
+- [OutputType([PSCustomObject])] (FUN-10).
+- throw and Write-Error -ErrorAction Stop in advanced functions (ERR-11).
+- A statement after the report in a catch (ERR-17).
+- $Error[0] in catch (ERR-21).
+- A test file that silences the errors of the command or script that it is named after (TST-19).
+- $ErrorActionPreference set in a root module (ERR-02).
+- Arrays that grow with += in a loop (STY-40).
+- ArrayList (STY-41).
+- Non-ASCII characters outside strings (STY-06).
+- #requires for a version past its end of support (VER-05).
+- Commands that exist only in Windows PowerShell (VER-06).
+- Retired platyPS commands (PLT-01).
+- Literal secrets (SEC-01).
+- A web request that has a credential and follows redirects or links (SEC-09).
+- A manifest that still has the placeholder GUID (MOD-03).
 
 The check for TST-19 reads a call as it is written. It finds the command by its name, also after a
-module prefix, and a script by a path that ends in its file name, on the call or assigned to the
-variable that is invoked. It reads -ErrorAction, a prefix of it from -ErrorA on, -EA, and a
-hashtable that the test splats, with a value in quotes, as a member of the enumeration, or as a
-number. It does not find a call through a wrapper function, a call in a test file that is not named
-after what it tests, a preference that comes from a variable or from -ForEach data, a key that a
-method adds to a splatted hashtable, or $ErrorActionPreference set in the test. In a test file with
-another name, a silent call is listed only when an exception comment stands above it.
+module prefix. It finds a script by a path that ends in its file name. The path can be on the call,
+or assigned to the variable that the test calls. The check reads these forms of the preference:
+
+- -ErrorAction, a prefix of it from -ErrorA on, and -EA.
+- A hashtable that the test splats.
+
+The value can be in quotes, a member of the enumeration, or a number. The check does not find these
+things:
+
+- A call through a wrapper function.
+- A call in a test file that is not named after what it tests.
+- A preference that comes from a variable or from -ForEach data.
+- A key that a method adds to a splatted hashtable.
+- $ErrorActionPreference set in the test.
+
+In a test file with another name, the check lists a silent call only when an exception comment
+is above it.
 
 A comment of the form "# Exception to ERR-11: reason", directly above a line or at the end of it,
-records a deliberate departure from a rule (DOC-22). A finding of the additional checks for that
-rule on that line is then reported with the severity Information, with the reason in its message,
-and does not fail the script. Such a comment is itself a finding when it gives no reason, when it
-is not in that form, or when it names a rule that this script checks and excuses nothing. A
-comment that names a security rule (SEC) excuses nothing: the finding keeps its severity and the
-comment is a finding as well. A finding of PSScriptAnalyzer is not excused by the comment;
-suppress it with PSScriptAnalyzer's own attribute.
+records a deliberate departure from a rule (DOC-22). The script then reports a finding of the
+additional checks for that rule on that line with the severity Information. The message of the
+finding has the reason, and the finding does not fail the script. Such a comment is itself a finding
+in these cases:
 
-When Path is in a git checkout, a worktree, a clone, or a submodule inside Path is another checkout.
-Its files are not checked, and a warning names its folder. Give that folder as Path to check it.
+- It gives no reason.
+- It is not in that form.
+- It names a rule that this script checks, and it excuses nothing.
+
+A comment that names a security rule (SEC) excuses nothing. The finding keeps its severity, and the
+comment is a finding as well. The comment does not excuse a finding of PSScriptAnalyzer. Suppress
+such a finding with the attribute of PSScriptAnalyzer.
+
+When Path is in a git checkout, a worktree, a clone, or a submodule inside Path is another
+checkout. The script does not check its files, and a warning names its folder. To check it, give
+that folder as Path.
 
 A clean result does not prove that code follows every rule. Many rules need a reader.
 
 .PARAMETER Path
-File or folder to check. A folder is searched recursively for .ps1, .psm1, and .psd1 files, but
-not in another git checkout inside it.
+File or folder to check. The script searches a folder recursively for .ps1, .psm1, and .psd1 files,
+but not in another git checkout inside it.
 
 .PARAMETER SettingsPath
 PSScriptAnalyzer settings file. The default is PSScriptAnalyzerSettings.psd1 in the repository
 that contains this script.
 
 .PARAMETER ExcludeTests
-Leaves out files named *.Tests.ps1 and files under a folder named Tests.
+Omits files with the name *.Tests.ps1 and files under a folder with the name Tests.
 
 .PARAMETER PassThru
-Returns the findings without failing. Without this switch the script fails, after writing the
-findings, when any finding has the severity Error or Warning.
+Returns the findings and does not fail. Without this switch, the script writes the findings, and
+then fails when a finding has the severity Error or Warning.
 
 .EXAMPLE
 ./Tools/Test-StandardsCompliance.ps1 -Path ./src
 
-Checks every PowerShell file under src and fails if anything is found.
+Checks each PowerShell file under src, and fails when there is a finding.
 
 .EXAMPLE
 ./Tools/Test-StandardsCompliance.ps1 -Path ./src -PassThru | Group-Object -Property RuleId
@@ -398,12 +423,12 @@ foreach ($file in $files) {
             $limitIsNumber = $limitAst -is [ConstantExpressionAst] -and $limitAst.Value -is [int]
             $followsRedirects = -not $hasLimit -or ($limitIsNumber -and $limitAst.Value -gt 0)
             if ($credentialNames.Count -gt 0 -and $followsRedirects) {
-                $message = "$commandName carries a credential and follows a redirect. Pass -MaximumRedirection 0."
+                $message = "$commandName sends a credential and follows a redirect. Pass -MaximumRedirection 0."
                 $issues.Add(@('SEC-09', 'Error', $line, $message, 'Standards'))
             } elseif ($credentialNames.Count -gt 0 -and -not $limitIsNumber) {
                 # A limit held in a variable can be 0, so this finding does not fail the check.
                 $advice = 'Confirm that the limit is 0.'
-                $message = "$commandName carries a credential, and its redirect limit is not a number. $advice"
+                $message = "$commandName sends a credential, and its redirect limit is not a number. $advice"
                 $issues.Add(@('SEC-09', 'Information', $line, $message, 'Standards'))
             }
             if ($credentialNames.Count -gt 0 -and $parameterNames -contains 'FollowRelLink') {

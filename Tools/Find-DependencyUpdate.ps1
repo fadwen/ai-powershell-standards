@@ -5,20 +5,20 @@
 Finds newer releases of the modules and tools that this repository pins.
 
 .DESCRIPTION
-Reads the pins from a data file and looks up the latest release of each one: a module with
-Find-PSResource in the PowerShell Gallery, and anything else in the releases of its GitHub
-repository. Emits one object for each pin that has a newer release, and nothing for a pin that is
-current. Prereleases and drafts do not count, and neither does a GitHub tag that is not a version
-of three numbers. A pin with a Track counts only the releases whose major and minor version match
-it, such as the PowerShell 7.6 LTS line. A pin of one number, such as 7 for an action written as
-@v7, is behind only when a newer major version is released.
+Reads the pins from a data file, and looks up the latest release of each pin. It looks up a module
+with Find-PSResource in the PowerShell Gallery, and each other pin in the releases of its GitHub
+repository. Returns one object for each pin that has a newer release, and nothing for a pin that is
+current. Prereleases and drafts do not count, and neither does a GitHub tag that is not a version of
+three numbers. A pin with a Track counts only the releases whose major and minor version match it,
+such as the PowerShell 7.6 LTS line. A pin of one number, such as 7 for an action written as @v7, is
+behind only when a newer major version is released.
 
-When the environment variable GH_TOKEN is set, the GitHub requests carry it, which raises the rate
-limit that a shared runner would otherwise reach. No request follows a redirect, so the token goes
-only to api.github.com (SEC-09).
+When the environment variable GH_TOKEN is set, the GitHub requests send it. The token raises the
+rate limit that a shared runner would otherwise reach. No request follows a redirect, so the token
+goes only to api.github.com (SEC-09).
 
-A pin whose latest release cannot be looked up does not stop the others. The script reports every
-such pin once the others are done, by throwing an error that names them.
+A pin whose latest release cannot be looked up does not stop the others. After the others are done,
+the script reports each such pin: it throws an error that names them.
 
 .PARAMETER Path
 The data file with the pins. The default is Dependencies.psd1 in the folder of this script.
@@ -38,8 +38,8 @@ None.
 
 .OUTPUTS
 PowerShellStandards.DependencyUpdate. An object with Name, Source, Pinned, Latest, PinnedIn (the
-files that hold the pin), and MovesCommit, which is true for an action that is pinned by a commit
-whose ID has to move with the version.
+files that contain the pin), and MovesCommit. MovesCommit is true for an action that is pinned by a
+commit whose ID must move with the version.
 #>
 [CmdletBinding()]
 [OutputType('PowerShellStandards.DependencyUpdate')]

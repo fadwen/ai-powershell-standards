@@ -8,10 +8,10 @@ Lowers the baseline of the writing profile check to the counts of the text.
 Runs Test-WritingProfile.ps1 and writes its counts to the baseline, for each file and check whose
 count is now lower. It removes a count that is now zero, and a file that no longer exists.
 
-The script does not raise a count. When the text has more findings than the baseline permits, it
-keeps the count of the baseline and writes a warning with the name of the file. Correct the text. When
-a text moved from one file to another, change the two counts in the baseline by hand, so that the
-review shows it.
+The script does not raise a count. When the text has more findings than the baseline permits, the
+script keeps the count of the baseline. It then writes a warning with the name of the file. Correct
+the text. When a text moved from one file to another, change the two counts in the baseline
+by hand, so that the review shows the change.
 
 When the baseline does not exist, the script creates it with all the counts.
 
