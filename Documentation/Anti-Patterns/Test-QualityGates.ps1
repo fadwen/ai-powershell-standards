@@ -2,7 +2,7 @@
 #
 # The two functions below break the PowerShell standards on purpose, so that the quality gates have
 # something to catch. Each deliberate violation is marked where it occurs with the word VIOLATION and
-# the rule it breaks. For code to copy, use Basic-Function-Example.ps1.
+# the rule it breaks. For code to copy, use powershell-standards/Examples/Basic-Function-Example.ps1.
 #
 # Reported by PSScriptAnalyzer when it runs with PSScriptAnalyzerSettings.psd1 from the repository
 # root:
