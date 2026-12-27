@@ -59,7 +59,7 @@ Gets the status of Billing and Reporting, and writes a non-terminating error for
 
 ### -Environment
 
-Environment to query, which is recorded on each result.
+Environment to query. The command records it on each result.
 
 ```yaml
 Type: System.String
@@ -116,11 +116,11 @@ You can pipe service names to this function, or objects that have a ServiceName 
 
 ### ExampleServiceResult
 
-One object for each service that was queried, with ServiceName, Environment, Status, and CheckedAt properties.
+One object for each service that the command queried, with ServiceName, Environment, Status, and CheckedAt properties.
 
 ## NOTES
 
-The error for a service that cannot be queried is non-terminating. To end the command at the first such service, pass -ErrorAction Stop.
+The error for a service that the command cannot query is non-terminating. To end the command at the first such service, pass -ErrorAction Stop.
 
 ## RELATED LINKS
 

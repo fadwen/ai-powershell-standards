@@ -5,7 +5,7 @@ function Connect-ExampleService {
 
     .DESCRIPTION
     Returns a hashtable that names the environment and the endpoint of its service. There is no
-    real service behind this module, so no connection is opened.
+    real service behind this module, so the function opens no connection.
 
     The manifest does not export this function, so its parameters and its output can change
     without breaking a caller of the module.

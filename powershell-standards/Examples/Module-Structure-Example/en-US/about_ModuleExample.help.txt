@@ -17,21 +17,21 @@ LONG DESCRIPTION
   ENVIRONMENTS
 
     Get-ExampleData has an -Environment parameter that accepts Development,
-    Test, or Production. The default is Development. The value is recorded on
-    each result:
+    Test, or Production. The default is Development. The command records the
+    value on each result:
 
         Get-ExampleData -ServiceName 'Billing' -Environment 'Test'
 
   PARTIAL FAILURE
 
-    A service that cannot be queried does not end the command. The command
-    writes a non-terminating error for that service and continues with the
-    next one, so it still returns the results for the other services:
+    When the command cannot query a service, it does not end. It writes a
+    non-terminating error for that service and continues with the next one,
+    so it still returns the results for the other services:
 
         Get-ExampleData -ServiceName 'Billing', 'Missing', 'Reporting'
 
     The error has the ID ServiceNotFound. To end the command at the first
-    service that cannot be queried, pass -ErrorAction Stop:
+    service that it cannot query, pass -ErrorAction Stop:
 
         'Billing', 'Missing' | Get-ExampleData -ErrorAction Stop
 

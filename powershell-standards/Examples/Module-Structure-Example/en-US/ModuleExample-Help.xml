@@ -39,7 +39,7 @@ There is no real service behind this module. The statuses come from a fixed tabl
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="false" position="1" aliases="none">
         <maml:name>Environment</maml:name>
         <maml:description>
-          <maml:para>Environment to query, which is recorded on each result.</maml:para>
+          <maml:para>Environment to query. The command records it on each result.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="true">System.String</command:parameterValue>
         <dev:type>
@@ -73,13 +73,13 @@ There is no real service behind this module. The statuses come from a fixed tabl
           <maml:name>ExampleServiceResult</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>One object for each service that was queried, with ServiceName, Environment, Status, and CheckedAt properties.</maml:para>
+          <maml:para>One object for each service that the command queried, with ServiceName, Environment, Status, and CheckedAt properties.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para>The error for a service that cannot be queried is non-terminating. To end the command at the first such service, pass -ErrorAction Stop.</maml:para>
+        <maml:para>The error for a service that the command cannot query is non-terminating. To end the command at the first such service, pass -ErrorAction Stop.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>

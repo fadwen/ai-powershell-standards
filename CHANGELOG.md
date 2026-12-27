@@ -235,7 +235,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   that the installer writes: the attribution file, the analyzer settings, and the credential scan.
 - The help of the module example under `powershell-standards/Examples/Module-Structure-Example/`
   says that `Get-ExampleData` returns its objects, where it said "emits". The help of the examples
-  under `standards/examples/` already had that word. The compiled help is built again.
+  under `standards/examples/` already says "returns". The compiled help is built again.
 
 ### Fixed
 
