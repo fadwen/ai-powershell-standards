@@ -817,8 +817,8 @@ function New-PrivateFile {
     permissions so that only the current user has access. On Windows, the file inherits no
     permissions and keeps one entry, for the current user. On Linux and macOS, the file mode becomes
     read and write for the owner only. The caller writes the secret afterwards, so it is never on
-    disk under the permissions of the folder. A file that it cannot create or restrict is a
-    terminating error, and it then removes a file that this call created.
+    disk under the permissions of the folder. A file that the function cannot create or restrict is
+    a terminating error, and the function then removes a file that this call created.
 
     .PARAMETER LiteralPath
     Path of the file. Wildcard characters are not expanded. The folder must exist.
