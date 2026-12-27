@@ -12,7 +12,8 @@ the files that the standards no longer produce.
 The script always replaces the files that the standards own:
 
 - The topic rules (.github/instructions/powershell-*.instructions.md).
-- The Pester guides and the evidence files under .github/instructions.
+- The Pester guides (.github/instructions/pester-supporting-docs) and the evidence files
+  (.github/instructions/powershell-evidence).
 - The Claude Code rules (.claude/rules/powershell-standards).
 - The skills whose names start with 'powershell-'.
 
