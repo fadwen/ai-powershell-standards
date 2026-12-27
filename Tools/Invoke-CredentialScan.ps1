@@ -44,6 +44,7 @@ A comment on a line does not omit that line. By default, each scanner skips a li
 marker: gitleaks:allow, betterleaks:allow, or trufflehog:ignore. betterleaks also skips a line with
 the marker of gitleaks. Such a line is in no count of this script. Thus each scanner runs with the
 option that reports the line: --ignore-gitleaks-allow, --no-allow-signatures, or --no-ignore-tag.
+
 To omit a value, use the ignore file or the configuration. The scan counts each value that they
 omit.
 
