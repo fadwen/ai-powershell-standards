@@ -767,7 +767,7 @@ function is tested with only one kind of separator, it can still be open to the 
 
 ### The Unsafe Outcome Must Be Possible
 
-A test shows that a control works only if the test fails without the control:
+Only a test that fails without the control shows that the control works:
 
 - The files outside the root exist. Without the check, `Read-ThingFile` would return their content,
   and `Should-Throw` would fail.
@@ -779,8 +779,8 @@ A test shows that a control works only if the test fails without the control:
   reached the service. An error ID alone would not show that.
 - The first assertion on the captured text shows that the verbose stream is in it. An empty capture
   would pass the second assertion and show nothing.
-- The functions accept a valid address and a valid name. The rejections are thus not the work of a
-  function that rejects everything.
+- `ConvertTo-ThingOwner` accepts a valid address and a valid name. The rejections are thus not the
+  work of a function that rejects everything.
 - `ConvertTo-ThingNote` accepts the injection payload, so no error shows what the function did with
   it. The payload would create a file under `$TestDrive`, and the test asserts that the file is not
   there (TST-43). These results were measured with a copy of the function that builds a command with
@@ -804,9 +804,9 @@ because it cannot be in the output by accident. The test generates the encryptio
 ### Every Stream Is Captured
 
 `*>&1` merges the error, warning, verbose, debug, and information streams into the output. The call
-passes `-Verbose` and `-InformationAction Continue`, because without them nothing is written to
-those streams. The test then asserts that neither the user name nor the password is in the captured
-text.
+passes `-Verbose`, because without it nothing is written to the verbose stream. It also passes
+`-InformationAction Continue`, so that the preference of the session cannot suppress the information
+stream. The test then asserts that neither the user name nor the password is in the captured text.
 
 Do not add `-Debug` in a test that must run on Windows PowerShell 5.1. There, `Write-Debug` then
 asks for confirmation, which fails in a non-interactive session. On PowerShell 7, `-Debug` only
@@ -845,15 +845,15 @@ and any error fails the test.
 
 ### What The Function Must Not Do
 
-For a refusal, `Should-NotInvoke` on the protected action is stronger evidence than `Should-Throw`.
-A function can throw after it did the damage. The access-control tests assert both for a role, a
-path, and a session. For SEC-05, mock `Get-Credential` and `Read-Host` in the module. Assert that
-the function called neither. The mock also prevents that a defective function waits for input.
+For a refusal, `Should-NotInvoke` on the protected action is stronger evidence than `Should-Throw`,
+because a function can throw after it did the damage. The access-control tests assert both for a
+role, a path, and a session. For SEC-05, mock `Get-Credential` and `Read-Host` in the module. Assert
+that the function called neither. With the mocks, a defective function also does not wait for input.
 
 ### The Shape Of An Object
 
 There is no `Should -HaveProperty` operator in Pester, and no `Should-HaveProperty` assertion.
-Assert the shape instead. Start with the count, and then assert the properties of every item.
+Assert the shape instead. Start with the count. Then assert the properties of every item.
 
 ```powershell
 $records | Should-BeCollection -Count 5

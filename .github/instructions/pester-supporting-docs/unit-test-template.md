@@ -10,10 +10,10 @@ PowerShell 7.6 and Windows PowerShell 5.1.
 The template tests a module named `ModuleName`. The test file is in the `Tests` folder directly
 under the module root.
 
-- `Get-Thing -Name <string[]>` asks a web service for each name with `Invoke-RestMethod`. It returns
-  one `ModuleName.Thing` object for each answer. `ValidatePattern` checks the names. When the
-  service fails for one name, the function writes a non-terminating error with the ID
-  `ThingReadFailed` and continues.
+- `Get-Thing -Name <string[]>` asks a web service for each name with `Invoke-RestMethod`. The
+  function returns one `ModuleName.Thing` object for each answer. `ValidatePattern` checks the
+  names. When the service fails for one name, the function writes a non-terminating error with the
+  ID `ThingReadFailed` and continues.
 - `Remove-Thing -Name <string[]>` sends a DELETE request for each name and supports `-WhatIf` and
   `-Confirm`.
 - `Get-ThingUri` is a private function that builds the address of a request.
@@ -230,9 +230,9 @@ Describe 'Get-ThingUri' -Tag 'Unit', 'Private' {
   call by parameter (TST-44). A function that reduces its input to one result runs different code on
   each path. Only the piped test shows that the function collects its input first (FUN-25).
 - **Per-item failures.** Three tests cover the failure of one name:
-  - The first test merges the error stream into the output and counts the records (TST-17).
-    `Should-Throw` does not see this error, because a module function ignores the error preference
-    that `Should-Throw` sets.
+  - The first test passes `-ErrorAction Continue` and merges the error stream into the output. It
+    then counts the records (TST-17). `Should-Throw` does not see this error, because a module
+    function ignores the error preference that `Should-Throw` sets.
   - The second test also passes `-ErrorAction Continue`. It asserts the order of the things that the
     function still returned, and that the function requested every name.
   - The third test passes `-ErrorAction Stop`, and `Should-Throw` then sees the error. This test has

@@ -526,9 +526,9 @@ Describe 'Data persistence' -Tag 'Integration', 'SystemIntegration' {
 ### Real Files Go In The Test Drive
 
 The tests create every file under `$TestDrive` (TST-03). Pester creates that folder for the test
-file and removes it afterwards. The tests thus need no cleanup code and leave no files behind. A
-test can also change something else, such as an environment variable or a record in the service.
-Restore each such change in `AfterAll` or `AfterEach` (TST-31).
+file and removes it afterwards. The tests thus need no cleanup code and leave no files behind. In
+`AfterAll` or `AfterEach`, restore anything else that a test changes (TST-31). Examples are an
+environment variable and a record in the service.
 
 Some resources cannot be in `$TestDrive`, such as a working folder that the code under test expects
 in a fixed place. Create such a resource in `BeforeAll`. Remove it in `AfterAll`:
@@ -558,10 +558,10 @@ the tests of a skipped block as `Skipped`, and the `BeforeAll` of the block does
 
 ### An Unreachable Service Is Skipped At Run Time
 
-When the address is set, `BeforeAll` checks once that the service answers. When it does not,
-`BeforeEach` calls `Set-ItResult -Skipped -Because '<reason>'` for every test of the block. In a run
-with an address where nothing listens, Pester reported the five service tests as `Skipped`, with the
-connection error as the reason. The run passed.
+When the address is set, `BeforeAll` checks once that the service can be reached. When the service
+cannot be reached, `BeforeEach` calls `Set-ItResult -Skipped -Because '<reason>'` for every test of
+the block. In a run with an address where nothing listens, Pester reported the five service tests as
+`Skipped`, with the connection error as the reason. The run passed.
 
 When an outage of a configured service must fail the build, omit the check. The tests then fail when
 the service does not answer. A skip hides that failure.
@@ -584,9 +584,9 @@ the workflow tests need the setup of the service block, so their category tag is
 ### Test Cases From The Environment
 
 A `-ForEach` list that is built from configuration is empty when the configuration is missing.
-Pester 6 then stops discovery of the file. It does not only run no tests. That is usually the
-correct result. The unit test template shows `-AllowNullOrEmptyForEach` for the case where an empty
-list is correct.
+Pester 6 then stops discovery of the file with an error. It does not treat the file as one that has
+no tests to run. That is usually the correct result. The unit test template shows
+`-AllowNullOrEmptyForEach` for the case where an empty list is correct.
 
 ### Whole Objects Are Compared With Should-BeEquivalent
 
@@ -604,10 +604,10 @@ contract, add assertions by index after a count.
 
 `Export-Thing` writes with `[System.IO.File]::WriteAllText()` and passes on a failure with
 `$PSCmdlet.ThrowTerminatingError($_)`. `Should-Throw -ExceptionType` compares the outer exception.
-When an advanced function passes on the failure in this way, that is a `MethodInvocationException`.
-A bare `throw` in the `catch` of the function would give the original exception. The test asserts
-the outer type. It then reads the original exception from the error record that `Should-Throw`
-returns.
+When an advanced function passes on the failure in this way, the outer exception is a
+`MethodInvocationException`. A bare `throw` in the `catch` of the function would give the original
+exception. The test asserts the outer type. It then reads the original exception from the error
+record that `Should-Throw` returns.
 
 ### Workflows, Partial Failures, And Consistency
 
@@ -631,7 +631,9 @@ The circuit-breaker test asserts these facts:
 
 - The circuit is open.
 - The calls stopped at the threshold.
-- The whole call returned quickly. The time limit is a `[timespan]` compared with a `[timespan]`.
+- The whole call returned quickly.
+
+For the time limit, the test compares a `[timespan]` with a `[timespan]`.
 
 ### Persistence
 
@@ -639,7 +641,7 @@ The persistence tests cover the three things that a store must do correctly:
 
 - A record reads back as it was saved.
 - Concurrent writers leave a whole record.
-- Child records stay with their parent, and the store removes them with it.
+- Child records stay with their parent, and the store removes the children with the parent.
 
 The concurrency test starts five jobs. A job is a new process, so the script block receives every
 path as an argument and imports the module itself.
@@ -667,8 +669,9 @@ The file runs unchanged on Windows PowerShell 5.1, because it does not depend on
   PowerShell 7 (VER-07).
 - The path-separator test builds its path with `Join-Path` and asserts the separator of the
   platform. That is a backslash on Windows and a slash on other systems.
-- The test asserts the byte order mark from the bytes of the file, not from the name of the
-  encoding. `-Encoding utf8` means different things on the two editions (STY-33).
+- The UTF-8 test asserts from the bytes of the file that there is no byte order mark. It does not
+  use the name of the encoding, because `-Encoding utf8` means different things on the two editions
+  (STY-33).
 
 To limit a test to one edition, pass a condition that is known during discovery, such as
 `-Skip:($PSVersionTable.PSEdition -ne 'Core')`.
