@@ -32,28 +32,31 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from `ModuleVersion`. The three requirements were only in notes.
 - PLT-07 says when a related link is a bare topic name and when it is a URL. The choice was only in
   a note.
-- FUN-13: an object that a function received as input belongs to the caller. The function does
-  not add a member to it or change its properties, unless that is what the command is for, and
-  emits a new object to add a property. `Add-Member` on the input left the new property on the
-  caller's object, and a second call wrote `MemberAlreadyExists`.
-- FUN-28: a property name that comes from data is not passed to a parameter that takes a
-  property name, which reads it as a wildcard pattern: `-Property` of `Select-Object`,
-  `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`, `Compare-Object`,
-  `ConvertTo-Html`, and the `Format-` commands, `-ExcludeProperty` and `-ExpandProperty` of
-  `Select-Object`, and `-MemberName` of `ForEach-Object`. For a column named `Price[USD]`,
-  `Select-Object` and `Measure-Object` returned two other columns, `Sort-Object` sorted by
-  another column, and `Where-Object` returned no rows. A script block that reads
-  `PSObject.Properties[$name]` gives the right result.
-- STY-24: a key or an identifier from input is compared with an ordinal comparison that states
-  its case rule, wherever a value that only looks like the expected one must not count as it, and
-  a dictionary or a set of such keys gets the matching `StringComparer`. `-eq`, `-ceq`, `-in`,
-  `-contains`, and a `switch` clause treat a composed and a decomposed accented letter as equal
-  and pass over a soft hyphen, a `@{}` key does so on Windows PowerShell 5.1 and not on
-  PowerShell 7, and `-Unique` keeps `a` and `A` apart on `Select-Object` and not on `Sort-Object`.
-- FUN-07: a script block that is made in one place and run later reads the values it was made
-  for. In a loop that means `.GetNewClosure()`, without which every block reads the last value.
-  The note says what a closed block no longer sees, a private function and the `$script:` state of
-  its module, and how to hand it both.
+- FUN-13: an object that a function received as input belongs to the caller. The function does not
+  add a member to it or change its properties, unless that is the purpose of the command. To add a
+  property, the function returns a new object. `Add-Member` on the input left the new property on
+  the caller's object, and a second call wrote `MemberAlreadyExists`.
+- FUN-28: a property name that comes from data is not passed to a parameter that takes a property
+  name. Such a parameter reads the name as a wildcard pattern:
+
+  - `-Property` of `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`,
+    `Compare-Object`, `ConvertTo-Html`, and the `Format-` commands.
+  - `-ExcludeProperty` and `-ExpandProperty` of `Select-Object`.
+  - `-MemberName` of `ForEach-Object`.
+
+  For a column named `Price[USD]`, `Select-Object` and `Measure-Object` returned two other columns,
+  `Sort-Object` sorted by another column, and `Where-Object` returned no rows. A script block that
+  reads `PSObject.Properties[$name]` gives the right result.
+- STY-24: a key or an identifier from input is compared with an ordinal comparison that states its
+  case rule. This applies wherever a value that only looks like the expected one must not count as
+  the expected one. A dictionary or a set of such keys gets the matching `StringComparer`. `-eq`,
+  `-ceq`, `-in`, `-contains`, and a `switch` clause treat a composed and a decomposed accented
+  letter as equal, and ignore a soft hyphen. A `@{}` key does so on Windows PowerShell 5.1 and not
+  on PowerShell 7. `-Unique` keeps `a` and `A` apart on `Select-Object` and not on `Sort-Object`.
+- FUN-07: a script block that is made in one place and run later reads the values it was made for.
+  In a loop that means `.GetNewClosure()`, without which every block reads the last value. A closed
+  block no longer sees a private function and the `$script:` state of its module. The note says so,
+  and how to give the block both.
 - VER-11: code does not depend on the older behavior of a feature that a PowerShell version changed. The
   requirement was only in a note.
 - VER-12 and VER-13, whose requirements were only in notes. When a project is pinned to a version without
@@ -166,89 +169,95 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   encloses the call or the `throw`. The DOC-03 note says when a `param()` block between the help and
   a function keeps the help for the script. Such a block has `[CmdletBinding()]` above it, or a
   blank line before or after it.
-- The SEC-12 note says what happens when the root is not a full path, such as `.`, `R:`, or `\`: the
-  function looks at another folder and can answer `$true` for a link. It also says which error
-  preferences let a caller go on after a guard that ends with an error.
+- The SEC-12 note says what happens when the root is not a full path, such as `.`, `R:`, or `\`. The
+  function then looks at another folder and can answer `$true` for a link. The note also says which
+  error preferences let a caller continue after a guard that ends with an error.
 - The version rules list a JSON array from `ConvertFrom-Json` among the differences of Windows
-  PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around
-  the call counts some arrays wrongly on one version or the other, with and without parentheses
-  inside it, and gives the form that keeps the array whole on both: `-NoEnumerate` where
-  `ConvertFrom-Json` has the parameter.
+  PowerShell 5.1, which writes the array as one object. The STY-42 note shows that `@()` around the
+  call counts some arrays wrongly on one version or the other. It does so with and without
+  parentheses inside it. The note gives the form that keeps the array whole on both versions:
+  `-NoEnumerate` where `ConvertFrom-Json` has the parameter.
 - DOC-03: in a script without a `param()` block, two blank lines separate the help block from a
   function that follows it. With one, the block is the help of the function and `Get-Help` shows
   no synopsis for the script.
-- The STY-32 note says when the `-Path` of `New-Item` is a pattern: with `-Name`, an item for the
+- The STY-32 note says when the `-Path` of `New-Item` is a pattern. With `-Name`, an item for the
   folder `a[1]` was created in the folder `a1`. The whole path of the new item goes in `-Path`.
-- The STY-52 note says not to tell failures apart by the text of the message, which differs
-  between Windows PowerShell 5.1 and PowerShell 7 and with the UI culture.
+- The STY-52 note says not to distinguish failures by the text of the message. That text differs
+  between Windows PowerShell 5.1 and PowerShell 7, and with the UI culture.
 - The samples of the standards follow STY-24. The cache of MOD-21 is a dictionary with an ordinal
   comparer, so that upper and lower case are now different keys. `Get-PagedResponse` (SEC-09)
-  compares the scheme and the host of a next link ordinally, and the signing sample (SEC-30) holds
-  its extensions in a set with a stated comparer. The removal sample of STY-52 puts the paths of
-  what the code made into a set with an ordinal comparer: with `-notin` it removed a folder that
-  held a file whose name differed from the name of its own file by a soft hyphen.
+  compares the scheme and the host of a next link ordinally. The signing sample (SEC-30) has its
+  extensions in a set with a stated comparer. The removal sample of STY-52 puts the paths of what
+  the code made into a set with an ordinal comparer. With `-notin`, it removed a folder that
+  contained a file whose name differed from the name of its own file by a soft hyphen.
 - SEC-12: a path that passes through a symbolic link or a junction below the allowed folder is
-  refused. The `Test-PathInRoot` sample compared the text of the two paths, and for a junction
-  inside the root that points outside it the sample answered "inside" while the file was written
-  outside. The sample now also refuses each existing part of the path that is a reparse point,
-  and answers `$false`, with an error that says why, when it cannot resolve the path or read a
-  part of it. A hard link is not seen, and the note says so.
-- SEC-17: a file name from input is also refused when it ends in a period or a space, or is a
-  name that Windows reserves for a device, such as `NUL`, `COM1`, or `COM` with a superscript
-  digit. Those names pass the check against `GetInvalidFileNameChars()`, and Windows then
-  addresses another item or a device with them. The parameter sample and `Protect-UserInput` make
-  the check.
-- TST-05: a test file imports the module under test unless the copy from its own folder is the
-  only copy loaded, and removes every other copy first. The guard tested the name alone, so with
-  an installed release of the module loaded in the session the tests ran the installed code. The
-  rule's sample, the test templates, the guides, and the tests of the module template now count
-  the loaded copies and compare `ModuleBase`. A test file that was written from the earlier sample
-  still has the guard by name. A pipeline that imports a staged copy and then runs the tests now
-  tests the source beside them: the note says how a project points the tests at the staged copy.
-- TST-22: where no other call may be made, a call count uses `-ExclusiveFilter`. A count with
+  refused. The `Test-PathInRoot` sample compared the text of the two paths. For a junction inside
+  the root that points outside it, the sample answered "inside" while the file was written outside.
+  The sample now also refuses each existing part of the path that is a reparse point. When it cannot
+  resolve the path or read a part of it, the sample answers `$false`, with an error that says why. A
+  hard link is not seen, and the note says so.
+- SEC-17: a file name from input is also refused when it ends in a period or a space. It is also
+  refused when it is a name that Windows reserves for a device, such as `NUL`, `COM1`, or `COM` with
+  a superscript digit. Those names pass the check against `GetInvalidFileNameChars()`, and Windows
+  then addresses another item or a device with them. The parameter sample and `Protect-UserInput`
+  make the check.
+- TST-05: a test file imports the module under test unless the copy from its own folder is the only
+  copy loaded. It removes every other copy first. The guard tested the name alone, so with an
+  installed release of the module loaded in the session the tests ran the installed code. The rule's
+  sample, the test templates, the guides, and the tests of the module template now count the loaded
+  copies and compare `ModuleBase`. A test file that was written from the earlier sample still has
+  the guard by name.
+
+  A CI pipeline that imports a staged copy and then runs the tests now tests the source beside them.
+  The note says how a project points the tests at the staged copy.
+- TST-22: where no other call is permitted, a call count uses `-ExclusiveFilter`. A count with
   `-ParameterFilter` passes when the mock was also called with other arguments. The sample under
-  TST-19 and a test of the module template now count with `-ExclusiveFilter`. So do the tests of
-  the paging example and of the basic function example, and the tests of the logging example
-  count every call beside each filtered count. In the unit test template and the security test
-  template, the samples that passed the filter in a splatted hashtable do the same: the test of
-  the DELETE request and the test of the encrypted transmission use `ExclusiveFilter`, and the
-  test that stops at a failure counts every request.
-- TST-43: a test of an injection attempt also asserts that the input did not run. The security
-  test template has a function that accepts free text, and a test whose payload would create a
-  file and that asserts the file is not there.
+  TST-19 and a test of the module template now count with `-ExclusiveFilter`. So do the tests of the
+  paging example and of the basic function example. The tests of the logging example count every
+  call beside each filtered count.
+
+  In the unit test template and the security test template, the samples that passed the filter in a
+  splatted hashtable do the same. The test of the DELETE request and the test of the encrypted
+  transmission use `ExclusiveFilter`. The test that stops at a failure counts every request.
+- TST-43: a test of an injection attempt also asserts that the input did not run. The security test
+  template has a function that accepts free text. Its test has a payload that would create a file,
+  and asserts that the file is not there.
 
 ### Fixed
 
 - `Tools/Build-AgentInstructions.ps1` copies a rule with a vertical list into the core as a whole. It
   stopped at the first empty line or at the second line of an item, and no error appeared. A line of a
   rule without an indentation of two spaces is now an error.
-- The installer tells a name that only looks like one of its own from that name. It compared
-  paths with `-contains` and names with `-like`, which pass over a soft hyphen and take two
-  forms of an accented letter for one. A file whose name only looks like the name of an installed
-  one counted as installed and stayed, and a folder whose name only looks like `instructions` or
-  like `powershell-` and a skill name was listed as a location that the standards own, so that
-  files in it were removed. The installer and the build script now compare a name by its
-  characters (STY-24). A name that differs from one of theirs by case alone is taken for it only
-  where the file system does so: the folder is asked, not the platform, so the answer is also
-  right for a Linux process on a file system that ignores case and for a macOS volume that does
-  not.
-- The PSScriptAnalyzer step of the CI samples reports a file that does not parse. The samples
-  called the analyzer with `-Severity Error, Warning`, and the analyzer gives a parse error a
-  severity of its own, `ParseError`, which that list leaves out: for a file with unclosed braces
-  the call returned nothing and the step passed. The samples now pass
-  `-Severity ParseError, Error, Warning`, and CIC-01 requires `ParseError` in every severity filter.
-  The `Severity` key of a settings file filters the same way, and CIC-01 names it too. A workflow
-  that was copied from the sample has the old list: add `ParseError` to it, and to a `Severity` key
-  in `PSScriptAnalyzerSettings.psd1` if the project has one.
+- The installer distinguishes a name that only looks like one of its own from that name. It compared
+  paths with `-contains` and names with `-like`, which ignore a soft hyphen and take two forms of an
+  accented letter for one. A file whose name only looks like the name of an installed one counted as
+  installed and stayed. A folder whose name only looks like `instructions`, or like `powershell-`
+  and a skill name, was listed as a location that the standards own. Files in it were then removed.
+  The installer and the build script now compare a name by its characters (STY-24).
+
+  A name that differs from one of theirs by case alone is taken for it only where the file system
+  does so. The folder is asked, not the platform. Thus the answer is also right for a Linux process
+  on a file system that ignores case, and for a macOS volume that does not.
+- The PSScriptAnalyzer step of the CI samples reports a file that does not parse. The samples called
+  the analyzer with `-Severity Error, Warning`. The analyzer gives a parse error a severity of its
+  own, `ParseError`, which that list omits. For a file with unclosed braces, the call returned
+  nothing and the step passed. The samples now pass `-Severity ParseError, Error, Warning`, and
+  CIC-01 requires `ParseError` in every severity filter. The `Severity` key of a settings file
+  filters the same way, and CIC-01 names it too.
+
+  A workflow that was copied from the sample has the old list. Add `ParseError` to it. If the
+  project has a `Severity` key in `PSScriptAnalyzerSettings.psd1`, add `ParseError` to that key too.
 - `Tools/Invoke-QualityGate.ps1` does not run the tests of another checkout inside the repository
   folder, such as a worktree under `.claude/worktrees`. It ran both copies of each test, and failed
   because two copies of a module were loaded, for a commit that passes in CI.
-  `Tools/Test-StandardsCompliance.ps1` leaves out such a checkout too when it is given the folder
-  around it. A clone or a submodule inside a project was checked before and is not checked now:
-  give its own folder as `-Path` to check it. Both scripts write a warning that names each folder
-  that they leave out. In a folder that is not in a checkout itself, such as a folder of clones,
-  they leave nothing out. Both use the new `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a
-  clone, or a submodule by its `.git` item.
+  `Tools/Test-StandardsCompliance.ps1` omits such a checkout too when it is given the folder around
+  it. A clone or a submodule inside a project was checked before and is not checked now: give its
+  own folder as `-Path` to check it.
+
+  Both scripts write a warning that names each folder that they omit. In a folder that is not in a
+  checkout itself, such as a folder of clones, they omit nothing. Both use the new
+  `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a clone, or a submodule by its `.git`
+  item.
 
 ## [2.1.0] - 2026-12-22
 
