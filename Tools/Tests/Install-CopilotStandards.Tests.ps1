@@ -118,7 +118,9 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $table = [regex]::Match($section, '(?s)```text\n(.*?)\n```').Groups[1].Value
             $shownRows = @($table -split '\n' | Where-Object { $_ -notmatch '^(Path|----|\.\.\.)' } |
                     ForEach-Object { ($_ -split '\s+') -join ' ' })
-            $shownCount = [regex]::Match($section, 'one row for each file, (\d+) for the command').Groups[1].Value
+            # The sentence can be wrapped at any space, so the pattern takes a line break for a space.
+            $countPattern = 'For\s+the\s+command\s+above,\s+it\s+writes\s+(\d+)\s+rows'
+            $shownCount = [regex]::Match($section, $countPattern).Groups[1].Value
 
             $files = @(& $installScript -ProjectPath $projectPath)
             $rows = @($files | ForEach-Object { '{0} {1}' -f $_.Path, $_.Status })

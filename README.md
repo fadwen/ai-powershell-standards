@@ -10,16 +10,20 @@
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-Ready-blue.svg)](https://code.claude.com/docs/en/memory)
 [![Codex](https://img.shields.io/badge/Codex-Ready-lightgrey.svg)](AGENTS.md)
 
-PowerShell coding standards written for AI coding agents. One set of rules is generated into the
-files that GitHub Copilot, Claude Code, and Codex each read, so that all three write and review
-PowerShell the same way.
+These are PowerShell coding standards for AI coding agents. The repository has one set of rules. A
+script generates from these rules the files that GitHub Copilot, Claude Code, and Codex each read.
+Thus all three agents write and review PowerShell the same way.
 
-The rules target PowerShell 7.6 (LTS), with Windows PowerShell 5.1 as a compatibility target that a
-project opts into, Pester 6, and Microsoft.PowerShell.PlatyPS 1.x. Statements in the rules about
-how PowerShell and Pester behave were measured, and each one names the releases that it was run on.
-The [version rules](.github/instructions/powershell-version.instructions.md) hold the support
-lifecycle, the features that differ between versions, the changes in behavior, and the version of
-each tool that the statements were last measured on.
+The rules target PowerShell 7.6 (LTS), Pester 6, and Microsoft.PowerShell.PlatyPS 1.x. Windows
+PowerShell 5.1 is a compatibility target that a project can choose. The statements in the rules
+about the behavior of PowerShell and Pester were measured. Each statement names the releases that it
+was run on. The [version rules](.github/instructions/powershell-version.instructions.md) have this
+information:
+
+- The support lifecycle.
+- The features that differ between versions.
+- The changes in behavior.
+- The version of each tool that the statements were last measured on.
 
 ## What is in it
 
@@ -28,23 +32,22 @@ each tool that the statements were last measured on.
 | Core rules | A short file that every agent always loads: how to apply the rules, the rules that matter in almost every file, and a function template that is tested code. |
 | Topic rules | Twelve files, each loaded when an agent works on a matching file: style, functions, error handling, security, help, versions, modules, Pester, PlatyPS, CI, README files, and pull requests. |
 | Skills | Ten procedures for common tasks, such as writing a function with its tests or reviewing code. |
-| Pester guides | [Thirteen longer reference guides](.github/instructions/pester-supporting-docs/) that the Pester rules point to. |
+| Pester guides | [Thirteen longer reference guides](.github/instructions/pester-supporting-docs/) that the Pester rules refer to. |
 | Evidence | [The measurements behind the notes](.github/instructions/powershell-evidence/) of the rules, for a reader who checks or disputes a statement. No agent loads them automatically. |
 | Templates | A module to copy that has working code and tests, two reference layouts, a workflow that keeps a project's copy of the standards up to date, and the workflow and scanner configurations of the [credential scan](#scan-for-credentials). |
 | Worked examples | A function, a module with compiled help, and their tests, all passing every check. |
 | Analyzer settings | A PSScriptAnalyzer settings file that checks the layout rules. |
 | Tools | An installer, a script that checks code against the rules, the generator, the quality gate, the credential scan that the installer can add to a project, and a check for newer releases of the pinned modules and tools. |
 
-Every rule has an ID, such as `ERR-10`, and says whether it is a requirement (MUST, MUST NOT), a
-default (SHOULD, SHOULD NOT), or a permission (MAY). The rules are written to be checked against the
-code in front of the reader, and each topic file gives the reason and an example for the rules that
-need one.
+Each rule has an ID, such as `ERR-10`. Each rule is a requirement (MUST, MUST NOT), a default
+(SHOULD, SHOULD NOT), or a permission (MAY). A reader can check each rule against the code. Each
+topic file gives the reason and an example for the rules that need one.
 
 The numbers are not consecutive, and a gap does not mean that a rule is missing. The core rules are
-a selection from the topic files, each under the ID it has there, so the core lists STY-02 and
-STY-03 and then STY-06. Most topic files also start each section at a new ten: the style rules run
-from STY-10 to STY-16 for naming and from STY-20 to STY-24 for comparisons and strings, so there
-is no STY-17.
+a selection from the topic files. Each rule keeps the ID that it has there, so the core lists STY-02
+and STY-03 and then STY-06. Most topic files also start each section at a new ten. For example, the
+style rules are STY-10 to STY-16 for naming, and STY-20 to STY-24 for comparisons and strings. Thus
+there is no STY-17.
 
 ## Requirements
 
@@ -53,7 +56,7 @@ is no STY-17.
 
 ## Quick start
 
-Pick the starting point that fits:
+Choose the row that fits your situation:
 
 | Starting from | Do this |
 | --- | --- |
@@ -61,8 +64,8 @@ Pick the starting point that fits:
 | Nothing yet, and a module to write | [Start a new module from the template](#start-a-new-module-from-the-template) |
 | A team that wants its own edition of the rules | [Use this repository as a template](#use-this-repository-as-a-template) |
 
-Nothing needs configuring afterwards. Open the project in your editor and ask for PowerShell:
-[each agent loads the rules by itself](#how-each-agent-loads-the-rules).
+You do not need to configure anything afterwards. Open the project in your editor. Then ask for
+PowerShell. [Each agent loads the rules by itself](#how-each-agent-loads-the-rules).
 
 ## Install in a project
 
@@ -71,9 +74,10 @@ git clone https://github.com/fadwen/ai-powershell-standards.git
 ./ai-powershell-standards/Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule'
 ```
 
-This installs the files for all three agents. It writes one row for each file, 77 for the command
-above in a project that has none of them yet. The options below change that number: `-Agent`
-installs fewer files, and each `-Include` option adds its own. The start and the end of the table:
+The command installs the files for all three agents, and writes one row for each file. For the
+command above, it writes 77 rows in a project that has none of the files. The parameters below
+change that number. `-Agent` installs fewer files, and each `-Include` parameter adds its own files.
+This is the start and the end of the table:
 
 ```text
 Path                                                      Status
@@ -85,25 +89,25 @@ Path                                                      Status
 .github/powershell-attribution.md                         Installed
 ```
 
-Run it again at any time to update the files. A file that is already current is listed as
-`Unchanged`, and one that the standards changed since the last run as `Updated`. Each row is an
-object with `Path` and `Status`, so this shows only what a run changed:
+To update the files, run the command again at any time. The status of a file that is already current
+is `Unchanged`. The status of a file that the standards changed after the last run is `Updated`.
+Each row is an object with `Path` and `Status`. Thus this command shows only what a run changed:
 
 ```powershell
 ./ai-powershell-standards/Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule' |
     Where-Object -Property Status -NE -Value 'Unchanged'
 ```
 
-Add `-WhatIf` to see what would change first.
+To see first what a run changes, add `-WhatIf`.
 
 | Parameter | Effect |
 | --- | --- |
 | `-Agent Copilot, ClaudeCode, Codex` | Installs only for the agents named. The default is all three. |
 | `-IncludeAnalyzerSettings` | Also installs `PSScriptAnalyzerSettings.psd1`. In an existing project this can report many layout findings. |
 | `-IncludeSyncWorkflow` | Also installs a scheduled workflow that keeps the files up to date. |
-| `-IncludeCredentialScan betterleaks`, `gitleaks`, or `trufflehog` | Also installs a credential scan with that scanner: a script, a workflow that runs it, and a configuration. Nothing of it is installed without the parameter, because the workflow uses the project's CI time. See [Scan for credentials](#scan-for-credentials). |
+| `-IncludeCredentialScan betterleaks`, `gitleaks`, or `trufflehog` | Also installs a credential scan with that scanner: a script, a workflow that runs it, and a configuration. Without the parameter, the installer installs no part of the scan, because the workflow uses the CI time of the project. See [Scan for credentials](#scan-for-credentials). |
 | `-RemoveLegacyFiles` | Removes the files that versions before 2.0 installed or mirrored. |
-| `-Owner` | The GitHub owner whose attribution profile seeds `.github/powershell-attribution.md`. By default it is read from the `origin` remote. |
+| `-Owner` | The GitHub owner whose attribution profile is the first content of `.github/powershell-attribution.md`. The default is the owner of the `origin` remote. |
 | `-Force` | Replaces an `AGENTS.md` or `.github/copilot-instructions.md` that the project wrote itself. |
 
 What each agent receives:
@@ -116,37 +120,40 @@ What each agent receives:
 
 Things to know:
 
-- The topic rules under `.github/instructions/` are installed for every agent, because the core file
-  tells an agent that does not load them automatically to read them.
-- The installer never replaces a file that your project wrote. If the project already has its own
-  `AGENTS.md` or `.github/copilot-instructions.md`, the file is left alone and a
-  warning says how to connect it to the standards.
-- The core rules are installed once, so that no agent loads them twice. They go into
-  `.github/copilot-instructions.md`, which GitHub Copilot reads and which a Claude Code rule
-  imports. Copilot also reads `AGENTS.md`, so that file is then a short pointer, and Codex reads the
-  core rules by following it. When you install for Codex alone, or the project has its own
-  `.github/copilot-instructions.md`, `AGENTS.md` holds the core rules.
-- When you change `-Agent`, the files that an earlier installation wrote for an agent you no longer
-  list are removed.
-- The installed files are generated. Do not edit them in your project: the next update replaces
-  them. The attribution file is the exception, described below.
+- The core file tells an agent that does not load the topic rules automatically to read them. Thus
+  the installer installs the topic rules under `.github/instructions/` for each agent.
+- The installer never replaces a file that your project wrote. When the project has its own
+  `AGENTS.md` or `.github/copilot-instructions.md`, the installer does not change that file. A
+  warning says how to connect the file to the standards.
+- The installer installs the core rules in one file only, so that no agent loads them twice. It
+  writes them to `.github/copilot-instructions.md`. GitHub Copilot reads that file, and a Claude
+  Code rule imports it. Copilot also reads `AGENTS.md`, so that file is then a short pointer. Codex
+  follows the pointer to the core rules. When you install for Codex only, or the project has its own
+  `.github/copilot-instructions.md`, `AGENTS.md` contains the core rules.
+- When you change `-Agent`, the installer removes the files that an earlier installation wrote for
+  an agent that you no longer list.
+- The installed files are generated. Do not edit them in your project, because the next update
+  replaces them. The attribution file is the exception. See
+  [Author attribution](#author-attribution).
 
 ### Author attribution
 
-The installer also creates `.github/powershell-attribution.md`, a short list of author details:
-name, company, copyright holder, blog, LinkedIn, and Bluesky. Agents write the lines that have a
-value into the `.NOTES` of new help and into the `Author`, `CompanyName`, and `Copyright` keys of a
-new module manifest (DOC-18). A line left empty is left out.
+The installer also creates `.github/powershell-attribution.md`. This file is a short list of author
+details: name, company, copyright holder, blog, LinkedIn, and Bluesky. Agents write the lines that
+have a value into the `.NOTES` of new help. They also write them into the `Author`, `CompanyName`,
+and `Copyright` keys of a new module manifest (DOC-18). Agents omit a line that has no value.
 
-The file is yours. The installer creates it only when it is missing and never changes it afterwards,
-not even with `-Force`, so edit it to put in your own details. Its first content comes from
-[`standards/attribution/`](standards/attribution/README.md): the profile of the project's GitHub
-owner when there is one, and an empty template otherwise.
+The file is yours. The installer creates it only when it is missing. The installer never changes it
+afterwards, also not with `-Force`. Thus edit the file, and write your own details into it. Its
+first content comes from [`standards/attribution/`](standards/attribution/README.md). That content
+is the profile of the GitHub owner of the project when there is one, and an empty template
+otherwise.
 
 ### Start a new module from the template
 
-[Templates/Powershell-Module](Templates/Powershell-Module/README.md) is a small module with working
-code and tests that pass as shipped. Copy it, install the standards beside it, and run its tests:
+[Templates/Powershell-Module](Templates/Powershell-Module/README.md) is a small module. Its code
+works, and its tests pass without a change. Copy the module. Install the standards into the copy.
+Then run its tests:
 
 ```powershell
 $projectPath = 'C:\Projects\MyModule'
@@ -160,37 +167,37 @@ $install = @{
 Invoke-Pester -Path (Join-Path -Path $projectPath -ChildPath 'Tests')
 ```
 
-The template's README then lists the six steps that turn it into your module: rename the manifest
-and root module, generate a GUID, and replace the sample function. The two other folders under
-`Templates/` describe layouts and contain no code to copy:
-[a collection of scripts](Templates/Script-Collection/README.md) and
-[an application made of several modules](Templates/Enterprise-Application/README.md).
+The README of the template then lists the six steps that make the copy your module. For example, you
+rename the manifest and the root module, generate a GUID, and replace the functions of the template.
+Two other folders under `Templates/` describe layouts and contain no code to copy. They are for
+[a collection of scripts](Templates/Script-Collection/README.md) and for
+[an application that has several modules](Templates/Enterprise-Application/README.md).
 
 ### Use this repository as a template
 
-This repository is a GitHub template. **Use this template** on its GitHub page creates a repository
-of your own with the same files. The agent files are already in place, so GitHub Copilot, Claude
-Code, and Codex follow the rules in it from the first commit.
+This repository is a GitHub template. The button **Use this template** on its GitHub page creates a
+repository of your own with the same files. The agent files are already there. Thus GitHub Copilot,
+Claude Code, and Codex follow the rules in it from the first commit.
 
-That suits two cases:
+A repository from the template is correct for two cases:
 
-- **Trying the standards.** Create the repository, open it, and ask an agent for a PowerShell
-  function.
-- **Keeping your own edition of the rules.** Change the files under `standards/`, rebuild as
-  [Work on this repository](#work-on-this-repository) describes, and set `STANDARDS_REPO` in the
-  sync workflow of each project to your repository.
+- **You want to try the standards.** Create the repository. Open it. Then ask an agent for a
+  PowerShell function.
+- **You want your own edition of the rules.** Change the files under `standards/`. Build the
+  generated files again, as [Work on this repository](#work-on-this-repository) describes. Then set
+  `STANDARDS_REPO` in the sync workflow of each project to your repository.
 
-For a new module or a set of scripts, the module template and the installer give a cleaner start: a
-repository made from this template also carries the tools, sources, and examples of the standards
-themselves.
+A repository from this template also contains the tools, the sources, and the examples of the
+standards. Thus, for a new module or a set of scripts, the module template and the installer are a
+better start.
 
 ## How each agent loads the rules
 
-Nothing needs configuring for any of the three.
+You do not need to configure anything for the three agents.
 
-- **GitHub Copilot.** VS Code applies `.github/copilot-instructions.md` to every request and each
-  file under `.github/instructions/` to the files that match its `applyTo` pattern. A setting is
-  needed only when the instruction files are kept somewhere else:
+- **GitHub Copilot.** VS Code applies `.github/copilot-instructions.md` to each request. It applies
+  each file under `.github/instructions/` to the files that match the `applyTo` pattern of that
+  file. You need a setting only when the instruction files are in a different folder:
 
   ```json
   {
@@ -198,20 +205,22 @@ Nothing needs configuring for any of the three.
   }
   ```
 
-- **Claude Code.** It discovers `.claude/rules/` by itself, including subfolders. The rule that has
-  no `paths` loads the core rules when a session starts, and each other rule loads its topic when
-  Claude reads or edits a matching file. The rules import the Copilot files, so there is one copy to
-  maintain. Run `/memory` in Claude Code to see what is loaded. Your own `CLAUDE.md` is never
-  touched.
-- **Codex.** It reads `AGENTS.md`, which holds the core rules or points to them, and opens the topic
-  file that the core rules name for the work at hand.
+- **Claude Code.** Claude Code finds `.claude/rules/` and its subfolders by itself. Two rules have
+  no `paths`, and they load when a session starts. One imports the core rules, and the other imports
+  the rules for pull requests. Each other rule loads its topic when Claude reads or edits a matching
+  file. The rules import the Copilot files, so there is one copy to maintain.
+
+  To see what is loaded, run `/memory` in Claude Code. The installer never changes your own
+  `CLAUDE.md`.
+- **Codex.** Codex reads `AGENTS.md`, which contains the core rules or refers to them. Codex then
+  opens the topic file that the core rules name for the work.
 
 ## Use the skills
 
-A skill is a procedure for one kind of task. An agent loads a skill when a request matches its
-description, so a plain request is enough: "Write a function that returns the free disk space of a
-computer, with tests." Most agents also let you name the skill directly, for example
-`/powershell-new-function`.
+A skill is a procedure for one type of task. An agent loads a skill when a request matches the
+description of the skill. Thus an ordinary request is sufficient: "Write a function that returns the
+free disk space of a computer, with tests." With most agents, you can also name the skill directly,
+for example `/powershell-new-function`.
 
 | Skill | Ask for it when you want |
 | --- | --- |
@@ -232,24 +241,24 @@ computer, with tests." Most agents also let you name the skill directly, for exa
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule' -IncludeSyncWorkflow
 ```
 
-The workflow runs weekly, reinstalls the files from this repository, and opens a pull request when
-anything changed. Two things to know before the first run:
+The workflow runs weekly. It installs the files from this repository again, and opens a pull request
+when a file changed. Read these two items before the first run:
 
-- In your repository, turn on **Settings > Actions > General > Workflow permissions > Allow GitHub
-  Actions to create and approve pull requests**. Without it the workflow cannot open the pull
-  request.
-- `STANDARDS_REF` in the workflow file names the branch, tag, or commit to install from. It starts
-  as `main`. Set it to a release tag, such as `v2.1.0`, or to a commit to decide when updates
-  arrive. [CHANGELOG.md](CHANGELOG.md) lists what each release changed.
+- In your repository, enable **Settings > Actions > General > Workflow permissions > Allow GitHub
+  Actions to create and approve pull requests**. Without this setting, the workflow cannot open the
+  pull request.
+- `STANDARDS_REF` in the workflow file names the branch, the tag, or the commit to install from. Its
+  first value is `main`. To decide when updates arrive, set it to a release tag, such as `v2.1.0`,
+  or to a commit. [CHANGELOG.md](CHANGELOG.md) lists what each release changed.
 
-[Templates/Workflows](Templates/Workflows/README.md) describes the workflow's other settings and
-what it replaces.
+[Templates/Workflows](Templates/Workflows/README.md) describes the other settings of the workflow
+and the files that it replaces.
 
 ## Scan for credentials
 
 A credential that was committed stays in a repository after the commit that removes it. The
-standards ship a scan for it that a project turns on by naming a scanner. No scanner is the
-default:
+standards include a scan for such a credential. A project enables the scan when it names a scanner.
+No scanner is the default:
 
 ```powershell
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule' -IncludeCredentialScan gitleaks
@@ -257,62 +266,68 @@ default:
 
 | File | What it is | Who owns it |
 | --- | --- | --- |
-| `.github/scripts/Invoke-CredentialScan.ps1` | The scan. It downloads the scanner at a fixed version, checks the SHA-256 of the download, finds a planted value first, and then scans the history of every branch and tag and the files. It never writes a value that it finds, and each run that completes says how much the ignore file and the configuration leave out. | The standards. A later installation or sync replaces it. |
-| `.github/workflows/credential-scan.yml` | Runs the scan on every pull request and every push to `main`. It names the version of the scanner and the hash of its archive, so the project decides when the scanner changes. | The project. It is never replaced. |
-| `.betterleaks.toml`, `.gitleaks.toml`, or `.trufflehog-exclude.txt` | The configuration of the chosen scanner. The one for betterleaks keeps PowerShell expressions such as `$password = [System.Security.SecureString]::new()` from being reported. | The project. It is never replaced. |
+| `.github/scripts/Invoke-CredentialScan.ps1` | The scan. It downloads the scanner at a fixed version, checks the SHA-256 of the download, finds a planted value first, and then scans the history of every branch and tag and the files. It never writes a value that it finds, and each run that completes says how much the ignore file and the configuration omit. | The standards. A later installation or sync replaces it. |
+| `.github/workflows/credential-scan.yml` | Runs the scan on every pull request and every push to `main`. It names the version of the scanner and the hash of its archive, so the project decides when the scanner changes. | The project. The installer never replaces it. |
+| `.betterleaks.toml`, `.gitleaks.toml`, or `.trufflehog-exclude.txt` | The configuration of the chosen scanner. With the configuration for betterleaks, the scan does not report PowerShell expressions such as `$password = [System.Security.SecureString]::new()`. | The project. The installer never replaces it. |
 
 The first run in an existing repository usually reports placeholders in tests and samples. The
-`powershell-credential-scan` skill installs the scan and reads those findings one by one: a real
-credential is revoked first, and nothing is left out of the scan only to make it pass. A project
-that already has a working scan keeps it: without the parameter the installer adds nothing.
+`powershell-credential-scan` skill installs the scan and reads those findings one by one. The user
+revokes a real credential first. The skill omits nothing from the scan only to make the scan pass. A
+project that already has a working scan keeps it, because the installer adds nothing without the
+parameter.
 
 The script works with betterleaks 2.x, gitleaks 8.x, and trufflehog 3.x. Its tests run all three
 scanners on Linux, macOS, and Windows in CI.
 
 ## GitHub Actions
 
-Two workflows matter to a project that uses the standards.
+Two workflows are important for a project that uses the standards.
 
-**The sync workflow** keeps the installed files current. It is described above.
+**The sync workflow** keeps the installed files current. See
+[Keep a project up to date](#keep-a-project-up-to-date).
 
-**A quality gate for your own code.** The [CI rules](.github/instructions/powershell-cicd.instructions.md)
-give a pull request workflow, and the [Pester rules](.github/instructions/powershell-pester.instructions.md)
-give the gate script that it runs. Ask an agent to "set up CI for this module" and the
-`powershell-ci-pipeline` skill adds both, or copy them from those files. The gate they describe:
+**A quality gate for your own code.** The
+[CI rules](.github/instructions/powershell-cicd.instructions.md) give a workflow for pull requests.
+The [Pester rules](.github/instructions/powershell-pester.instructions.md) give the gate script that
+the workflow runs. Ask an agent to "set up CI for this module", and the `powershell-ci-pipeline`
+skill adds both. You can also copy them from those files. The gate that they describe does these
+things:
 
-- Installs PSScriptAnalyzer and Pester at fixed versions, and runs with the least permissions
-- Fails when PSScriptAnalyzer reports a problem
-- Fails when the Pester result is not `Passed`, which also catches a failed setup block and a file
-  that failed discovery, and fails when no tests ran
-- Fails below 80 percent coverage
-- Runs the tests in a shuffled order and prints the seed, so that a test that depends on another
-  one is found
-- Adds a Windows PowerShell 5.1 job when the project declares 5.1 support.
+- It installs PSScriptAnalyzer and Pester at fixed versions, and runs with the least permissions.
+- It fails when PSScriptAnalyzer reports a problem.
+- It fails when the Pester result is not `Passed`. That check also finds a failed setup block and a
+  file that failed discovery.
+- It fails when no tests ran.
+- It fails when coverage is below 80 percent.
+- It runs the tests in a shuffled order and prints the seed. Thus the run finds a test that depends
+  on a different test.
+- It adds a job for Windows PowerShell 5.1 when the project declares support for 5.1.
 
 The [CI integration guide](.github/instructions/pester-supporting-docs/cicd-integration.md) has the
-longer form, with test results and coverage uploaded as artifacts.
+longer form, which uploads the test results and the coverage as artifacts.
 
-This repository runs the same kind of gate on itself.
+This repository runs the same type of gate on itself.
 [quality-gates-pr.yml](.github/workflows/quality-gates-pr.yml) runs
-[Invoke-QualityGate.ps1](Tools/Invoke-QualityGate.ps1) and markdownlint on every pull request. See
+[Invoke-QualityGate.ps1](Tools/Invoke-QualityGate.ps1) and markdownlint on each pull request. See
 [Work on this repository](#work-on-this-repository) for what the gate checks.
 
 ## Add your own rules
 
-Put project-specific rules in your own files, not in the generated ones:
+Put the rules of your project in your own files, not in the generated files:
 
 - For GitHub Copilot, a file under `.github/instructions/` whose name does not start with
   `powershell-`.
 - For Claude Code, your own `CLAUDE.md`, or a file under `.claude/rules/` outside the
-  `powershell-standards` folder. The installer never touches `CLAUDE.md`.
-- For Codex, your own `AGENTS.md`. The installer leaves a file that you wrote alone, and its warning
-  names the line to add so that the file points to the standards.
+  `powershell-standards` folder. The installer never changes `CLAUDE.md`.
+- For Codex, your own `AGENTS.md`. The installer does not change a file that you wrote. Its warning
+  names the line to add, so that the file refers to the standards.
 
-The core rules state that an explicit instruction from the user takes precedence over them. If a
+The core rules state that an explicit instruction from the user takes precedence over them. When a
 rule in this repository is wrong for many projects, change it here instead.
 
 
-A team rule file for GitHub Copilot, saved as `.github/instructions/team.instructions.md`:
+This is a rule file of a team for GitHub Copilot. Its path is
+`.github/instructions/team.instructions.md`:
 
 ```markdown
 ---
@@ -331,9 +346,9 @@ description: "Team rules for PowerShell"
   failed, `E1003` SCOM integration error, `E1004` change management approval required.
 ```
 
-The same rules for Claude Code go in `.claude/rules/team.md`, with `paths:` and a list of patterns
-in place of `applyTo`. A skill of your own goes in a folder whose name does not start with
-`powershell-`, with a `SKILL.md` that has a `name` and a `description`.
+For Claude Code, put the same rules in `.claude/rules/team.md`. That file has `paths:` and a list of
+patterns in place of `applyTo`. Put a skill of your own in a folder whose name does not start with
+`powershell-`. The folder has a `SKILL.md` file with a `name` and a `description`.
 
 ## Check code against the rules
 
@@ -341,23 +356,25 @@ in place of `applyTo`. A skill of your own goes in a folder whose name does not 
 ./Tools/Test-StandardsCompliance.ps1 -Path ./src
 ```
 
-The script runs PSScriptAnalyzer with the settings file and adds checks that PSScriptAnalyzer does
-not have, such as `throw` in an advanced function. Each finding names the rule it breaks. A clean
-result does not prove that code follows every rule. Many rules need a reader.
+The script runs PSScriptAnalyzer with the settings file. It also has checks that PSScriptAnalyzer
+does not have, such as a check for `throw` in an advanced function. Each finding names the rule that
+the code breaks. A clean result does not prove that code follows each rule. Many rules need a
+reader.
 
-The script does not check the files of another git checkout inside the folder: a worktree, a clone,
-or a submodule. A warning names each one. To check it, give its own folder as `-Path`. In a folder
-that is not in a checkout itself, such as a folder of clones, the script checks everything.
+The script does not check the files of a different git checkout inside the folder: a worktree, a
+clone, or a submodule. A warning names each such checkout. To check one, pass its folder to `-Path`.
+In a folder that is not itself in a checkout, such as a folder of clones, the script checks all
+files.
 
-A project that departs from a rule on purpose records that in a comment directly above the
-statement, `# Exception to ERR-11: <reason>` (DOC-22). The script then reports the finding with the
-severity Information and does not fail on it. A security rule (SEC) cannot be excused this way: the
-finding keeps its severity, and the comment is reported as well.
+A project that departs from a rule on purpose records the departure in a comment directly above the
+statement: `# Exception to ERR-11: <reason>` (DOC-22). The script then reports the finding with the
+severity Information, and does not fail on it. A comment cannot excuse a security rule (SEC). That
+finding keeps its severity, and the script reports the comment as well.
 
 ## Upgrading from a version before 2.0
 
 Version 2.0 replaced the instruction files and the prompt files. Run the installer with
-`-RemoveLegacyFiles` so that the old files do not stay behind and contradict the new ones.
+`-RemoveLegacyFiles`. Otherwise, the old files stay and contradict the new files.
 
 | Before 2.0 | In 2.0 |
 | --- | --- |
@@ -369,15 +386,15 @@ Version 2.0 replaced the instruction files and the prompt files. Run the install
 | `optimize-performance`, `performance-analysis` | Skill `powershell-performance-review` |
 | `create-workflow` | Removed |
 | Instruction files with mixed names | Twelve files named `powershell-<topic>.instructions.md` |
-| `.claude/commands/powershell-standards/` | Removed with the prompt files. The same skills are installed for Claude Code. |
-| Mirrored `powershell-standards/Examples/` | No longer installed. The rules carry their own tested templates. |
+| `.claude/commands/powershell-standards/` | Removed with the prompt files. The installer installs the same skills for Claude Code. |
+| Mirrored `powershell-standards/Examples/` | No longer installed. The rules have their own tested templates. |
 | Installer parameters `-StandardsType` and `-LinkType` | Removed. The installer no longer creates project folders or links. |
 
-Prompt files were replaced because VS Code documents that they run only in a mode that is being
-removed. Agents load a skill when a request matches its description, and most let you name one
-directly, for example `/powershell-review`.
+Skills replaced the prompt files, because the documentation of VS Code says that prompt files run
+only in a mode that VS Code will remove. Agents load a skill when a request matches its description.
+With most agents, you can name a skill directly, for example `/powershell-review`.
 
-Rules that changed in substance are listed in [CHANGELOG.md](CHANGELOG.md).
+[CHANGELOG.md](CHANGELOG.md) lists the rules whose meaning changed.
 
 ## Documentation
 
@@ -399,19 +416,19 @@ The rules, as the agents read them:
 | README files | [powershell-readme](.github/instructions/powershell-readme.instructions.md) |
 | Branches, commits, pull requests | [powershell-pull-requests](.github/instructions/powershell-pull-requests.instructions.md) |
 
-Beside the rules:
+Other documents:
 
 - [Worked examples](powershell-standards/Examples/README.md): a function, a module with compiled
   help, and their tests.
 - [Templates](Templates/Powershell-Module/README.md): the module to copy, and the
   [workflow template](Templates/Workflows/README.md).
-- [CHANGELOG.md](CHANGELOG.md): what changed, and every statement that was corrected.
+- [CHANGELOG.md](CHANGELOG.md): what changed, and each statement that was corrected.
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Work on this repository
 
-The rules are written once, under `standards/`, and everything the agents read is generated from
-there.
+The rules are written in one place, under `standards/`. A script generates from these sources each
+file that the agents read.
 
 ```text
 standards/
@@ -443,36 +460,48 @@ To change a rule:
 2. Run `./Tools/Build-AgentInstructions.ps1`.
 3. Run `./Tools/Invoke-QualityGate.ps1`.
 
-The gate runs every test and fails below 80 percent coverage. The tests also check that the
-generated files match their sources, that every PowerShell sample in the instructions, in this
-README, and in the other documents that [CONTRIBUTING.md](CONTRIBUTING.md) names parses, passes the
-layout rules of `PSScriptAnalyzerSettings.psd1`, and is ASCII, that every file the instructions
-mention exists, and that the repository's own PowerShell passes
-`Test-StandardsCompliance.ps1`. When a rule states how PowerShell or Pester behaves, test the
-statement on PowerShell 7.6 and Windows PowerShell 5.1 before writing it down, and on PowerShell
-7.7 as well when the statement is about 7.7. The gate also compares the text with a writing profile.
-"The writing profile check" in CONTRIBUTING.md says how.
+The gate runs each test, and fails when coverage is below 80 percent. The tests also check these
+things:
+
+- The generated files match their sources.
+- Each PowerShell sample parses, passes the layout rules of `PSScriptAnalyzerSettings.psd1`, and is
+  ASCII. The tests read the samples in the instructions, in this README, and in the other documents
+  that [CONTRIBUTING.md](CONTRIBUTING.md) names.
+- Each file that the instructions mention exists.
+- The PowerShell of the repository itself passes `Test-StandardsCompliance.ps1`.
+
+When a rule states how PowerShell or Pester behaves, test the statement before you write it. Test it
+on PowerShell 7.6 and Windows PowerShell 5.1. When the statement is about PowerShell 7.7, test it on
+PowerShell 7.7 as well. The gate also compares the text with a writing profile. "The writing profile
+check" in CONTRIBUTING.md says how.
 
 The worked examples under [powershell-standards/Examples](powershell-standards/Examples/README.md) follow the rules
 and have tests.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how the repository is laid out, the conventions that are
-easy to break, the checks to run, and how pull requests are written. Every change here reaches each
-consuming repository on its next sync, so open an issue first for anything larger than a fix.
+[CONTRIBUTING.md](CONTRIBUTING.md) has this information:
+
+- The layout of the repository.
+- The conventions that are easy to break.
+- The checks to run.
+- The form of a pull request.
+
+Each change here goes to each consuming repository on its next sync. Thus open an issue first for a
+change that is more than a fix.
 
 ## Measuring adoption
 
-No benchmark study backs this repository, so it makes no claims about what adopting it will do for
-your team. Measure it in your own environment instead. The checks emit most of what you need:
+No benchmark study supports this repository. Thus the repository makes no claims about the effect of
+the standards on your team. Measure the effect in your own environment. The checks give most of the
+data that you need:
 
 - PSScriptAnalyzer findings for each pull request, by severity
 - Findings from `Test-StandardsCompliance.ps1`, by rule ID
 - Test coverage and the pass rate from the Pester gate
-- Help completeness: comment-based help on every function, and the markdownlint result
+- Help completeness: comment-based help on every function, and the markdownlint result.
 
-Track these before and after adoption for a real comparison.
+For a real comparison, record these numbers before and after you adopt the standards.
 
 ## Support
 
@@ -482,14 +511,21 @@ Track these before and after adoption for a real comparison.
 
 ## Acknowledgments
 
-- **PowerShell Community**: For establishing excellent best practices and style guidelines
-- **GitHub Copilot Team**: For creating the extensible instruction system
-- **Enterprise PowerShell Users**: For real-world validation and feedback
+- **PowerShell Community**: For the excellent best practices and the style guidelines that it
+  established.
+- **GitHub Copilot Team**: For the instruction system, which a project can extend.
+- **Enterprise PowerShell Users**: For validation and feedback from real use.
 
-The format of the rules owes a good deal to Frank Lesniak's
-[PSStyleGuide](https://github.com/franklesniak/PSStyleGuide): requirement keywords, rules short enough
-to check, reasons kept apart from the rules, and agent files generated from one source. Six rules
-were adopted from it as well, after testing: STY-07, STY-23, STY-34, STY-35, ERR-32, and VER-10.
+A large part of the format of the rules comes from the
+[PSStyleGuide](https://github.com/franklesniak/PSStyleGuide) of Frank Lesniak:
+
+- Requirement keywords.
+- Rules that are short enough to check.
+- Reasons that are apart from the rules.
+- Agent files that a script generates from one source.
+
+Six rules also come from that guide, after tests: STY-07, STY-23, STY-34, STY-35, ERR-32, and
+VER-10.
 
 ## License
 

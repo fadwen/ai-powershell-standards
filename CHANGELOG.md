@@ -76,6 +76,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- `README.md` has shorter sentences and lists. No command, no parameter, and no file name changed.
 - The guide `v6-migration.md` has shorter sentences and lists. It now names PowerShell 7.7 as a
   supported version. No code sample and no requirement changed.
 - The guides `test-execution.md` and `cicd-integration.md` have shorter sentences and lists, and use
@@ -205,6 +206,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The README names both Claude Code rules that have no `paths`. The rule for pull requests also
+  loads when a session starts, and the README said that only one rule does. The README also said
+  that the module template has one function to replace, and it has two.
 - `Tools/Build-AgentInstructions.ps1` copies a rule with a vertical list into the core as a whole. It
   stopped at the first empty line or at the second line of an item, and no error appeared. A line of a
   rule without an indentation of two spaces is now an error.
