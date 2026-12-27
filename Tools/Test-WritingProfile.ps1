@@ -23,8 +23,15 @@ baseline thus always states the truth. Update-WritingProfileBaseline.ps1 lowers 
 
 Words are counted as the profile says under "How to count words". The two checks of length read the
 paragraphs and the list items of Markdown. The check of semicolons also reads headings and table
-cells. The other four read all of these and the comments of PowerShell files. No check reads these
-things:
+cells. The other four checks read all of these.
+
+In a PowerShell file, the script reads the comments. It reads comment-based help as Markdown, and
+each check applies to it. A comment is help for the script when one of its lines starts with a help
+keyword. The script does not read a help keyword, the code of an example, or the lines under .LINK.
+It also does not read the value on the line of a keyword, such as the name after .PARAMETER. In a
+comment that is not help, only the last four checks apply.
+
+No check reads these things:
 
 - Code, quoted text, or a block quote.
 - Front matter.
@@ -172,6 +179,25 @@ $newFinding = {
 # A name such as $color or -Via is code, also where nobody marked it as code. A hyphen inside a word
 # is different: "re-emits" has a word after it.
 $wordStart = '(?<![\w$./\\])(?<!(?<!\w)-)'
+# The script reads a comment that has one of these keywords at the start of a line as comment-based
+# help. Get-Help is narrower: it finds no help in such a comment when, for example, another comment
+# is directly above it (DOC-04). Text that someone wrote as help is thus read as help, also where a
+# mistake hides it from Get-Help. A comment that is not help, but names a keyword at the start of a
+# line, is thus read as help too. Its text after .EXAMPLE counts as code and its text after .LINK
+# as names, and the script does not read them.
+#
+# A keyword of $helpKeywordsWithValue has its value on its own line: the name of a parameter, a
+# file, a command, a category, or a session. A link section has a name or an address on each of its
+# lines.
+$helpKeywordsWithValue = @(
+    'PARAMETER', 'EXTERNALHELP', 'FORWARDHELPTARGETNAME', 'FORWARDHELPCATEGORY', 'REMOTEHELPRUNSPACE'
+)
+$helpKeywords = @(
+    'SYNOPSIS', 'DESCRIPTION', 'EXAMPLE', 'INPUTS', 'OUTPUTS', 'NOTES', 'COMPONENT', 'ROLE',
+    'FUNCTIONALITY', 'LINK'
+) + $helpKeywordsWithValue
+$multiline = [System.Text.RegularExpressions.RegexOptions]::Multiline
+$helpKeywordLine = [regex]::new("^[ \t]*\.($($helpKeywords -join '|'))\b", $ignoreCase -bor $multiline)
 $wordPatterns = [ordered]@{
     Contraction = [regex]::new("\b\w+(?:n['\u2019]t|['\u2019](?:re|ve|ll|d|m))\b|" +
         "\b(?:it|that|there|here|what|who|where|how|let|he|she)['\u2019]s\b", $ignoreCase)
@@ -584,6 +610,90 @@ function Get-RejectedWordPattern {
 }
 
 
+function ConvertTo-HelpMarkdown {
+    <#
+    .SYNOPSIS
+    Makes Markdown text of comment-based help, with each line in its place.
+
+    .DESCRIPTION
+    Returns the text of the help with the same number of lines. A line number in the result is thus a
+    line number in the comment. The function removes these things, which are no sentences:
+
+    - A help keyword, and the value that follows it on the same line where the keyword takes one,
+      such as .PARAMETER or .EXTERNALHELP. A section whose keyword is alone on its line is thus a
+      paragraph of its own.
+    - The code of an example, which ends at the first empty line after it.
+    - The lines of a .LINK section, and a name on the line of .LINK.
+
+    Other text after a keyword on its line stays, as text of the section. After .EXAMPLE, that text
+    is code.
+
+    .PARAMETER Text
+    The text of a comment that contains a help keyword, without its comment characters.
+
+    .EXAMPLE
+    ConvertTo-HelpMarkdown -Text $comment.Text
+
+    Returns the help of a comment as Markdown text.
+
+    .INPUTS
+    None.
+
+    .OUTPUTS
+    System.String. The Markdown text, with LF line endings.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Text
+    )
+
+    $section = ''
+    $inCode = $false
+    $hasCode = $false
+    $markdownLines = foreach ($line in $Text.Split("`n")) {
+        $keyword = $helpKeywordLine.Match($line)
+        if ($keyword.Success) {
+            $section = $keyword.Groups[1].Value.ToUpperInvariant()
+            $inCode = $section -eq 'EXAMPLE'
+            $hasCode = $false
+            $rest = $line.Substring($keyword.Index + $keyword.Length)
+            if ($section -in $helpKeywordsWithValue) {
+                $rest = $rest -replace '^[ \t]+\S+', ''
+            }
+            if ($section -eq 'LINK' -or -not $rest.Trim()) {
+                ''
+            } elseif ($inCode) {
+                # Text on the line of .EXAMPLE is the first line of the code.
+                $hasCode = $true
+                ''
+            } else {
+                # Other text on the line of a keyword is text of the section, at the indentation of
+                # the line.
+                $line.Substring(0, $line.Length - $line.TrimStart().Length) + $rest.TrimStart()
+            }
+        } elseif (-not $line.Trim()) {
+            # PowerShell skips the empty lines between .EXAMPLE and the code. The code thus ends at
+            # the first empty line that comes after a line of code.
+            if ($hasCode) {
+                $inCode = $false
+            }
+            ''
+        } elseif ($inCode) {
+            $hasCode = $true
+            ''
+        } elseif ($section -eq 'LINK') {
+            ''
+        } else {
+            $line
+        }
+    }
+    $markdownLines -join "`n"
+}
+
+
 function Get-ProseFinding {
     <#
     .SYNOPSIS
@@ -652,6 +762,84 @@ function Get-ProseFinding {
 }
 
 
+function Get-MarkdownFinding {
+    <#
+    .SYNOPSIS
+    Gets the findings in Markdown text.
+
+    .DESCRIPTION
+    Divides the text into blocks and applies each check to them. It also counts the sentences of each
+    paragraph and each list item, and reports one that has too many.
+
+    .PARAMETER Text
+    Markdown text with LF line endings. It can be the result of ConvertTo-HelpMarkdown.
+
+    .PARAMETER File
+    The path of the file from the root, for the findings.
+
+    .PARAMETER FirstLine
+    The line of the file where the text starts. The default is 1.
+
+    .PARAMETER ExcludeTable
+    Omits the rows of tables. The tables of the profile have the words that the check rejects.
+
+    .EXAMPLE
+    Get-MarkdownFinding -Text $text -File 'README.md'
+
+    Returns the findings of README.md.
+
+    .INPUTS
+    None.
+
+    .OUTPUTS
+    PowerShellStandards.ProseFinding. An object with RuleId, Check, File, Line, Count, and Text.
+    #>
+    [CmdletBinding()]
+    [OutputType('PowerShellStandards.ProseFinding')]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Text,
+
+        [Parameter(Mandatory)]
+        [string]$File,
+
+        [Parameter()]
+        [int]$FirstLine = 1,
+
+        [Parameter()]
+        [switch]$ExcludeTable
+    )
+
+    $sentenceCounts = @{}
+    $firstLines = @{}
+    foreach ($block in Get-MarkdownBlock -Text $Text) {
+        if ($ExcludeTable -and $block.Kind -eq 'Table') {
+            continue
+        }
+        $block.Line += $FirstLine - 1
+        $block.Text = ConvertTo-PlainProse -Text $block.Text
+        $sentences = @()
+        if ($block.Kind -in 'Paragraph', 'Item') {
+            $sentences = @(Get-Sentence -Text $block.Text -Line $block.Line)
+            $paragraphId = if ($null -ne $block.Owner) { $block.Owner } else { $block.Id }
+            if (-not $firstLines.ContainsKey($paragraphId)) {
+                $firstLines[$paragraphId] = $block.Line
+                $sentenceCounts[$paragraphId] = 0
+            }
+            $sentenceCounts[$paragraphId] += $sentences.Where({ -not $_.IsParenthesis }).Count
+        }
+        Get-ProseFinding -Block $block -File $File -Sentence $sentences
+    }
+    foreach ($paragraphId in $sentenceCounts.Keys | Sort-Object) {
+        if ($sentenceCounts[$paragraphId] -gt $maximumSentences) {
+            $length = @{ Line = $firstLines[$paragraphId]; Count = $sentenceCounts[$paragraphId] }
+            & $newFinding -File $File -Check 'ParagraphLength' @length
+        }
+    }
+}
+
+
 $rootPath = (Convert-Path -LiteralPath $RepositoryRoot).TrimEnd([System.IO.Path]::DirectorySeparatorChar)
 $glossaryPath = Join-Path -Path $rootPath -ChildPath $profilePath
 if (-not (Test-Path -LiteralPath $glossaryPath -PathType Leaf)) {
@@ -700,19 +888,28 @@ $findings = @(
                 if ($token.Kind -ne [System.Management.Automation.Language.TokenKind]::Comment) {
                     continue
                 }
+                # The comment characters are no text. A help keyword then starts its line, also
+                # where it is on the first line of a block comment.
+                $commentText = $token.Text -replace '\A(?:<#|#+)|#>\z', ''
                 # The comment lines that follow each other are one text.
                 if ($token.Extent.StartLineNumber -eq $lastLine + 1) {
-                    $comments[$comments.Count - 1].Text += "`n" + $token.Text.TrimStart('#')
+                    $comments[$comments.Count - 1].Text += "`n" + $commentText
                 } else {
                     $comments.Add([PSCustomObject]@{
                             Kind = 'Comment'
                             Line = $token.Extent.StartLineNumber
-                            Text = $token.Text.TrimStart('#')
+                            Text = $commentText
                         })
                 }
                 $lastLine = $token.Extent.EndLineNumber
             }
             foreach ($comment in $comments) {
+                if ($helpKeywordLine.IsMatch($comment.Text)) {
+                    # Comment-based help has paragraphs and lists, so the script reads it as Markdown.
+                    $helpText = ConvertTo-HelpMarkdown -Text $comment.Text
+                    Get-MarkdownFinding -Text $helpText -File $relativePath -FirstLine $comment.Line
+                    continue
+                }
                 $comment.Text = ConvertTo-PlainProse -Text $comment.Text
                 Get-ProseFinding -Block $comment -File $relativePath
             }
@@ -727,32 +924,9 @@ $findings = @(
             }
         }
 
-        $sentenceCounts = @{}
-        $firstLines = @{}
-        foreach ($block in Get-MarkdownBlock -Text $text) {
-            # The tables of the profile have the words that the check rejects.
-            if ($block.Kind -eq 'Table' -and $relativePath -ceq $profilePath) {
-                continue
-            }
-            $block.Text = ConvertTo-PlainProse -Text $block.Text
-            $sentences = @()
-            if ($block.Kind -in 'Paragraph', 'Item') {
-                $sentences = @(Get-Sentence -Text $block.Text -Line $block.Line)
-                $paragraphId = if ($null -ne $block.Owner) { $block.Owner } else { $block.Id }
-                if (-not $firstLines.ContainsKey($paragraphId)) {
-                    $firstLines[$paragraphId] = $block.Line
-                    $sentenceCounts[$paragraphId] = 0
-                }
-                $sentenceCounts[$paragraphId] += $sentences.Where({ -not $_.IsParenthesis }).Count
-            }
-            Get-ProseFinding -Block $block -File $relativePath -Sentence $sentences
-        }
-        foreach ($paragraphId in $sentenceCounts.Keys | Sort-Object) {
-            if ($sentenceCounts[$paragraphId] -gt $maximumSentences) {
-                $length = @{ Line = $firstLines[$paragraphId]; Count = $sentenceCounts[$paragraphId] }
-                & $newFinding -File $relativePath -Check 'ParagraphLength' @length
-            }
-        }
+        # The tables of the profile have the words that the check rejects.
+        $isProfile = $relativePath -ceq $profilePath
+        Get-MarkdownFinding -Text $text -File $relativePath -ExcludeTable:$isProfile
     }
 )
 

@@ -338,7 +338,7 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
     }
 
     Context 'PowerShell files' {
-        It 'Reads the words of the comments, and nothing else' {
+        It 'Reads the words of a comment that is not help, and nothing else' {
             $code = @(
                 '# The first line is short;'
                 '# the behaviour is on the second.'
@@ -355,6 +355,190 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
 
             $findings.Check | Should-BeCollection @('BritishSpelling', 'RejectedWord', 'RejectedWord')
             $findings.Line | Should-BeCollection @(2, 6, 8)
+        }
+
+        It 'Counts the words of a sentence in comment-based help, with the line of the file' {
+            $code = @(
+                '#requires -Version 7.6'
+                ''
+                '<#'
+                '.SYNOPSIS'
+                "$(& $newWords 25)."
+                ''
+                '.DESCRIPTION'
+                "$(& $newWords 13)"
+                "$(& $newWords 13)."
+                '#>'
+                'param()'
+            ) -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Check | Should-Be 'SentenceLength'
+            $findings[0].Count | Should-Be 26
+            $findings[0].Line | Should-Be 8
+        }
+
+        It 'Reads each section of help as a paragraph of its own' {
+            # Without a period, the two sections would be one sentence of 26 words.
+            $code = @('<#', '.SYNOPSIS', (& $newWords 13), '.DESCRIPTION', (& $newWords 13), '#>') -join "`n"
+
+            @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1').Count | Should-Be 0
+        }
+
+        It 'Does not read <Description> in help' -ForEach @(
+            @{
+                Description = 'the code of an example'
+                Lines = '.EXAMPLE', "Get-Thing -Name $('word ' * 30); ensure the behaviour"
+            }
+            @{
+                Description = 'the code of an example after an empty line'
+                Lines = '.EXAMPLE', '', 'Get-Thing; ensure the behaviour', '', 'Gets one thing.'
+            }
+            @{
+                Description = 'code on the line of .EXAMPLE'
+                Lines = '.EXAMPLE Get-Thing; ensure the behaviour', 'Get-Other; ensure it', '', 'Gets things.'
+            }
+            @{
+                Description = 'the code of a second example after an empty line'
+                Lines = @(
+                    '.EXAMPLE', 'Get-Thing', '', 'Gets one thing.', ''
+                    '.EXAMPLE', '', 'Get-Other; ensure the behaviour', '', 'Gets things.'
+                )
+            }
+            @{ Description = 'a line under .LINK'; Lines = '.LINK', 'https://example.com/a; ensure the behaviour' }
+            @{ Description = 'a name on the line of .LINK'; Lines = '.LINK Behaviour', '' }
+            @{ Description = 'the name of a parameter'; Lines = '.PARAMETER Behaviour', 'A name.' }
+            @{ Description = 'the file name of external help'; Lines = '.EXTERNALHELP Behaviour-Help.xml', '' }
+            @{ Description = 'the name of a forward target'; Lines = '.FORWARDHELPTARGETNAME Behaviour', '' }
+            @{ Description = 'the name of a forward category'; Lines = '.FORWARDHELPCATEGORY Behaviour', '' }
+            @{ Description = 'the name of a session'; Lines = '.REMOTEHELPRUNSPACE Behaviour', '' }
+        ) {
+            $code = @('<#', '.SYNOPSIS', 'Gets a thing.', '') + $Lines + '#>' -join "`n"
+
+            @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1').Count | Should-Be 0
+        }
+
+        It 'Knows the keyword <KeywordLine> in any letter case' -ForEach @(
+            @{ KeywordLine = '.synopsis' }
+            @{ KeywordLine = '.description' }
+            @{ KeywordLine = '.parameter Name' }
+            @{ KeywordLine = '.inputs' }
+            @{ KeywordLine = '.outputs' }
+            @{ KeywordLine = '.notes' }
+            @{ KeywordLine = '.component' }
+            @{ KeywordLine = '.role' }
+            @{ KeywordLine = '.functionality' }
+            @{ KeywordLine = '.externalhelp Thing-Help.xml' }
+            @{ KeywordLine = '.forwardhelptargetname Get-Thing' }
+            @{ KeywordLine = '.forwardhelpcategory Cmdlet' }
+            @{ KeywordLine = '.remotehelprunspace session' }
+        ) {
+            # A line that is no keyword joins the two texts to one sentence of more than 25 words.
+            $code = @('<#', '.SYNOPSIS', (& $newWords 13), $KeywordLine, (& $newWords 13), '#>') -join "`n"
+
+            @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1').Count | Should-Be 0
+        }
+
+        It 'Knows the keyword <KeywordLine>, whose section has no sentence, in any letter case' -ForEach @(
+            @{ KeywordLine = '.example' }
+            @{ KeywordLine = '.link' }
+        ) {
+            # The line under the keyword is code or a name. When the script does not know the keyword,
+            # it reads that line as text.
+            $code = @('<#', '.SYNOPSIS', 'Gets a thing.', $KeywordLine, 'ensure the behaviour', '#>') -join "`n"
+
+            @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1').Count | Should-Be 0
+        }
+
+        It 'Reads the text that follows a keyword on its line' {
+            $code = @('<#', '.SYNOPSIS Gets a probe, to ensure the behaviour.', '#>') -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('BritishSpelling', 'RejectedWord')
+            $findings.Line | Should-BeCollection @(2, 2)
+        }
+
+        It 'Reads a comment that names a keyword at the start of a line' {
+            $code = @(
+                'param()'
+                '# The help of each exported function has the keyword'
+                '# .EXTERNALHELP, to ensure the behaviour of Get-Help.'
+            ) -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('BritishSpelling', 'RejectedWord')
+        }
+
+        It 'Reads the text after the code of an example' {
+            $code = @('<#', '.EXAMPLE', 'Get-Thing', '', "$(& $newWords 26).", '#>') -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('SentenceLength')
+            $findings[0].Line | Should-Be 5
+        }
+
+        It 'Reads the text after code that is on the line of .EXAMPLE' {
+            $code = @('<#', '.EXAMPLE Get-Thing', '', "$(& $newWords 26).", '#>') -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('SentenceLength')
+            $findings[0].Line | Should-Be 4
+        }
+
+        It 'Counts the sentences of a paragraph and the semicolons in help' {
+            $code = @('<#', '.DESCRIPTION', ('One. ' * 7), '', 'A list; with a semicolon.', '#>') -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('Semicolon', 'ParagraphLength')
+            $findings.Line | Should-BeCollection @(5, 3)
+            $findings[1].Count | Should-Be 7
+        }
+
+        It 'Reads the list items in the help of a function' {
+            $code = @(
+                'function Get-Thing {'
+                '    <#'
+                '    .DESCRIPTION'
+                '    Does these things:'
+                ''
+                "    - $(& $newWords 13)"
+                "      $(& $newWords 13)."
+                "    - $(& $newWords 25)."
+                '    #>'
+                '    param()'
+                '}'
+            ) -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('SentenceLength')
+            $findings[0].Count | Should-Be 26
+            $findings[0].Line | Should-Be 6
+        }
+
+        It 'Reads help whose text is on the lines of the comment characters' {
+            $code = @('<# .SYNOPSIS', "$(& $newWords 26).", '', '.DESCRIPTION', "$('One. ' * 6)#>") -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('SentenceLength')
+            $findings[0].Line | Should-Be 2
+        }
+
+        It 'Reads help that is written as # lines' {
+            $code = @('# .SYNOPSIS', "# $(& $newWords 26).", 'param()') -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('SentenceLength')
+            $findings[0].Line | Should-Be 2
         }
     }
 

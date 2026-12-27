@@ -143,15 +143,16 @@ place. A line of `.trufflehogignore` names one place.
 ### The writing profile check
 
 The gate also compares the text of this repository with the writing profile.
-`Tools/Test-WritingProfile.ps1` counts these findings in the Markdown sources:
+`Tools/Test-WritingProfile.ps1` counts these findings in the Markdown sources and in comment-based
+help:
 
 - Sentences of more than 25 words, and paragraphs of more than six sentences.
 - Semicolons, contractions, and Latin abbreviations.
 - British spelling, and the words that the glossary rejects with each meaning.
 
-The check also reads headings and table cells, but does not count their length. In the comments of
-PowerShell files, it counts only the contractions, the abbreviations, the spelling, and the rejected
-words.
+The check also reads headings and table cells, but does not count their length. It reads
+comment-based help as Markdown, without the code of the examples. In the other comments of PowerShell
+files, it counts only the contractions, the abbreviations, the spelling, and the rejected words.
 
 `Tools/WritingProfileBaseline.psd1` has the permitted count for each file. The gate fails when a count
 is higher than the baseline, and names the lines. It also fails when a count is lower, because the
