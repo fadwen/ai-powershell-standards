@@ -25,16 +25,17 @@ Measured on the same three versions, for blocks that a function of a module make
 The second row is the first sample with a private function in it, and it fails without a word. The
 last row is the way round it, and the second sample shows it.
 
-Measured on PowerShell 7.6.11 and Windows PowerShell 5.1 with `Start-Job` in the loop: the block
-read an empty `$name` with and without `.GetNewClosure()`, and `$using:name` gave `A` and `B`
+This was measured on PowerShell 7.6.11 and Windows PowerShell 5.1, with `Start-Job` in the loop. The
+block read an empty `$name` with and without `.GetNewClosure()`. `$using:name` gave `A` and `B`
 (FUN-05).
 
 ## FUN-13
 
-Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1: a function that added a
-`Key` property to its input with `Add-Member` left that property on the caller's object, and a
-second call with the same object wrote the error `MemberAlreadyExists`. A function that builds a new
-object left the caller's object as it was, and the second call gave the same result as the first.
+This was measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1. A function
+that added a `Key` property to its input with `Add-Member` left that property on the caller's
+object. A second call with the same object wrote the error `MemberAlreadyExists`. A function that
+builds a new object left the caller's object as it was, and the second call gave the same result as
+the first.
 
 Without the `PSTypeName` key, the copy of an object of the type `Contoso.Record` had only the type
 names of a `PSCustomObject`.
@@ -76,8 +77,8 @@ properties `Price[USD]`, `PriceU`, and `PriceS`, where `$name` holds `Price[USD]
 | `ForEach-Object -MemberName $name` | The error `AmbiguousPropertyOrMethodName` for each row |
 | `$row.$name` and `$row.PSObject.Properties[$name].Value` | The value of `Price[USD]` |
 
-The results were the same with and without strict mode. The rows were four, and each of the three
-columns puts them in another order, so the order that `Sort-Object` returned could be read: it was
+The results were the same with and without strict mode. There were four rows, and each of the three
+columns puts them in another order. Thus the order that `Sort-Object` returned could be read. It was
 that of `PriceS` on all three versions, for three orders of the input.
 
 The calls had other results for an object that has `Price[USD]` with the value 3 and no second
