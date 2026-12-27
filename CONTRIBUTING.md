@@ -18,7 +18,7 @@ Issues and pull requests are welcome.
 
 ## How the repository is laid out
 
-The rules exist one time, under `standards/`. `Tools/Build-AgentInstructions.ps1` generates from
+The rules exist in one place, under `standards/`. `Tools/Build-AgentInstructions.ps1` generates from
 them each file that the agents read.
 
 | Path | Role | Installed into consuming repositories |
