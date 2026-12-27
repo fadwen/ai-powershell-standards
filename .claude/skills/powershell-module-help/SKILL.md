@@ -36,8 +36,9 @@ has the rules, and each command that the steps below use.
 6. Run the checks in the PlatyPS rules: the structure, the remaining placeholders, and the relative
    links.
 7. Build the compiled help with `Export-MamlCommandHelp`. Copy it into the culture folder of the
-   module. Import the module. Then check with `Get-Help <Command> -Full` that the text and the
-   examples appear. Before a release, repeat the check with the packaged module on a case-sensitive
+   module. Import the module in a new session, or with `-Force`. A session that already has the
+   module loaded shows the help of the earlier build. Then check with `Get-Help <Command> -Full`
+   that the text and the examples appear. Before a release, repeat the check with the packaged module on a case-sensitive
    file system (PLT-14).
 
 ## Report

@@ -18,8 +18,9 @@ Each rule has an ID, such as `ERR-10`. Cite it.
 1. Find the target version in the `#requires` lines and the module manifest. Judge the code against
    that version, not against the newest one.
 2. When you can, run the tools first: PSScriptAnalyzer and the existing tests. When
-   `./PSScriptAnalyzerSettings.psd1` exists, pass it to PSScriptAnalyzer with `-Settings`. Include what
-   the tools report.
+   `./PSScriptAnalyzerSettings.psd1` exists, pass it to PSScriptAnalyzer with `-Settings`. When you
+   review a folder, pass `-Recurse`. Without it, PSScriptAnalyzer reads only the files directly in
+   that folder. Include what the tools report.
 3. Read the code for what the tools cannot see, in this order:
    1. Correctness: logic errors, failure paths that nothing handles, and wrong assumptions about the
       output of a command. Then use the section "Lookups and removals" below.

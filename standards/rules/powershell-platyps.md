@@ -287,6 +287,11 @@ Copy-Item -LiteralPath ./maml/ModuleName/ModuleName-Help.xml -Destination $cultu
 drift gate below is what keeps it current. When the module is localized, add a culture folder for
 each language.
 
+A session that has the module loaded keeps the help that it read. After a build, import the module
+with `-Force` or start a new session, and then read the help with `Get-Help`. `Import-Module`
+without `-Force` still showed the help of the earlier build. This was measured on PowerShell 7.7.1,
+PowerShell 7.6.11, and Windows PowerShell 5.1.
+
 `about_*.help.txt` files are plain text that a person writes by hand. They go in the same culture
 folder. The topic that PLT-13 asks for covers what belongs to no single command, such as
 authentication setup and configuration precedence.
