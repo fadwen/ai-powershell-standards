@@ -1,17 +1,21 @@
 # Custom Assertion Guide
 
-How to add an assertion to the `Should-*` family with `New-ShouldAssertion`. That command was added
-in Pester 6.1 and does not exist in 6.0. Every statement about behavior was checked by running it
-on Pester 6.3.0. The built-in assertions are described in the [assertion guide](./assertion-guide.md).
+This guide shows how to add an assertion to the `Should-*` family with `New-ShouldAssertion`. Pester
+6.1 added that command, and it does not exist in 6.0. Every statement about behavior was measured on
+Pester 6.3.0. The [assertion guide](./assertion-guide.md) describes the built-in assertions.
 
-The older mechanism, `Add-ShouldOperator`, extends only the classic `Should -Be` syntax and stops at
-32 operators. Use `New-ShouldAssertion` for new work.
+The older mechanism, `Add-ShouldOperator`, extends only the classic `Should -Be` syntax and permits
+at most 32 operators. For new work, use `New-ShouldAssertion`.
 
 ## When To Write One
 
-Write a custom assertion when the same check appears in several test files and a built-in failure
-message cannot explain what went wrong. If it does not produce a better message than `Should-BeTrue`
-with `-Because`, it is not worth having.
+Write a custom assertion when both of these conditions are true:
+
+- The same check occurs in several test files.
+- The message of a built-in assertion cannot explain what went wrong.
+
+When the custom assertion gives no better message than `Should-BeTrue` with `-Because`, do not write
+it.
 
 | Situation | Do this |
 | --- | --- |
@@ -20,13 +24,17 @@ with `-Because`, it is not worth having.
 | A condition on every item | `Should-All { ... }` |
 | A project rule checked in many files, where the message must name the item that breaks it | Custom assertion |
 
-A custom assertion gets what the built-in ones have: input from the pipeline or from `-Actual`,
-Pester's value formatting, the hint about piped collections, soft assertions, and use inside a mock
-`-ParameterFilter`.
+A custom assertion gets what the built-in ones have:
+
+- Input from the pipeline or from `-Actual`.
+- The value formatting of Pester.
+- The hint about piped collections.
+- Soft assertions.
+- Use inside the `-ParameterFilter` of a mock.
 
 ## The Shape
 
-The functions in this guide omit comment-based help to stay short. A real one carries it.
+The functions in this guide omit comment-based help to stay short. A real one has it (DOC-01).
 
 ```powershell
 function Assert-BeValidSemVer {
@@ -63,26 +71,26 @@ $manifest.ModuleVersion | Should-BeValidSemVer -Because 'the module is published
 Expected a Major.Minor.Patch version, because the module is published to a gallery, but got '1.0'.
 ```
 
-Three rules cover most of it:
+Three instructions cover most of the function:
 
-1. Call `New-ShouldAssertion` once, at the top, with the function's own `$PSCmdlet`, its `-Actual`
-   value, and `$Input`. Pass all three every time: `-Actual` is `$null` for a piped call, `$Input` is
-   empty for an `-Actual` call, and the helper works out which was used.
-2. Read the value from `$assert.Actual()`, not from `$Actual`. That applies the same input handling
-   as the built-in assertions.
-3. A pass is implicit. Return without calling `Fail()`.
+1. Call `New-ShouldAssertion` once, at the top. Pass three values each time: the `$PSCmdlet` of the
+   function, the value of its `-Actual`, and `$Input`. For a piped call, `-Actual` is `$null`. For a
+   call with `-Actual`, `$Input` is empty. The helper determines which one the caller used.
+2. Read the value from `$assert.Actual()`, not from `$Actual`. The method handles the input as the
+   built-in assertions do.
+3. For a pass, do nothing. The function ends and does not call `Fail()`.
 
-This is the one place where a function reads the automatic variable `$Input`. It is read, never
-assigned.
+A custom assertion is the one place where a function reads the automatic variable `$Input`. The
+function never assigns it (STY-13).
 
 ### No Process Block
 
-Do not add a `process` block, even though the parameter takes pipeline input. The body must run
-once, in the `end` block, which is where a function body runs when it names no blocks. `$Input`
-holds the whole pipeline only there.
+Do not add a `process` block, although the parameter takes pipeline input. The body must run once,
+in the `end` block. The body of a function runs there when it names no blocks. Only there does
+`$Input` contain the whole pipeline.
 
-A `process` block causes no error. It changes what the assertion does: the body runs once for each
-piped item, and the hint describes a collection that the assertion never saw.
+A `process` block causes no error, but it changes what the assertion does. The body runs once for
+each piped item. The hint then describes a collection that the assertion never saw.
 
 ```powershell
 'ok', 'bad' | Should-BeOk
@@ -97,19 +105,21 @@ For a check on each item, use `Should-All`.
 
 ### Parameter Positions
 
-Match the built-in assertions, so that a custom assertion reads the same way at a call site.
-`-Actual` always accepts pipeline input. Its position depends on whether there is an expected value:
+Use the positions of the built-in assertions, so that a call of a custom assertion reads the same
+way. `-Actual` always accepts pipeline input. Its position depends on whether the assertion has an
+expected value:
 
 | Shape | `-Expected` | `-Actual` | Built-in examples |
 | --- | --- | --- | --- |
 | Nothing to compare with | none | `Position = 0` | `Should-BeNull`, `Should-BeTrue`, `Should-BeHashtable` |
 | An expected value | `Position = 0`, mandatory | `Position = 1` | `Should-Be`, `Should-BeString`, `Should-HaveType` |
 
-`Get-Command -Syntax Should-BeHashtable` shows the positions of any assertion.
+To see the positions of an assertion, run `Get-Command -Syntax` with its name, as in
+`Get-Command -Syntax Should-BeHashtable`.
 
 ## Collecting The Input: -As
 
-`-As` selects how piped input is collected and which hint is added to a failure.
+`-As` selects how the helper collects piped input, and which hint it adds to a failure.
 
 | `-As` | A single piped item | Hint added when | Use for |
 | --- | --- | --- | --- |
@@ -158,8 +168,8 @@ Expected every block to be tagged 'Unit', because the tagging audit depends on i
 @('Connectivity', 'Retry') were not.
 ```
 
-Naming the items that break the rule is the reason to write this in place of
-`$blocks | Should-All { $_.Tag -contains 'Unit' }`.
+The message names the items that break the rule. That is the reason to write this assertion in place
+of `$blocks | Should-All { $_.Tag -contains 'Unit' }`.
 
 ## The Failure Message
 
@@ -170,24 +180,26 @@ Four keys of `data` have a fixed meaning:
 | Key | Effect |
 | --- | --- |
 | `Expected` | Fills `<expected>` and `<expectedType>` |
-| `Actual` | Fills `<actual>` and `<actualType>`. When omitted, the collected input is used. |
-| `Because` | Fills `<because>` with a space, `because <text>`, and a comma. With no text it fills it with nothing. |
-| `Hint` | Replaces the default hint. It is printed after a blank line as `Hint: <text>`. |
+| `Actual` | Fills `<actual>` and `<actualType>`. When you omit the key, Pester uses the collected input. |
+| `Because` | Fills `<because>` with a space, `because <text>`, and a comma. With no text, it fills `<because>` with nothing. |
+| `Hint` | Replaces the default hint. Pester prints it after a blank line as `Hint: <text>`. |
 
-Every other key fills the token of the same name, such as `<Untagged>`. Values are formatted the way
-Pester formats them: a string in quotes, a collection as `@(...)`, a type name as `[int]`.
+Every other key fills the token of the same name, such as `<Untagged>`. Pester formats these values
+as it does all others. A string is in quotes, a collection has the form `@(...)`, and a type name
+has the form `[int]`.
 
-- `<because>` is filled only when `Because` is in `data`. Declaring a `-Because` parameter is not
-  enough. Pass its value on, as both functions above do.
+- Pester fills `<because>` only when `data` has the key `Because`. A `-Because` parameter in the
+  declaration is not sufficient. Pass its value to `Fail()`, as both functions in this guide do.
 - Write the comma before `<because>`, as in `Expected <expected>,<because> but got <actual>.` The
   sentence then reads correctly with and without a reason.
-- A token for a custom key must match the key's case. With the key `Untagged`, `<Untagged>` is
-  filled and `<untagged>` stays in the message as written. A token with no key also stays as
-  written, and nothing reports it, so read the message once when writing the assertion.
+- A token for a custom key must have the same letter case as the key. With the key `Untagged`,
+  Pester fills `<Untagged>`, and `<untagged>` stays in the message as written. A token with no key
+  also stays as written, and nothing reports it. Thus, when you write the assertion, read the
+  message once.
 
 ### Hint
 
-Add the `Hint` key when the assertion knows something more useful than the default hint:
+When the assertion knows something more useful than the default hint, add the `Hint` key:
 
 ```powershell
 $assert.Fail(
@@ -221,8 +233,8 @@ single value pass it as the -Actual argument instead of piping it, e.g. -Actual 
 | `IsCollection(value)` | Whether Pester treats the value as a collection |
 | `Hint()` | The default hint, or `$null` |
 
-`EnsureScalar` guards the expected side of an assertion that makes sense for one value only. Call it
-before comparing:
+`EnsureScalar` guards the expected side of an assertion for one value only. Before you compare, call
+it:
 
 ```powershell
 $Expected = $assert.EnsureScalar($Expected)
@@ -234,21 +246,22 @@ not allowed by Assert-BeUnder, because it leads to unexpected behavior. To compa
 Should-BeCollection, or a more specialized collection assertion such as Should-Any or Should-All.
 ```
 
-The message names the function, not the alias it was called through.
+The message names the function, not the alias that the caller used.
 
-Guard the actual side as well when the check uses an operator or a method that fails on a
-collection. Such a failure is an ordinary PowerShell error, raised before `Fail()` is reached, and it
-carries no hint. Test the value first and call `Fail()`.
+When the check uses an operator or a method that fails on a collection, guard the actual side as
+well. Such a failure is an ordinary PowerShell error. It occurs before the code reaches `Fail()`,
+and it has no hint. Thus check the value first. When it is a collection, call `Fail()`.
 
 ## Packaging: Name It Assert-, Export A Should- Alias
 
-`Should` is not an approved verb. A module that exports a function named `Should-*` makes
-`Import-Module` warn about unapproved verbs, on PowerShell 7 and Windows PowerShell 5.1, and listing
-the function in `FunctionsToExport` does not prevent the warning. `-DisableNameChecking` only moves
-the problem onto the module's users: the warning is back for everyone who imports without it.
+`Should` is not an approved verb (STY-10). When a module exports a function named `Should-*`,
+`Import-Module` warns about unapproved verbs, on PowerShell 7 and Windows PowerShell 5.1. The name
+of the function in `FunctionsToExport` does not prevent the warning. `-DisableNameChecking` only
+moves the problem to the users of the module. Each user who imports the module without the switch
+gets the warning again.
 
-Name the function with the approved verb `Assert` and export a `Should-*` alias. Aliases are not
-checked:
+Name the function with the approved verb `Assert`. Export a `Should-*` alias for it. `Import-Module`
+does not check aliases:
 
 ```powershell
 # Tests/TestHelpers/Assertions.psd1
@@ -261,17 +274,17 @@ checked:
 }
 ```
 
-The root module holds the functions and the `Set-Alias` lines shown above. Pester works from the
-`$PSCmdlet` passed as `-Caller`, not from the name of the command, so the assertion behaves the same
-when it is called through the alias.
+The root module contains the functions and the `Set-Alias` lines shown above. Pester works from the
+`$PSCmdlet` that you pass as `-Caller`, not from the name of the command. The assertion thus does
+the same when a test calls it through the alias.
 
-This applies only to modules. A test file that defines or dot-sources a `Should-*` function directly
-gets no warning and needs none of it. Where PSScriptAnalyzer checks the test files, its
+The warning applies only to modules. A test file that defines or dot-sources a `Should-*` function
+directly gets no warning and needs no alias. Where PSScriptAnalyzer checks the test files, its
 `PSUseApprovedVerbs` rule still reports the name (STY-10).
 
 ## Where To Put Them
 
-Custom assertions are test helpers, and each test file loads the helpers it uses (TST-02). The
+Custom assertions are test helpers, and each test file loads the helpers that it uses (TST-02). The
 [test structure guide](./test-structure-guide.md) describes the folder layout.
 
 ```text
@@ -293,15 +306,18 @@ BeforeAll {
 ```
 
 A shared setup file, `Pester.BeforeContainer.ps1` in the repository root, can load them for every
-test file. When the user asks or the project already has the file, put the same import in a
-`BeforeAll` block of that file (TST-48). The import must be inside `BeforeAll`: top-level code in
-the file runs during discovery only. The [configuration guide](./pester-configuration.md) describes
-`Run.RepoRoot`, where Pester starts looking for that file. Pester marks the setup file as
-experimental. The import in each test file's own `BeforeAll` needs no such file.
+test file. Use it only when the user asks for it or the project already has it (TST-48). Then put
+the same import in a `BeforeAll` block of that file. The import must be inside `BeforeAll`, because
+top-level code in the file runs during discovery only.
+
+The [configuration guide](./pester-configuration.md) describes `Run.RepoRoot`, the folder where
+Pester starts to look for that file. Pester marks the setup file as experimental. The import in the
+`BeforeAll` of each test file needs no such file.
 
 ## Test The Assertion Itself
 
-An assertion that cannot fail is worse than none. Cover the pass, the failure, and the message:
+An assertion that cannot fail is worse than no assertion. Cover the pass, the failure, and the
+message:
 
 ```powershell
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
@@ -337,17 +353,17 @@ Describe 'Should-BeValidSemVer' -Tag 'Unit', 'TestHelpers' {
 }
 ```
 
-The message pattern in the second test matters. A bare `Should-Throw` would also pass if the
-assertion could not be found. The third test is the one that catches a token that was not filled.
+The message pattern in the second test matters. Without a pattern, `Should-Throw` also passes when
+PowerShell does not find the assertion. The third test finds a token that Pester did not fill.
 
 ## Soft Assertions And Mock Filters
 
-Both work without extra code, because `Fail()` uses the same failure path as the built-in
-assertions. With `Should.ErrorAction = 'Continue'`, a failed custom assertion is recorded and the
-test goes on.
+Soft assertions and mock filters both work without extra code, because `Fail()` uses the failure
+path of the built-in assertions. With `Should.ErrorAction = 'Continue'`, Pester records a failed
+custom assertion, and the test continues.
 
-Inside a `-ParameterFilter`, a passing assertion emits `$true`, so the filter matches. A failing one
-ends the test with the assertion's own message:
+Inside a `-ParameterFilter`, an assertion that passes returns `$true`, so the filter matches. An
+assertion that fails ends the test with the message of that assertion:
 
 ```powershell
 Should-Invoke -CommandName Publish-Module -ModuleName ModuleName -Times 1 -Exactly -ParameterFilter {

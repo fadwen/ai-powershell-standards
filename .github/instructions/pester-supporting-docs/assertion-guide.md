@@ -1,35 +1,40 @@
 # Pester 6 Assertion Guide
 
-Reference for the `Should-*` assertions. The rules are TST-10 to TST-17 in the
-[Pester rules](../powershell-pester.instructions.md). This guide holds the detail behind them. Every
-statement about behavior was checked by running it on Pester 6.3.0.
+This guide is the reference for the `Should-*` assertions. The rules are TST-10 to TST-17 in the
+[Pester rules](../powershell-pester.instructions.md). The guide has the detail behind them. Every
+statement about behavior was measured on Pester 6.3.0.
 
 ## Which Syntax To Use
 
 Pester 6 has two assertion styles: the `Should-*` commands (`Should-Be`) and the classic operator
-(`Should -Be`). TST-10 decides between them: `Should-*` in a new file, the existing style in an
-existing file, never both in one file.
+(`Should -Be`). TST-10 decides between them:
 
-Setting `Should.DisableV5 = $true` makes every classic assertion fail with
-`Pester Should -Be syntax is disabled`. Leave it at its default until no test file uses that style.
+- In a new file, use `Should-*`.
+- In an existing file, keep the style that it already has.
+- Never use both in one file.
+
+With `Should.DisableV5 = $true`, every classic assertion fails with
+`Pester Should -Be syntax is disabled`. While any test file uses that style, leave the setting at
+its default.
 
 ## What The Should-* Assertions Change
 
-- Each assertion does one job, so its options are its own (`Should-BeString -IgnoreWhitespace`) and
-  its failure message is specific: a caret under the first differing character of a string, a line
-  diff for a long string, the expected and the actual item of a collection at each index that
-  differs.
-- `-Expected` decides how the values are compared. `1 | Should-Be $true` and `'1' | Should-Be 1` both
-  pass, so assert the type as well when the type matters.
-- `$null`, an empty collection, and a single-item array are handled by the same rules in every
-  assertion of a family. The table under "Pipeline Or -Actual" lists them.
+- Each assertion does one job, so its options are its own (`Should-BeString -IgnoreWhitespace`). Its
+  failure message is specific too. For example, it can show one of these:
+  - For a string, a caret under the first character that differs.
+  - For a long string, a line diff.
+  - For a collection, the expected and the actual item at each index that differs.
+- `-Expected` decides how Pester compares the values. `1 | Should-Be $true` and `'1' | Should-Be 1`
+  both pass. When the type matters, assert the type as well.
+- Every assertion of a family uses the same rules for `$null`, an empty collection, and a
+  single-item array. The table under "Pipeline Or -Actual" lists them.
 - A value assertion refuses a collection as `-Expected`. `Should-Be -Expected @(1, 2)` is an error
   that names `Should-BeCollection`.
-- The set can be extended. See the [custom assertion guide](./custom-assertions.md).
+- You can add assertions of your own. See the [custom assertion guide](./custom-assertions.md).
 
 ## Pipeline Or -Actual
 
-The value under test comes from the pipeline or from `-Actual`:
+An assertion takes the value under test from the pipeline or from `-Actual`:
 
 ```powershell
 1 | Should-Be -Expected 1
@@ -46,14 +51,14 @@ The pipeline unrolls its input, and the two kinds of assertion read the result d
 | `1, 2, 3` | one `[Object[]]`, and the failure message says so | three items |
 | `[int[]](1, 2)` | `[Object[]]`. The element type is lost | two items |
 
-Pass the value with `-Actual` when its exact type matters:
+When the exact type of a value matters, pass the value with `-Actual`:
 
 ```powershell
 Should-HaveType -Actual ([int[]](1, 2)) -Expected ([int[]])
 ```
 
-When a value assertion fails on a piped collection, the message ends with a hint that explains what
-the pipeline did and points to `-Actual`.
+When a value assertion fails on a piped collection, the message ends with a hint. The hint explains
+what the pipeline did and names `-Actual`.
 
 ## Migration Map: Should -Be To Should-*
 
@@ -84,7 +89,8 @@ the pipeline did and points to `-Actual`.
 | `Should -HaveParameter Name` | `Should-HaveParameter -ParameterName Name` | |
 | `$path \| Should -Exist` | `Test-Path -LiteralPath $path \| Should-BeTrue` | There is no `Should-Exist` |
 
-`Should -BeNullOrEmpty` asked three questions at once. Choose the one that is meant:
+`Should -BeNullOrEmpty` asked three questions at once. Choose the assertion for the question that
+you mean:
 
 ```powershell
 $result.Error | Should-BeNull
@@ -95,9 +101,9 @@ $result.Items | Should-BeFalsy
 `Should-BeFalsy` passes for `$null`, `''`, `0`, `$false`, and `@()`. `'' | Should-BeNull` fails, and
 so does `$null | Should-BeEmptyString`.
 
-A file that keeps the classic style keeps `Should -Exist`. Pester 6 gave it a `-LiteralPath` switch:
-`$path | Should -Exist -LiteralPath` passes for a path that contains brackets, where the plain form
-reads the brackets as a wildcard and fails.
+A file that keeps the classic style keeps `Should -Exist`. Pester 6 gave it a `-LiteralPath` switch.
+For a path that contains brackets, `$path | Should -Exist -LiteralPath` passes. Without the switch,
+the assertion reads the brackets as a wildcard and fails.
 
 ## The Four Families
 
@@ -127,8 +133,8 @@ $path | Should-BeLikeString '*.json'
 `Should-Be`, `Should-BeString`, and `Should-BeLikeString` ignore case. `Should-BeString` and
 `Should-BeLikeString` take `-CaseSensitive`.
 
-Use `-NormalizeLineEnding` when the actual value was read from a file. It treats `` `n `` and
-`` `r`n `` as equal, so the test does not depend on the platform that wrote the file:
+When the actual value was read from a file, use `-NormalizeLineEnding`. The switch treats `` `n ``
+and `` `r`n `` as equal. The test then does not depend on the platform that wrote the file:
 
 ```powershell
 Get-Content -LiteralPath $reportPath -Raw | Should-BeString $expected -NormalizeLineEnding
@@ -138,10 +144,15 @@ Get-Content -LiteralPath $reportPath -Raw | Should-BeString $expected -Normalize
 
 #### Long Strings
 
-From 6.2, a failing `Should-BeString` prints a line diff in place of the caret when the strings have
-more than one line and either more than 10 lines or more than 120 characters. Pester 6.1 prints the
-caret for the same strings. Expected line numbers are on the left and actual on the right, so the
-output stays readable when lines were added or removed:
+From 6.2, a failed `Should-BeString` prints a line diff in place of the caret when both of these
+conditions are true:
+
+- The strings have more than one line.
+- The strings have more than 10 lines or more than 120 characters.
+
+Pester 6.1 prints the caret for the same strings. In the diff, the expected line numbers are on the
+left and the actual line numbers are on the right. The output thus stays readable when one string
+has lines that the other does not have:
 
 ```text
 Expected strings to be the same, but they were different.
@@ -158,11 +169,11 @@ Expected 11 line(s), actual 11 line(s).
    7  7 |   line 7 of the expected text
 ```
 
-Only the differing lines are expanded. In them a tab or a trailing space is drawn as a visible
-symbol, and the unchanged lines around them are printed as they are, not turned into escape codes.
+Pester expands only the lines that differ. In these lines, it draws a tab or a trailing space as a
+visible symbol. It prints the unchanged lines around them as they are, without escape codes.
 
-This makes `Should-BeString` the assertion for rendered templates and generated files. `Should-Be`
-on the same strings prints both in full.
+Thus use `Should-BeString` for rendered templates and generated files. `Should-Be` prints both
+strings in full.
 
 ### Booleans And Null
 
@@ -172,13 +183,13 @@ $result.Error | Should-BeNull
 $result.Name | Should-NotBeEmptyString
 ```
 
-`Should-BeTrue` and `Should-BeFalse` pass only for a `[bool]`: `1 | Should-BeTrue` fails. Use
-`Should-BeTruthy` and `Should-BeFalsy` when any value that PowerShell converts to that Boolean will
-do.
+`Should-BeTrue` and `Should-BeFalse` pass only for a `[bool]`: `1 | Should-BeTrue` fails. When any
+value that PowerShell converts to that Boolean is sufficient, use `Should-BeTruthy` and
+`Should-BeFalsy`.
 
 An empty array reaches a value assertion as `$null`, so `@() | Should-BeNull` passes and
-`@() | Should-NotBeNull` fails. To assert that a command returned something, assert the count
-(TST-12).
+`@() | Should-NotBeNull` fails. To assert that a command returned something, assert the number of
+results (TST-12).
 
 ### Types
 
@@ -188,13 +199,13 @@ $result.RetryCount | Should-HaveType ([int])
 $result | Should-NotHaveType ([hashtable])
 ```
 
-A string argument is matched against the object's type and against its `PSTypeName`, so a custom
-object is asserted by the name its function gives it (TST-13). Related facts:
+Pester compares a string argument with the type of the object and with its `PSTypeName`. Thus assert
+a custom object by the name that its function gives it (TST-13). Related facts:
 
-- `Should-HaveType ([PSCustomObject])` passes for every piped value, including `5`. For an object
-  that carries no type name, such as the output of `ConvertFrom-Json`, pass the full name as a
-  string: `Should-HaveType 'System.Management.Automation.PSCustomObject'` fails for a number, a
-  string, and a hashtable.
+- `Should-HaveType ([PSCustomObject])` passes for every piped value, also for `5`. Some objects have
+  no type name of their own, such as the output of `ConvertFrom-Json`. For such an object, pass the
+  full name as a string. `Should-HaveType 'System.Management.Automation.PSCustomObject'` fails for a
+  number, a string, and a hashtable.
 - `PSTypeName` is not a property. `$result.PSTypeName` is `$null`. The name is
   `$result.PSObject.TypeNames[0]`.
 - A piped array arrives as `[Object[]]`. Assert a typed array with `-Actual`, as shown under
@@ -212,8 +223,9 @@ $names | Should-ContainCollection @('beta', 'alpha') -IgnoreOrder
 $names | Should-NotContainCollection @('gamma')
 ```
 
-The Pester rules list the results that matter most: `Should-BeCollection` compares the items in
-order unless `-IgnoreOrder` is passed, and `Should-All` fails on an empty input. In addition:
+The Pester rules list the results that matter most. `Should-BeCollection` compares the items in
+order, unless you pass `-IgnoreOrder`. `Should-All` fails on an empty input. This table has more
+results:
 
 | Assertion | Behavior |
 | --- | --- |
@@ -224,11 +236,12 @@ order unless `-IgnoreOrder` is passed, and `Should-All` fails on an empty input.
 | `'a', 'b', 'c' \| Should-ContainCollection @('a', 'c')` | Passes. The items must appear in this order. Gaps are allowed. |
 | `'a', 'b', 'c' \| Should-ContainCollection @('c', 'a')` | Fails. It passes with `-IgnoreOrder`. |
 
-`Should-BeCollection` with the expected items asserts their order (TST-14), and its message names
-the expected and the actual item at each index that differs. Pester 6.2.0 does not compare order
-and has no `-IgnoreOrder`: there, assert the count and then each element. That form also asserts
-the order of objects by one property. For a list of strings, one assertion on the joined text
-shows the whole sequence when it fails:
+`Should-BeCollection` with the expected items asserts their order (TST-14). Its message names the
+expected and the actual item at each index that differs. Pester 6.2.0 does not compare the order and
+has no `-IgnoreOrder`. There, assert the number of items. Then assert each element.
+
+That second form also asserts the order of objects by one property. For a list of strings, one
+assertion on the joined text shows the whole sequence when it fails:
 
 ```powershell
 $calls | Should-BeCollection @('Connect', 'Query', 'Disconnect')
@@ -240,15 +253,15 @@ $result[1].Name | Should-Be 'alpha'
 $calls -join ', ' | Should-Be 'Connect, Query, Disconnect'
 ```
 
-The script block of `Should-All` may contain assertions. When one fails, the message of `Should-All`
-includes its reason:
+The script block of `Should-All` can contain assertions. When one of them fails, the message of
+`Should-All` includes its reason:
 
 ```powershell
 $results | Should-All { $_.State | Should-Be 'ready' }
 ```
 
-Use `-IgnoreOrder` on `Should-BeCollection` and on `Should-ContainCollection` when the source has no
-defined order, such as the keys of a hashtable.
+When the source has no defined order, use `-IgnoreOrder` on `Should-BeCollection` and on
+`Should-ContainCollection` (TST-14). The keys of a hashtable are such a source.
 
 ### Errors
 
@@ -266,20 +279,22 @@ error ID:
     Should-Throw -FullyQualifiedErrorId 'ThingReadFailed,Get-Thing'
 ```
 
-- `-ExceptionMessage` and `-FullyQualifiedErrorId` compare with `-like` against the whole value,
-  ignoring case. Without wildcards the pattern must equal the whole message, and `'ThingReadFailed'`
-  does not match `'ThingReadFailed,Get-Thing'`. Write `'*disk*'` or `'ThingReadFailed*'` for a
-  partial match. The classic `Should -Throw 'text'` compares the same way.
-- `-ExceptionType` passes for that type or a type derived from it. It compares the outer exception.
+- `-ExceptionMessage` and `-FullyQualifiedErrorId` compare with `-like` against the whole value, and
+  they ignore case. Without wildcards, the pattern must equal the whole message, and
+  `'ThingReadFailed'` does not match `'ThingReadFailed,Get-Thing'`. For a partial match, write
+  `'*disk*'` or `'ThingReadFailed*'` (TST-15). The classic `Should -Throw 'text'` compares the same
+  way.
+- `-ExceptionType` passes for the type that you give and for a type that derives from it. The
+  parameter compares the outer exception.
 - PowerShell wraps the failure of a .NET method call in a `MethodInvocationException`. The error
-  record that `Should-Throw` returns always holds this wrapper. `-ExceptionType` and
+  record that `Should-Throw` returns always has this wrapper. `-ExceptionType` and
   `-ExceptionMessage` of Pester 6.2.0 also compare the wrapper in each case. Those of Pester 6.3.0
   compare the exception that the method raised in two cases:
   - A bare `throw` in the `catch` around the call passed the failure on.
   - Neither an advanced function nor a `throw $_` stands between the call and `Should-Throw`. A
     `[Parameter()]` attribute makes a function advanced, as `[CmdletBinding()]` does.
-- `-Because` is named only. The positional arguments are the message, the error ID, and the type,
-  in that order.
+- `-Because` has no position, so write its name. The positional arguments are the message, the error
+  ID, and the type, in that order.
 - `Should-Throw` returns the error record, so a test can assert more about it:
 
 ```powershell
@@ -289,8 +304,8 @@ $failure = { Export-Thing -Thing $things -LiteralPath $missingPath } |
 $failure.Exception.InnerException | Should-HaveType ([System.IO.DirectoryNotFoundException])
 ```
 
-Because the match is `-like`, the characters `[ ] * ?` in the expected message are wildcards. A
-message that contains brackets does not match itself until they are escaped:
+Because the comparison is `-like`, the characters `[ ] * ?` in the expected message are wildcards. A
+message that contains brackets does not match itself until you escape the brackets:
 
 ```powershell
 { throw 'value is [1]' } | Should-Throw -ExceptionMessage 'value is `[1]'
@@ -299,7 +314,8 @@ $pattern = [System.Management.Automation.WildcardPattern]::Escape('value is [1]'
 { throw 'value is [1]' } | Should-Throw -ExceptionMessage $pattern
 ```
 
-When the two messages differ only in those characters, the failure message says so.
+When the expected and the actual message differ only in those characters, the failure message says
+so.
 
 #### Code That Must Not Fail
 
@@ -311,13 +327,13 @@ It 'Accepts a name with a hyphen' {
 }
 ```
 
-Any error then fails the test. Without `-ErrorAction Stop`, a non-terminating error is only written
-to the error stream and the test still passes.
+Any error then fails the test. Without `-ErrorAction Stop`, the command only writes a
+non-terminating error to the error stream, and the test still passes.
 
 #### Non-Terminating Errors
 
 `Should-Throw` runs the script block with `$ErrorActionPreference` set to `Stop`. The result depends
-on where the error comes from:
+on the source of the error:
 
 | Source of the non-terminating error | `Should-Throw` |
 | --- | --- |
@@ -326,11 +342,11 @@ on where the error comes from:
 | A function in a module | Fails. A module does not see that preference. |
 | A function in a module, called with `-ErrorAction Stop` | Passes |
 
-`-AllowNonTerminatingError` does not help here. It runs the script block with `Continue`, so
-non-terminating errors are let through and only a terminating error passes.
+`-AllowNonTerminatingError` does not help here. It runs the script block with `Continue`. A
+non-terminating error then does not count, and only a terminating error passes.
 
-For module code, follow TST-17: merge the error stream and count the records. To test that the error
-stops the caller on request, pass `-ErrorAction Stop` inside the script block.
+For module code, follow TST-17. Merge the error stream. Then count the records. To test that the
+error stops the caller on request, pass `-ErrorAction Stop` inside the script block (TST-19).
 
 ### Mocks
 
@@ -340,8 +356,11 @@ Should-NotInvoke -CommandName Remove-Item -ModuleName ModuleName
 Should-Invoke -Verifiable
 ```
 
-The [mocking guide](./mocking-patterns.md) covers parameter filters, scopes, and the invocation
-history that a failed assertion prints.
+The [mocking guide](./mocking-patterns.md) covers these subjects:
+
+- Parameter filters.
+- Scopes.
+- The history of the calls that a failed assertion prints.
 
 ### Command Metadata
 
@@ -363,11 +382,11 @@ $record.Created | Should-BeAfter 10minutes -Ago
 - `Should-BeFasterThan` and `Should-BeSlowerThan` measure a piped script block, or compare a piped
   `[timespan]`. Any other input is an error:
   `Expected a [scriptblock] to measure or a [timespan] to compare, but got [string] 'result'.` Pipe
-  the script block, not its result.
-- `-Expected` is mandatory. It is a `[timespan]` or a number with a unit: `ms`, `s`, `m`, `h`, `d`,
-  `w`, or a longer form such as `'1.5hours'`.
+  the script block, not the result of it.
+- `-Expected` is mandatory. Its value is a `[timespan]` or a number with a unit: `ms`, `s`, `m`,
+  `h`, `d`, `w`, or a longer form such as `'1.5hours'`.
 - The failure message contains the measured time.
-- `Should-BeLessThan` cannot compare a `[timespan]` with a number. It stops with
+- `Should-BeLessThan` cannot compare a `[timespan]` with a number. It fails with
   `Could not compare`. Compare `$elapsed.TotalMilliseconds` with a number, or a `[timespan]` with a
   `[timespan]`.
 - `-Ago`, `-FromNow`, and `-Now` compare with the current time. When the code under test reads the
@@ -375,7 +394,7 @@ $record.Created | Should-BeAfter 10minutes -Ago
 
 ### Deep Object Comparison
 
-`Should-BeEquivalent` compares nested properties, hashtables, and collections, and prints the
+`Should-BeEquivalent` compares nested properties, hashtables, and collections. It prints the
 differences by property. Use it for a whole response or configuration object:
 
 ```powershell
@@ -389,8 +408,8 @@ $expected = [PSCustomObject]@{
 $user | Should-BeEquivalent $expected
 ```
 
-By default every property must be present on both sides: an extra property on the actual object
-fails, and so does a missing one. Two options relax that:
+By default, every property must be present on both sides. An extra property on the actual object
+fails, and so does a missing one. Two options change that:
 
 ```powershell
 # Properties that $expected does not have are not compared.
@@ -400,25 +419,30 @@ $user | Should-BeEquivalent ([PSCustomObject]@{ Name = 'Jakub' }) -ExcludePathsN
 $actual | Should-BeEquivalent $expected -ExcludePath 'Id', 'Metadata.Timestamp'
 ```
 
-What it does not check:
+`Should-BeEquivalent` does not check these things:
 
 - The order of a collection. `@(1, 2, 3) | Should-BeEquivalent @(3, 2, 1)` passes, and so does a
-  property that holds the same items in another order.
-- The type of a value. A property that holds `1` is equivalent to one that holds `'1'`.
+  property that has the same items in another order.
+- The type of a value. A property with the value `1` is equivalent to one with the value `'1'`.
 
-Compare like with like: an object is not equivalent to a hashtable that has the same keys.
+Compare an object with an object, and a hashtable with a hashtable. An object is not equivalent to a
+hashtable that has the same keys.
 
 ## Writing Your Own
 
-A custom assertion is a function that calls `New-ShouldAssertion`. It gets the same input handling,
-formatting, and failure path as the built-in assertions. Write one only when the same check recurs
-in several test files and the built-in failure message cannot name what went wrong. The
-[custom assertion guide](./custom-assertions.md) has the details.
+A custom assertion is a function that calls `New-ShouldAssertion`. The function gets the handling of
+input, the formatting, and the failure path of the built-in assertions. Write one only when both of
+these conditions are true:
+
+- The same check occurs in several test files.
+- The message of a built-in assertion cannot name what went wrong.
+
+The [custom assertion guide](./custom-assertions.md) has the details.
 
 ## Soft Assertions
 
-With `Should.ErrorAction = 'Continue'`, a failed assertion is recorded and the test goes on, so one
-`It` reports every failure:
+With `Should.ErrorAction = 'Continue'`, Pester records a failed assertion and the test continues.
+One `It` block thus reports every failure:
 
 ```powershell
 $configuration = New-PesterConfiguration
@@ -433,17 +457,19 @@ It 'Returns the expected user' {
 }
 ```
 
-A single assertion can opt in with `-ErrorAction Continue`. Keep the default, `Stop`, for assertions
-that later lines depend on, such as a count before an index.
+To record the failure of a single assertion and continue, pass `-ErrorAction Continue` to that
+assertion. When later lines depend on an assertion, such as a count before an index, keep the
+default, `Stop`.
 
 ## Choosing An Assertion
 
-- Assert the narrowest fact that proves the behavior. `Should-Be 'Active'` is better than
+- Assert the narrowest fact that shows the behavior. `Should-Be 'Active'` is better than
   `Should-NotBeNull` (TST-11).
-- Assert the count before reading an element by index (TST-12).
-- Use `Should-HaveType` rather than asserting on `.GetType().Name` as a string (TST-13).
-- Prefer one `Should-BeEquivalent -ExcludePathsNotOnExpected` to a run of property assertions, and
-  add index assertions when order matters.
-- Assert an error by its type or error ID. A message that the code owns changes more often.
+- Before you read an element by index, assert the number of elements (TST-12).
+- Use `Should-HaveType`. Do not assert `.GetType().Name` as a string (TST-13).
+- Prefer one `Should-BeEquivalent -ExcludePathsNotOnExpected` to a series of assertions on
+  properties. When the order matters, add assertions by index.
+- Assert an error by its type or error ID (TST-15). A message that the code itself defines changes
+  more often.
 - Use `-Because` to record the reason for a value that is not obvious:
   `$retryCount | Should-Be 3 -Because 'the retry policy stops after three attempts'`.
