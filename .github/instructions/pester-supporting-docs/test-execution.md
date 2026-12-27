@@ -391,6 +391,12 @@ if ($result.FailedContainersCount -gt 0) {
         Write-Host "  - $($container.Item)" -ForegroundColor Red
         foreach ($containerError in $container.ErrorRecord) {
             Write-Host "    $($containerError.Exception.Message)" -ForegroundColor Red
+
+            # Only the message decides the hint here. The path of a file says nothing about the failure.
+            $hint = Get-TroubleshootingHint -ErrorRecord $containerError
+            if ($hint) {
+                Write-Host "    Hint: $hint" -ForegroundColor Cyan
+            }
         }
     }
 }
@@ -597,7 +603,8 @@ function Test-TestEnvironment {
 ### Failure Hints
 
 For each failed test, the runner prints the error. When it knows the message, it also prints a hint.
-Add the messages that occur often in the project.
+It does the same for each file that failed discovery or setup. Add the messages that occur often in
+the project.
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -605,7 +612,8 @@ function Get-TroubleshootingHint {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory)]
+        # Omitted for a file that failed discovery or setup. The message alone then decides.
+        [Parameter()]
         [string]$TestName,
 
         # Not named $Error: that name belongs to an automatic variable (STY-13).
@@ -619,12 +627,14 @@ function Get-TroubleshootingHint {
         'Permission' = 'Run as administrator or check file permissions.'
         'Memory' = 'Increase available memory or optimize the code.'
         'Timeout' = 'Increase timeout values or optimize performance.'
+        'Assert-Mock' = 'Assert-MockCalled was removed in Pester 6. Use Should -Invoke or Should-Invoke.'
         'not recognized' = 'Command not found. In Pester 6 each test file imports its own modules.'
         'ForEach' = 'An empty -ForEach fails discovery in Pester 6. Build test data in BeforeDiscovery.'
-        'Assert-Mock' = 'Assert-MockCalled was removed in Pester 6. Use Should -Invoke or Should-Invoke.'
         'to measure or a' = 'Pipe the script block, not its result, to Should-BeFasterThan.'
     }
 
+    # The function returns the first hint that matches. The message for Assert-MockCalled can also
+    # say "not recognized", so its hint comes before the hint for a command that was not found.
     $message = $ErrorRecord.Exception.Message
     foreach ($keyword in $hints.Keys) {
         $pattern = [regex]::Escape($keyword)
@@ -912,6 +922,7 @@ if ($result.Result -ne 'Passed') {
 | `Pester Should -Be syntax is disabled` | `Should.DisableV5` is set and the file uses the `Should -Be` style. |
 | `Expected a [scriptblock] to measure or a [timespan] to compare` | `Should-BeFasterThan` or `Should-BeSlowerThan` received something else. Pipe the script block. |
 | `No test files were found and no scriptblocks were provided` | `Run.Path` names a folder without test files, or `Run.ExcludePath` removed them all. |
+| `The term 'Assert-MockCalled' is not recognized`, or another message that names `Assert-MockCalled` | `Assert-MockCalled` was removed in Pester 6. When an older Pester is installed, PowerShell finds the command there, and the message is different. Use `Should-Invoke`. |
 | `CommandNotFoundException` for a helper function | Another test file dot-sourced the helper, or the top level of a setup file did. |
 
 ## Checking Structure Without Running Tests

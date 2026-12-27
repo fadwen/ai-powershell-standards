@@ -307,6 +307,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
     covers.
   - The configuration guide says that Pester accepts the value `Minimal`.
   - The test data guide names the condition of TST-48 for a shared setup file, in two places.
+- The runner of the test execution guide shows the hint that fits the failure. A test that calls
+  `Assert-MockCalled` got the hint for a command that was not found. A file with an empty
+  `-ForEach` got no hint, because only a failed test got one. The table of messages has a row for
+  `Assert-MockCalled`.
 
 ## [2.1.0] - 2026-12-22
 
