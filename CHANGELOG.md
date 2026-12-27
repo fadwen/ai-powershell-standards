@@ -76,6 +76,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The contributor documents have shorter sentences and lists: `CONTRIBUTING.md`, `SECURITY.md`,
+  `CLAUDE.md`, and the pointer in `AGENTS.md`. `SECURITY.md` no longer says that the repository has
+  no releases. No requirement changed.
 - `README.md` has shorter sentences and lists. No command, no parameter, and no file name changed.
 - The guide `v6-migration.md` has shorter sentences and lists. It now names PowerShell 7.7 as a
   supported version. No code sample and no requirement changed.
@@ -206,6 +209,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `SECURITY.md` says which consuming repositories receive a fix at their next sync: those that
+  install from `main`. A repository that set `STANDARDS_REF` to a release tag or a commit receives a
+  fix only when it changes that value. `CLAUDE.md` says that only the generated files under
+  `.github/`, `.claude/`, and `.agents/` are not edited by hand. It said that of each file there
+  except the Pester guides and the evidence files, and thus of the workflows.
 - The README names both Claude Code rules that have no `paths`. The rule for pull requests also
   loads when a session starts, and the README said that only one rule does. The README also said
   that the module template has one function to replace, and it has two.

@@ -1,42 +1,43 @@
 # AI PowerShell Standards
 
-PowerShell standards shared by GitHub Copilot, Claude Code, and Codex. The rules live once, under
-`standards/`, and `Tools/Build-AgentInstructions.ps1` generates every file that an agent reads.
-Nothing under `.github/`, `.claude/`, or `.agents/` is edited by hand, apart from the Pester guides
-and the evidence files.
+These are PowerShell standards that GitHub Copilot, Claude Code, and Codex share. The rules exist in
+one place, under `standards/`. `Tools/Build-AgentInstructions.ps1` generates the instruction files,
+the Claude Code rules, the skills, and `AGENTS.md`. Do not edit a generated file under `.github/`,
+`.claude/`, or `.agents/` by hand. Edit each other file there directly, such as a Pester guide, an
+evidence file, or a workflow.
 
 - Always-on rules: `.claude/rules/powershell-standards/copilot-instructions.md` imports
   `.github/copilot-instructions.md`. A rule with no `paths` loads at launch, like this file.
 - Scoped rules: the other files in `.claude/rules/powershell-standards/` import
-  `.github/instructions/powershell-*.instructions.md` and carry the same globs as each file's
-  `applyTo`. A topic whose glob is `**` becomes a rule with no `paths`.
-- Pull requests: branch, commit, and PR conventions are in
-  `.github/instructions/powershell-pull-requests.instructions.md` and load in every session.
+  `.github/instructions/powershell-*.instructions.md`, and have the same globs as the `applyTo` of
+  each file. A topic whose glob is `**` becomes a rule with no `paths`.
+- Pull requests: the conventions for branches, commits, and pull requests are in
+  `.github/instructions/powershell-pull-requests.instructions.md`, and load in every session.
 - Skills: `.claude/skills/powershell-*` are generated from `standards/skills/`.
-- `AGENTS.md` points Codex to the core. GitHub Copilot reads it too, which is why it does not repeat
-  the rules.
+- `AGENTS.md` refers Codex to the core. GitHub Copilot reads `AGENTS.md` too. For that reason, the
+  file does not repeat the rules.
 
 ## Working in this repository
 
-- Before starting, run `git fetch` and confirm that the branch is not behind `origin/main`.
-- Change a rule in `standards/rules/`, then run `./Tools/Build-AgentInstructions.ps1` and commit the
+- Before you start, run `git fetch`. Make sure that the branch is not behind `origin/main`.
+- Change a rule in `standards/rules/`. Then run `./Tools/Build-AgentInstructions.ps1`. Commit the
   sources and the generated files together.
 - Before you write or change text in this repository, read
   `Documentation/Writing/writing-profile.md`. Follow its rules. The sentence limit is 25 words, and 20
   for an instruction. Use the terms of its glossary.
-- Test a claim about PowerShell, Pester, or a tool on PowerShell 7.6 and Windows PowerShell 5.1
-  before writing it into a rule, and say what was measured. Test a claim about PowerShell 7.7 on
-  PowerShell 7.7 as well.
-- When a rule's wording is ambiguous, match the tested templates under `standards/examples/` and the
-  worked examples under `powershell-standards/Examples/`.
-- Run the gate before opening a PR. CI runs the same script from
+- Before you write a claim about PowerShell, Pester, or a tool into a rule, test it. Test it on
+  PowerShell 7.6 and Windows PowerShell 5.1, and say what was measured. Test a claim about
+  PowerShell 7.7 on PowerShell 7.7 as well.
+- When the wording of a rule is ambiguous, follow the tested templates under `standards/examples/`
+  and the worked examples under `powershell-standards/Examples/`.
+- Run the gate before you open a pull request. CI runs the same script from
   `.github/workflows/quality-gates-pr.yml`:
   - `./Tools/Invoke-QualityGate.ps1` (PowerShell 7.6, PSScriptAnalyzer 1.25.0, Pester 6.3.0)
-  - `markdownlint-cli2 "**/*.md" "!**/docs/*/*.md" "!.claude/worktrees"` using `.markdownlint.json`
+  - `markdownlint-cli2 "**/*.md" "!**/docs/*/*.md" "!.claude/worktrees"` with `.markdownlint.json`
     (120-column lines)
-- `Templates/` is scaffolding and stays out of coverage.
-  `Documentation/Anti-Patterns/Test-QualityGates.ps1` demonstrates violations on purpose. Do not
-  "fix" either.
-- Keep `.github/prompts/`, `powershell-standards/`, and `.claude/commands/powershell-standards/` in
-  place. Consuming repositories that run an earlier sync workflow copy those folders, and their sync
-  fails when one is missing.
+- `Templates/` has templates only, and is not in the coverage.
+  `Documentation/Anti-Patterns/Test-QualityGates.ps1` breaks the rules on purpose. Do not "fix"
+  either.
+- Keep `.github/prompts/`, `powershell-standards/`, and `.claude/commands/powershell-standards/`
+  where they are. Consuming repositories that run an earlier sync workflow copy those folders, and
+  their sync fails when one is missing.
