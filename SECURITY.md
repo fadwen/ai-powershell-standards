@@ -33,12 +33,34 @@ Report each of the two types of problem in the same way as a vulnerability in co
 ## What the tooling touches
 
 `Tools/Test-StandardsCompliance.ps1` reads the PowerShell files under the path that the caller
-passes, and changes nothing. It returns its findings as objects.
+passes, and changes nothing. It returns its findings as objects. `Tools/Test-WritingProfile.ps1` and
+`Tools/Get-NestedCheckout.ps1` also read files and write none.
 
 `Tools/Build-AgentInstructions.ps1` writes the generated agent files in this repository from the
 sources under `standards/`. With `-Check`, it writes nothing.
 
+`Tools/Update-WritingProfileBaseline.ps1` writes `Tools/WritingProfileBaseline.psd1`.
+
 `Tools/Invoke-QualityGate.ps1` runs the tests and writes `coverage.xml` in the repository root.
+Some tests of the credential scan download and run betterleaks, gitleaks, and trufflehog. They run
+in CI. On your own computer, they run only when the environment variable
+`CREDENTIAL_SCAN_INTEGRATION` is `1`.
+
+`Tools/Invoke-CredentialScan.ps1` downloads a program and runs it:
+
+- It downloads the release archive of betterleaks, gitleaks, or trufflehog from the releases of
+  that scanner on GitHub, at one fixed version.
+- Before it unpacks the archive, it compares the SHA-256 of the archive with the value that it has
+  for that version.
+- It unpacks the archive into a new folder under the temporary folder, and runs the scanner over the
+  repository.
+- It reports a finding with its place and never with its value. It sends nothing that it finds to
+  the service that the value seems to belong to.
+
+`Tools/Find-DependencyUpdate.ps1` sends requests to the PowerShell Gallery and to `api.github.com`,
+to find newer releases of the pins. It changes nothing. When the environment variable `GH_TOKEN` is
+set, the requests to GitHub send it. No request follows a redirect, so the token goes only to
+`api.github.com`.
 
 `Tools/Install-CopilotStandards.ps1` writes into the project folder that the caller passes, and
 supports `-WhatIf`:
@@ -54,6 +76,16 @@ supports `-WhatIf`:
 - It writes `.github/copilot-instructions.md` and `AGENTS.md` only when the project has none or an
   earlier installation wrote them. `-Force` replaces a file that the project wrote itself.
 - It never changes the `CLAUDE.md` of the project.
+- It creates `.github/powershell-attribution.md` when the project has none, and never changes it
+  afterwards.
+- `-IncludeAnalyzerSettings` installs `PSScriptAnalyzerSettings.psd1`.
+- `-IncludeCredentialScan` installs three files:
+  - `.github/scripts/Invoke-CredentialScan.ps1`.
+  - A workflow that runs that script for each pull request and each push to `main`.
+  - A configuration for the scanner.
+
+  That workflow then downloads and runs the scanner in the CI of the consuming repository. The
+  installer never replaces a configuration that is already there.
 - `-RemoveLegacyFiles` removes the files that earlier versions installed or mirrored. The mirrored
   `powershell-standards/` folder is one of them.
 - `-IncludeSyncWorkflow` installs the sync workflow, and never replaces one that the project wrote.

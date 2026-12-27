@@ -229,6 +229,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - TST-43: a test of an injection attempt also asserts that the input did not run. The security test
   template has a function that accepts free text. Its test has a payload that would create a file,
   and asserts that the file is not there.
+- `SECURITY.md` names each script under `Tools/` in "What the tooling touches". The section did not
+  say that `Tools/Invoke-CredentialScan.ps1` downloads and runs a scanner, or that
+  `Tools/Find-DependencyUpdate.ps1` sends requests to the network. It also names three more things
+  that the installer writes: the attribution file, the analyzer settings, and the credential scan.
 
 ### Fixed
 
