@@ -4,7 +4,7 @@ function Get-TemplateFunction {
     Gets the settings that the module defines for an environment.
 
     .DESCRIPTION
-    Reads the settings file of the module once, then emits one object for each requested
+    Reads the settings file of the module once, then returns one object for each requested
     environment. An environment that the file does not define is reported as a non-terminating
     error and the remaining names are still processed. A settings file that cannot be read, or that
     has no Environments table, is a terminating error.

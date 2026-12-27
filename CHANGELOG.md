@@ -76,6 +76,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The help of the examples under `standards/examples/` has shorter sentences in the active voice.
+  The function template of the core and the samples of SEC-09 and SEC-54 show the new text. No code
+  changed.
 - The help of the scripts under `Tools/` has shorter sentences and lists. The credential scan writes
   its count after `Omitted from this scan:`, where it wrote `Left out of this scan:`, and its
   verbose lines start with `Omitted by`. Five error messages now also say what to do. Fourteen

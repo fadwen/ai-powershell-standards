@@ -5,7 +5,7 @@ function Get-BasicServerInfo {
 
     .DESCRIPTION
     Opens a CIM session to each computer, reads its operating system and computer system
-    information, and emits one object for each computer. A computer that cannot be queried is
+    information, and returns one object for each computer. A computer that cannot be queried is
     reported as a non-terminating error and the remaining computers are still processed. Each
     session is closed before the next computer is queried. The function works on Windows only,
     and ends with a terminating error on another operating system.
@@ -136,7 +136,7 @@ function Get-BasicServerInfo {
                 }
             }
 
-            # Emitted outside the try block. An exception thrown by a script block further down the
+            # Written outside the try block. An exception thrown by a script block further down the
             # pipeline would otherwise be caught above and reported as a failed query.
             $serverInfo
         }

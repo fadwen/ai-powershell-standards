@@ -1,25 +1,25 @@
 function Get-PagedResponse {
     <#
     .SYNOPSIS
-    Gets every page of a paged web request that carries a credential.
+    Gets every page of a paged web request that has a credential.
 
     .DESCRIPTION
-    Requests the first page, follows each link that a reply marks as rel="next" in its Link header,
-    and writes the body of each page as text. The credential in the request is sent with every
-    page, and only to the scheme, host, and port of the first request. A next link to another
-    host, a next link to a page that was already requested, a redirect, and a failed request each
-    end the function with a terminating error.
+    Requests the first page, and follows each link that a reply marks as rel="next" in its Link
+    header. Writes the body of each page as text. The function sends the credential in the request
+    with every page, and only to the scheme, host, and port of the first request. A next link to
+    another host, or to a page that was already requested, is a terminating error. So is a redirect
+    or a failed request.
 
     .PARAMETER Request
     The parameters of Invoke-WebRequest for the first page, as a hashtable. It must have a Uri key,
-    and it holds the credential, for example in Headers, or in Authentication and Token. The
-    function sets UseBasicParsing, ErrorAction, and MaximumRedirection itself.
+    and it has the credential, for example in Headers, or in Authentication and Token. The function
+    sets UseBasicParsing, ErrorAction, and MaximumRedirection itself.
 
     .EXAMPLE
     Get-PagedResponse -Request @{ Uri = 'https://api.example.com/items'; Headers = $headers } | ConvertFrom-Json
 
-    Gets every page of the item list and converts each one from JSON. $headers holds the
-    Authorization header.
+    Gets every page of the item list and converts each one from JSON. $headers has the Authorization
+    header.
 
     .INPUTS
     None.
