@@ -13,8 +13,8 @@ PowerShell 5.1. For a justification made of two strings joined with `+`, the ana
 error `All the arguments of the Suppress Message Attribute should be string constants`. It also
 reported the finding that the attribute was meant to suppress. One string literal that is continued
 on the next line suppressed the finding, in a file with LF and in one with CRLF line endings. Its
-text then holds the line break and the indentation of the second line, and `Invoke-ScriptAnalyzer
--SuppressedOnly` shows it that way.
+text then holds the line break and the indentation of the second line, and
+`Invoke-ScriptAnalyzer -SuppressedOnly` shows it that way.
 
 A single-quoted here-string as the justification suppressed the finding too, on the same three
 versions, and its text holds no indentation.
