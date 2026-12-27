@@ -7,9 +7,4 @@
     '.github/instructions/powershell-evidence/powershell-style.md' = @{
         SentenceLength = 15
     }
-    'CHANGELOG.md' = @{
-        ParagraphLength = 1
-        RejectedWord = 1
-        SentenceLength = 23
-    }
 }
