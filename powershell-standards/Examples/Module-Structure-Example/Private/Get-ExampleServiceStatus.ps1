@@ -8,8 +8,8 @@ function Get-ExampleServiceStatus {
     the status found there. A name that is not in the table is a terminating error with the
     error ID ServiceNotFound.
 
-    Get-ExampleData calls this function once for each service name. It reports a failure as a
-    non-terminating error, so that it can continue with the other names.
+    Get-ExampleData calls this function once for each service name. Get-ExampleData reports a
+    failure of this function as a non-terminating error, and continues with the other names.
 
     .PARAMETER ServiceName
     Name of the service to query. The names in the table are Billing, Identity, and Reporting.
