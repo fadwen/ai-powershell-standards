@@ -392,13 +392,74 @@ Describe 'Test-WritingProfile.ps1' -Tag 'Unit', 'Tools' {
                 Description = 'the code of an example'
                 Lines = '.EXAMPLE', "Get-Thing -Name $('word ' * 30); ensure the behaviour"
             }
+            @{
+                Description = 'the code of an example after an empty line'
+                Lines = '.EXAMPLE', '', 'Get-Thing; ensure the behaviour', '', 'Gets one thing.'
+            }
             @{ Description = 'a line under .LINK'; Lines = '.LINK', 'https://example.com/a; ensure the behaviour' }
-            @{ Description = 'the line of a keyword'; Lines = '.PARAMETER Behaviour', 'A name.' }
+            @{ Description = 'a name on the line of .LINK'; Lines = '.LINK Behaviour', '' }
+            @{ Description = 'the name of a parameter'; Lines = '.PARAMETER Behaviour', 'A name.' }
             @{ Description = 'the file name of external help'; Lines = '.EXTERNALHELP Behaviour-Help.xml', '' }
+            @{ Description = 'the name of a forward target'; Lines = '.FORWARDHELPTARGETNAME Behaviour', '' }
+            @{ Description = 'the name of a forward category'; Lines = '.FORWARDHELPCATEGORY Behaviour', '' }
+            @{ Description = 'the name of a session'; Lines = '.REMOTEHELPRUNSPACE Behaviour', '' }
         ) {
             $code = @('<#', '.SYNOPSIS', 'Gets a thing.', '') + $Lines + '#>' -join "`n"
 
             @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1').Count | Should-Be 0
+        }
+
+        It 'Knows the keyword <KeywordLine> in any letter case' -ForEach @(
+            @{ KeywordLine = '.synopsis' }
+            @{ KeywordLine = '.description' }
+            @{ KeywordLine = '.parameter Name' }
+            @{ KeywordLine = '.inputs' }
+            @{ KeywordLine = '.outputs' }
+            @{ KeywordLine = '.notes' }
+            @{ KeywordLine = '.component' }
+            @{ KeywordLine = '.role' }
+            @{ KeywordLine = '.functionality' }
+            @{ KeywordLine = '.externalhelp Thing-Help.xml' }
+            @{ KeywordLine = '.forwardhelptargetname Get-Thing' }
+            @{ KeywordLine = '.forwardhelpcategory Cmdlet' }
+            @{ KeywordLine = '.remotehelprunspace session' }
+        ) {
+            # A line that is no keyword joins the two texts to one sentence of more than 25 words.
+            $code = @('<#', '.SYNOPSIS', (& $newWords 13), $KeywordLine, (& $newWords 13), '#>') -join "`n"
+
+            @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1').Count | Should-Be 0
+        }
+
+        It 'Knows the keyword <KeywordLine>, whose section has no sentence, in any letter case' -ForEach @(
+            @{ KeywordLine = '.example' }
+            @{ KeywordLine = '.link' }
+        ) {
+            # The line under the keyword is code or a name. When the script does not know the keyword,
+            # it reads that line as text.
+            $code = @('<#', '.SYNOPSIS', 'Gets a thing.', $KeywordLine, 'ensure the behaviour', '#>') -join "`n"
+
+            @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1').Count | Should-Be 0
+        }
+
+        It 'Reads the text that follows a keyword on its line' {
+            $code = @('<#', '.SYNOPSIS Gets a probe, to ensure the behaviour.', '#>') -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('BritishSpelling', 'RejectedWord')
+            $findings.Line | Should-BeCollection @(2, 2)
+        }
+
+        It 'Reads a comment that names a keyword at the start of a line' {
+            $code = @(
+                'param()'
+                '# The help of each exported function has the keyword'
+                '# .EXTERNALHELP, to ensure the behaviour of Get-Help.'
+            ) -join "`n"
+
+            $findings = @(& $getFinding -Text $code -File 'Tools/Get-Thing.ps1')
+
+            $findings.Check | Should-BeCollection @('BritishSpelling', 'RejectedWord')
         }
 
         It 'Reads the text after the code of an example' {

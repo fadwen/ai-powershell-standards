@@ -26,8 +26,10 @@ paragraphs and the list items of Markdown. The check of semicolons also reads he
 cells. The other four checks read all of these.
 
 In a PowerShell file, the script reads the comments. It reads comment-based help as Markdown, and
-each check applies to it. The script does not read the lines with a help keyword, the code of an
-example, or the lines under .LINK. In a comment that is not help, only the last four checks apply.
+each check applies to it. A comment is help for the script when one of its lines starts with a help
+keyword. The script does not read a help keyword, the code of an example, or the lines under .LINK.
+It also does not read the value on the line of a keyword, such as the name after .PARAMETER. In a
+comment that is not help, only the last four checks apply.
 
 No check reads these things:
 
@@ -177,15 +179,20 @@ $newFinding = {
 # A name such as $color or -Via is code, also where nobody marked it as code. A hyphen inside a word
 # is different: "re-emits" has a word after it.
 $wordStart = '(?<![\w$./\\])(?<!(?<!\w)-)'
-# A comment that has one of these keywords at the start of a line is comment-based help. The sections
-# after the last five have the name of a file or a command, and no sentence.
-$helpSectionsWithoutProse = @(
-    'LINK', 'EXTERNALHELP', 'FORWARDHELPTARGETNAME', 'FORWARDHELPCATEGORY', 'REMOTEHELPRUNSPACE'
+# The script reads a comment that has one of these keywords at the start of a line as comment-based
+# help. Get-Help is narrower: it finds no help in such a comment when, for example, another comment
+# is directly above it (DOC-04). Text that someone wrote as help is thus read as help, also where a
+# mistake hides it from Get-Help.
+#
+# A keyword of the second list has its value on its own line: the name of a parameter, a file, a
+# command, a category, or a session. A link section has a name or an address on each of its lines.
+$helpKeywordsWithValue = @(
+    'PARAMETER', 'EXTERNALHELP', 'FORWARDHELPTARGETNAME', 'FORWARDHELPCATEGORY', 'REMOTEHELPRUNSPACE'
 )
 $helpKeywords = @(
-    'SYNOPSIS', 'DESCRIPTION', 'PARAMETER', 'EXAMPLE', 'INPUTS', 'OUTPUTS', 'NOTES', 'COMPONENT', 'ROLE',
-    'FUNCTIONALITY'
-) + $helpSectionsWithoutProse
+    'SYNOPSIS', 'DESCRIPTION', 'EXAMPLE', 'INPUTS', 'OUTPUTS', 'NOTES', 'COMPONENT', 'ROLE',
+    'FUNCTIONALITY', 'LINK'
+) + $helpKeywordsWithValue
 $multiline = [System.Text.RegularExpressions.RegexOptions]::Multiline
 $helpKeywordLine = [regex]::new("^[ \t]*\.($($helpKeywords -join '|'))\b", $ignoreCase -bor $multiline)
 $wordPatterns = [ordered]@{
@@ -607,18 +614,22 @@ function ConvertTo-HelpMarkdown {
 
     .DESCRIPTION
     Returns the text of the help with the same number of lines. A line number in the result is thus a
-    line number in the comment. A line with a help keyword becomes an empty line, and each section is
-    thus a paragraph of its own. The lines of an example up to its first empty line are code. The
-    lines under .LINK and the keywords that name a file or a command are no sentences. The function
-    makes all of these lines empty.
+    line number in the comment. The function removes these things, which are no sentences:
+
+    - A help keyword, and the value that follows .PARAMETER or .EXTERNALHELP on the same line. A
+      section whose keyword is alone on its line is thus a paragraph of its own.
+    - The code of an example, which ends at the first empty line after it.
+    - The lines of a .LINK section.
+
+    Other text after a keyword on its line stays, as text of the section.
 
     .PARAMETER Text
     The text of a comment that contains a help keyword, without its comment characters.
 
     .EXAMPLE
-    ConvertTo-HelpMarkdown -Text $token.Text
+    ConvertTo-HelpMarkdown -Text $comment.Text
 
-    Returns the help of a block comment as Markdown text.
+    Returns the help of a comment as Markdown text.
 
     .INPUTS
     None.
@@ -636,16 +647,35 @@ function ConvertTo-HelpMarkdown {
 
     $section = ''
     $inCode = $false
+    $hasCode = $false
     $markdownLines = foreach ($line in $Text.Split("`n")) {
         $keyword = $helpKeywordLine.Match($line)
         if ($keyword.Success) {
             $section = $keyword.Groups[1].Value.ToUpperInvariant()
             $inCode = $section -eq 'EXAMPLE'
-            ''
+            $hasCode = $false
+            $rest = $line.Substring($keyword.Index + $keyword.Length)
+            if ($section -in $helpKeywordsWithValue) {
+                $rest = $rest -replace '^[ \t]+\S+', ''
+            }
+            if ($section -eq 'LINK' -or -not $rest.Trim()) {
+                ''
+            } else {
+                # Other text on the line of a keyword is text of the section, at the indentation of
+                # the line.
+                $line.Substring(0, $line.Length - $line.TrimStart().Length) + $rest.TrimStart()
+            }
         } elseif (-not $line.Trim()) {
-            $inCode = $false
+            # PowerShell skips the empty lines between .EXAMPLE and the code. The code thus ends at
+            # the first empty line that comes after a line of code.
+            if ($hasCode) {
+                $inCode = $false
+            }
             ''
-        } elseif ($inCode -or $section -in $helpSectionsWithoutProse) {
+        } elseif ($inCode) {
+            $hasCode = $true
+            ''
+        } elseif ($section -eq 'LINK') {
             ''
         } else {
             $line

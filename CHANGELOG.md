@@ -81,7 +81,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The writing profile check also reads comment-based help. `Tools/Test-WritingProfile.ps1` counts
   the length of its sentences and paragraphs, and its semicolons, as it does for Markdown. It no
-  longer reads the code of an example, the lines with a help keyword, or the lines under `.LINK`.
+  longer reads the code of an example, a help keyword with its value, or the lines under `.LINK`.
 - The help of the examples under `standards/examples/` has shorter sentences in the active voice.
   These files show the new text: the function template of the core, the samples of SEC-09 and
   SEC-54, and the samples of the `powershell-logging` skill. The help of `Get-BasicServerInfo` in
