@@ -194,6 +194,10 @@ When a call omits `-Settings`, PSScriptAnalyzer 1.25.0 also applies a file with 
 the folder passed to `-Path`. Pass `-Settings` anyway, so that the result does not depend on which
 folder is analyzed.
 
+Pass `-Recurse` whenever `-Path` names a folder. Without it, PSScriptAnalyzer 1.25.0 reads only the
+files directly in that folder, and no error or warning says so. A clean result then says nothing
+about the files in `Public` and `Private`. With the path of one file, `-Recurse` changes nothing.
+
 The file omits `PSUseCorrectCasing` on purpose. In PSScriptAnalyzer 1.25.0, that rule intermittently
 fails with a `NullReferenceException` in a new session. A CI run then fails at random.
 
