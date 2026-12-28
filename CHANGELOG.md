@@ -310,7 +310,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The runner of the test execution guide shows the hint that fits the failure. A test that calls
   `Assert-MockCalled` got the hint for a command that was not found. A file with an empty
   `-ForEach` got no hint, because only a failed test got one. The table of messages has a row for
-  `Assert-MockCalled`.
+  `Assert-MockCalled`. Three more corrections:
+  - The runner ended with an index error when the setup of a block or of a file failed. It now
+    prints such a test without an error of its own, and prints each failed block with its error.
+  - Only the message decides the hint. The name of a test decided it too, so a test that names
+    `Timeout` or `Connection` got that hint for each failure.
+  - The hint for an empty `-ForEach` no longer matches a message that names `ForEach-Object`.
 - Five skills no longer omit a step or name a thing that a project can lack:
   - `powershell-credential-scan` says that the workflow runs for a pull request and not for a push
     of another branch. It names the workflow that has the job after the job moved. It sets the
