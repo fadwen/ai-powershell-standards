@@ -15,6 +15,16 @@ The script does not pass on these findings of PSScriptAnalyzer:
 - PSMissingModuleManifestField, for a .psd1 file whose one statement is a hashtable without a key.
   PSScriptAnalyzer takes such a data file for a module manifest. An empty file that is meant as a
   manifest is thus not reported either.
+- PSUseBOMForUnicodeEncodedFile, for a file that does not run on Windows PowerShell 5.1 (STY-36).
+  A file runs on it when its own #requires line names a version before 6 or the Desktop edition. A
+  file without such a line takes the nearest declaration, in its folder or in a folder above:
+
+  - A module manifest. It declares 5.1 when PowerShellVersion names a version before 6, or when
+    CompatiblePSEditions has Desktop. A manifest that does not parse, or whose value for one of
+    the two keys is not a constant, keeps the finding.
+  - The #requires line of a script.
+
+  The search ends at the first folder that has a declaration, and at the root of a repository.
 - PSAvoidUsingComputerNameHardcoded, PSReviewUnusedParameter, and
   PSUseDeclaredVarsMoreThanAssignments, in a test file. Those rules report false findings there.
 
@@ -248,6 +258,124 @@ $isEmptyDataFile = {
     $tables.Count -eq 1 -and $tables[0].KeyValuePairs.Count -eq 0 -and $dataAst.EndBlock.Statements.Count -eq 1
 }
 
+# STY-36 asks for a byte order mark only in a file that also runs on Windows PowerShell 5.1. A file
+# says so with its own #requires line. A file without one takes the nearest declaration, in its
+# folder or in a folder above: a module manifest, or the #requires line of a script (VER-01,
+# VER-02). A file for which nothing declares a version targets PowerShell 7.6 (VER-01).
+
+# Answers $true or $false for #requires lines that declare a version or an edition, and nothing
+# for lines that declare neither.
+$requiresWindowsPowerShell = {
+    param([ScriptRequirements]$Requirements)
+
+    if ($null -eq $Requirements) {
+        return
+    }
+
+    $version = $Requirements.RequiredPSVersion
+    $editions = @($Requirements.RequiredPSEditions | Where-Object { $_ })
+    if ($null -eq $version -and $editions.Count -eq 0) {
+        return
+    }
+
+    ($null -ne $version -and $version.Major -lt 6) -or $editions -contains 'Desktop'
+}
+
+# Answers $true or $false for a module manifest, and nothing for a data file that is not one. A
+# manifest is a file whose one statement is a hashtable with a ModuleVersion key. Only the two
+# keys that declare the target are read, so that a file that Import-PowerShellDataFile refuses
+# for another key, or for a command such as ConvertFrom-StringData, is still read. When the file
+# does not parse, or one of the two values is not a constant, the answer is not known. The answer
+# is then $true, which keeps the finding.
+$manifestDeclaresWindowsPowerShell = {
+    param([string]$LiteralPath)
+
+    $parseErrors = $null
+    $dataAst = [Parser]::ParseFile($LiteralPath, [ref]$null, [ref]$parseErrors)
+    if ($parseErrors.Count -gt 0) {
+        return $true
+    }
+
+    $table = $null
+    $statements = @($dataAst.EndBlock?.Statements)
+    if ($statements.Count -eq 1 -and $statements[0] -is [PipelineAst]) {
+        $table = $statements[0].GetPureExpression() -as [HashtableAst]
+    }
+    if ($null -eq $table) {
+        return
+    }
+
+    $valueByKey = [System.Collections.Generic.Dictionary[string, Ast]]::new(
+        [System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($pair in $table.KeyValuePairs) {
+        if ($pair.Item1 -is [StringConstantExpressionAst]) {
+            $valueByKey[$pair.Item1.Value] = $pair.Item2
+        }
+    }
+    if (-not $valueByKey.ContainsKey('ModuleVersion')) {
+        return
+    }
+
+    $declaresIt = $false
+    foreach ($key in 'PowerShellVersion', 'CompatiblePSEditions') {
+        if (-not $valueByKey.ContainsKey($key)) {
+            continue
+        }
+
+        try {
+            $value = $valueByKey[$key].GetPureExpression().SafeGetValue()
+        } catch {
+            # The value is not a constant, so the manifest can declare 5.1.
+            return $true
+        }
+
+        $declaredVersion = $null
+        if ($key -eq 'CompatiblePSEditions') {
+            $declaresIt = $declaresIt -or @($value) -contains 'Desktop'
+        } elseif ([version]::TryParse([string]$value, [ref]$declaredVersion)) {
+            $declaresIt = $declaresIt -or $declaredVersion.Major -lt 6
+        }
+    }
+
+    $declaresIt
+}
+
+$runsOnWindowsPowerShell = {
+    param([string]$LiteralPath)
+
+    $fileAst = [Parser]::ParseFile($LiteralPath, [ref]$null, [ref]$null)
+    $ownAnswer = & $requiresWindowsPowerShell -Requirements $fileAst.ScriptRequirements
+    if ($null -ne $ownAnswer) {
+        return $ownAnswer
+    }
+
+    $folder = [System.IO.Path]::GetDirectoryName($LiteralPath)
+    while ($folder) {
+        $answers = @(
+            foreach ($candidate in [System.IO.Directory]::GetFiles($folder, '*.psd1')) {
+                & $manifestDeclaresWindowsPowerShell -LiteralPath $candidate
+            }
+            foreach ($candidate in [System.IO.Directory]::GetFiles($folder, '*.ps1')) {
+                $scriptAst = [Parser]::ParseFile($candidate, [ref]$null, [ref]$null)
+                & $requiresWindowsPowerShell -Requirements $scriptAst.ScriptRequirements
+            }
+        )
+        if ($answers -contains $true) {
+            return $true
+        }
+
+        # The nearest folder with a declaration decides. The root of a repository is the last
+        # folder to look in.
+        $isRepositoryRoot = Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath '.git')
+        if ($answers.Count -gt 0 -or $isRepositoryRoot) {
+            return $false
+        }
+        $folder = [System.IO.Path]::GetDirectoryName($folder)
+    }
+
+    $false
+}
+
 $blockingFindingCount = 0
 
 foreach ($file in $files) {
@@ -266,6 +394,10 @@ foreach ($file in $files) {
     foreach ($record in Invoke-ScriptAnalyzer @analyzerParameters) {
         $ruleName = [string]$record.RuleName
         if ($ruleName -eq 'PSMissingModuleManifestField' -and (& $isEmptyDataFile -LiteralPath $filePath)) {
+            continue
+        }
+        $isBomFinding = $ruleName -eq 'PSUseBOMForUnicodeEncodedFile'
+        if ($isBomFinding -and -not (& $runsOnWindowsPowerShell -LiteralPath $filePath)) {
             continue
         }
         $ruleId = $ruleName
