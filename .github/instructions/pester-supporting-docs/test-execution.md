@@ -371,13 +371,36 @@ if ($result.FailedCount -gt 0) {
     Write-Host ''
     Write-Host 'Failed tests:' -ForegroundColor Red
     foreach ($test in $result.Failed) {
-        $testError = $test.ErrorRecord[0]
         Write-Host "  - $($test.ExpandedPath)" -ForegroundColor Red
+        if ($test.ErrorRecord.Count -eq 0) {
+            # The setup of the block or of the file failed, and the error is on that block or file.
+            Write-Host '    Did not run: the setup of its block or of its file failed.' -ForegroundColor Red
+            continue
+        }
+
+        $testError = $test.ErrorRecord[0]
         Write-Host "    Error: $($testError.Exception.Message)" -ForegroundColor Red
 
-        $hint = Get-TroubleshootingHint -TestName $test.Name -ErrorRecord $testError
+        $hint = Get-TroubleshootingHint -ErrorRecord $testError
         if ($hint) {
             Write-Host "    Hint: $hint" -ForegroundColor Cyan
+        }
+    }
+}
+
+# Blocks whose setup or teardown failed. The tests of such a block have no error of their own.
+if ($result.FailedBlocksCount -gt 0) {
+    Write-Host ''
+    Write-Host 'Failed blocks (setup or teardown errors):' -ForegroundColor Red
+    foreach ($block in $result.FailedBlocks) {
+        Write-Host "  - $($block.ExpandedPath)" -ForegroundColor Red
+        foreach ($blockError in $block.ErrorRecord) {
+            Write-Host "    $($blockError.Exception.Message)" -ForegroundColor Red
+
+            $hint = Get-TroubleshootingHint -ErrorRecord $blockError
+            if ($hint) {
+                Write-Host "    Hint: $hint" -ForegroundColor Cyan
+            }
         }
     }
 }
@@ -392,7 +415,6 @@ if ($result.FailedContainersCount -gt 0) {
         foreach ($containerError in $container.ErrorRecord) {
             Write-Host "    $($containerError.Exception.Message)" -ForegroundColor Red
 
-            # Only the message decides the hint here. The path of a file says nothing about the failure.
             $hint = Get-TroubleshootingHint -ErrorRecord $containerError
             if ($hint) {
                 Write-Host "    Hint: $hint" -ForegroundColor Cyan
@@ -603,8 +625,9 @@ function Test-TestEnvironment {
 ### Failure Hints
 
 For each failed test, the runner prints the error. When it knows the message, it also prints a hint.
-It does the same for each file that failed discovery or setup. Add the messages that occur often in
-the project.
+It does the same for each block whose setup failed, and for each file that failed discovery or
+setup. A test of such a block or file has no error of its own, and the runner says so. Add the
+messages that occur often in the project.
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -612,10 +635,6 @@ function Get-TroubleshootingHint {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        # Omitted for a file that failed discovery or setup. The message alone then decides.
-        [Parameter()]
-        [string]$TestName,
-
         # Not named $Error: that name belongs to an automatic variable (STY-13).
         [Parameter(Mandatory)]
         [System.Management.Automation.ErrorRecord]$ErrorRecord
@@ -629,16 +648,17 @@ function Get-TroubleshootingHint {
         'Timeout' = 'Increase timeout values or optimize performance.'
         'Assert-Mock' = 'Assert-MockCalled was removed in Pester 6. Use Should -Invoke or Should-Invoke.'
         'not recognized' = 'Command not found. In Pester 6 each test file imports its own modules.'
-        'ForEach' = 'An empty -ForEach fails discovery in Pester 6. Build test data in BeforeDiscovery.'
+        'for -ForEach' = 'An empty -ForEach fails discovery in Pester 6. Build test data in BeforeDiscovery.'
         'to measure or a' = 'Pipe the script block, not its result, to Should-BeFasterThan.'
     }
 
-    # The function returns the first hint that matches. The message for Assert-MockCalled can also
-    # say "not recognized", so its hint comes before the hint for a command that was not found.
+    # Only the message decides the hint. The name of a test or the path of a file says what is
+    # tested, not what failed. The function returns the first hint that matches. The message for
+    # Assert-MockCalled can also say "not recognized", so its hint comes before the hint for a
+    # command that was not found.
     $message = $ErrorRecord.Exception.Message
     foreach ($keyword in $hints.Keys) {
-        $pattern = [regex]::Escape($keyword)
-        if ($message -match $pattern -or $TestName -match $pattern) {
+        if ($message -match [regex]::Escape($keyword)) {
             return $hints[$keyword]
         }
     }

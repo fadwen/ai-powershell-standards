@@ -300,8 +300,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   file whose hashtable has no key. PSScriptAnalyzer takes such a file for a module manifest.
 - `Tools/Test-StandardsCompliance.ps1` reports a missing byte order mark (STY-36) only for a file
   that runs on Windows PowerShell 5.1. It reported one for each file with a character that is not
-  ASCII, also for a file that requires PowerShell 7.6. The `#requires -Version` line of the file
-  decides, and then the nearest module manifest (VER-02).
+  ASCII, also for a file that requires PowerShell 7.6. The `#requires` line of the file decides.
+  - A file without one takes the nearest declaration, in its folder or in a folder above. That is
+    a module manifest, or the `#requires` line of a script (VER-01, VER-02).
+  - The check reads only the `PowerShellVersion` and `CompatiblePSEditions` keys of a manifest. A
+    manifest that does not parse, or whose value for one of them is not a constant, keeps the
+    finding.
 - The parameter check in the PLT-09 note passes for a command that declares
   `SupportsShouldProcess`. It removed `Confirm` and `WhatIf` from the parameters of the command but
   not from those of the Markdown, so it failed for each such command. It now omits only the common
@@ -318,18 +322,23 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The runner of the test execution guide shows the hint that fits the failure. A test that calls
   `Assert-MockCalled` got the hint for a command that was not found. A file with an empty
   `-ForEach` got no hint, because only a failed test got one. The table of messages has a row for
-  `Assert-MockCalled`.
+  `Assert-MockCalled`. Three more corrections:
+  - The runner ended with an index error when the setup of a block or of a file failed. It now
+    prints such a test without an error of its own, and prints each failed block with its error.
+  - Only the message decides the hint. The name of a test decided it too, so a test that names
+    `Timeout` or `Connection` got that hint for each failure.
+  - The hint for an empty `-ForEach` no longer matches a message that names `ForEach-Object`.
 - Five skills no longer omit a step or name a thing that a project can lack:
   - `powershell-credential-scan` says that the workflow runs for a pull request and not for a push
-    of another branch. It names the workflow that has the job after the job moved. It sets the
-    name of the default branch when that is not `main`.
+    of another branch. It names the workflow that has the job after the job moved, and reads the
+    triggers of that workflow. It sets the name of the default branch when that is not `main`.
   - `powershell-review` and `powershell-security-review` pass `-Recurse` to PSScriptAnalyzer for a
     folder. Without it, the files in subfolders were not read.
   - `powershell-module-help` imports the module with `-Force` or in a new session before the check
-    with `Get-Help`. A loaded module showed the help of the earlier build. The PlatyPS rules say
-    the same.
+    with `Get-Help`. A session that read the help showed the help of the earlier build. The PlatyPS
+    rules say the same.
   - `powershell-new-function` lists pipeline input and both outcomes of a `Test-` function among
-    the tests (TST-44, TST-41).
+    the tests (TST-44, TST-41). `powershell-write-tests` names the same two rules.
 
 ## [2.1.0] - 2026-12-22
 

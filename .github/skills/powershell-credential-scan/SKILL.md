@@ -63,6 +63,8 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
    that a release cannot go out without the scan:
    1. Move the job from `credential-scan.yml` into that workflow, with its three `env` values.
    2. Remove the separate file.
+   3. Read the `on:` triggers of that workflow, because they now decide when the scan runs. Make sure
+      that it runs for a pull request and for a push to the default branch.
 
    Keep `fetch-depth: 0`. The script refuses a clone that does not have the whole history.
 5. Say these things to the user:
@@ -80,9 +82,11 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
 
    The script downloads the scanner. An application control policy can refuse to start a downloaded
    program. Do not look for a way around the policy. Read the result of the workflow instead:
-   - The workflow runs for a pull request. A push of a branch that is not the default branch starts
-     no run.
-   - When a pull request is open for the branch, push the branch.
+   - Read the `on:` triggers of the workflow that has the job. They decide what starts a run.
+   - The installed workflow runs for a pull request. There, a push of a branch that is not the
+     default branch starts no run.
+   - When a push of the branch starts a run, push the branch. In the installed workflow, it does so
+     when a pull request is open for the branch.
    - Otherwise, ask the user before you open a pull request.
 7. Read each finding, as the section "Reading a finding" says, until the scan passes. Then report.
 

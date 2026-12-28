@@ -1011,31 +1011,90 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
             @($findings | Where-Object { $_.RuleId -eq 'STY-06' }).Count | Should-Be 0
         }
 
-        It 'Reports STY-36 for a file without #requires when the manifest above declares <Declaration>' -ForEach @(
-            @{ Declaration = 'PowerShellVersion 5.1'; Keys = "PowerShellVersion = '5.1'" }
-            @{ Declaration = 'the Desktop edition'; Keys = "CompatiblePSEditions = @('Desktop', 'Core')" }
+        # Each case is a tree of files under one folder, and the file of the tree that is checked.
+        # <text> stands for a string literal with a character that is not ASCII. Each file is
+        # written without a byte order mark. A .git item marks the root of a repository.
+        It 'Reports STY-36 for a file without a byte order mark when <Reason>' -ForEach @(
+            @{
+                Reason = 'the manifest above declares PowerShellVersion 5.1'
+                File = 'Public/Get-Fixture.ps1'
+                Tree = @{
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'Public/Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'the manifest above declares the Desktop edition'
+                File = 'Public/Get-Fixture.ps1'
+                Tree = @{
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; CompatiblePSEditions = @('Desktop', 'Core') }"
+                    'Public/Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'the manifest for 5.1 is two folders above'
+                File = 'Public/Nested/Get-Fixture.ps1'
+                Tree = @{
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'Public/Nested/Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                # Such a file can be the manifest that declares 5.1, so the finding stays.
+                Reason = 'the data file beside it does not parse'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = '@{ ModuleVersion = '
+                    'Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'the version of the manifest beside it is not a constant'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = `$version }"
+                    'Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'a data file that is no manifest is beside it and the manifest above declares 5.1'
+                File = 'Public/Get-Fixture.ps1'
+                Tree = @{
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'Public/Settings.psd1' = "@{ Region = 'westeurope' }"
+                    'Public/Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'a script above it requires version 5.1'
+                File = 'lib/Functions.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Main.ps1' = "#requires -Version 5.1`n`n. `"`$PSScriptRoot/lib/Functions.ps1`""
+                    'lib/Functions.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'the file requires the Desktop edition'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Get-Fixture.ps1' = "#requires -PSEdition Desktop`n`n<text>"
+                }
+            }
         ) {
-            $manifestText = "@{ ModuleVersion = '1.0.0'; $Keys }"
-            $manifestPath = & $newFixtureFile -Code $manifestText -FileName 'Fixture.psd1'
-            $publicFolder = Join-Path -Path (Split-Path -Path $manifestPath -Parent) -ChildPath 'Public'
-            $null = New-Item -Path $publicFolder -ItemType Directory
-            $filePath = Join-Path -Path $publicFolder -ChildPath 'Get-Fixture.ps1'
-            $code = "'caf$([char]0xE9)'`n"
-            [System.IO.File]::WriteAllText($filePath, $code, [System.Text.UTF8Encoding]::new($false))
+            $root = Split-Path -Path (& $newFixtureFile -Code '' -FileName 'root.txt') -Parent
+            $text = "'caf$([char]0xE9)'`n"
+            foreach ($entry in $Tree.GetEnumerator()) {
+                $entryPath = Join-Path -Path $root -ChildPath $entry.Key
+                $null = New-Item -Path (Split-Path -Path $entryPath -Parent) -ItemType Directory -Force
+                $content = $entry.Value.Replace('<text>', $text)
+                [System.IO.File]::WriteAllText($entryPath, $content, [System.Text.UTF8Encoding]::new($false))
+            }
 
-            $findings = @(& $complianceScript -Path $filePath -PassThru)
-
-            @($findings | Where-Object { $_.RuleId -eq 'STY-36' }) | Should-BeCollection -Count 1
-        }
-
-        It 'Reports STY-36 when the data file beside the file cannot be read' {
-            # Such a file can be the manifest that declares 5.1, so the finding stays.
-            $manifestPath = & $newFixtureFile -Code '@{ ModuleVersion = ' -FileName 'Fixture.psd1'
-            $filePath = Join-Path -Path (Split-Path -Path $manifestPath -Parent) -ChildPath 'Get-Fixture.ps1'
-            $code = "'caf$([char]0xE9)'`n"
-            [System.IO.File]::WriteAllText($filePath, $code, [System.Text.UTF8Encoding]::new($false))
-
-            $findings = @(& $complianceScript -Path $filePath -PassThru)
+            $findings = @(& $complianceScript -Path (Join-Path -Path $root -ChildPath $File) -PassThru)
 
             @($findings | Where-Object { $_.RuleId -eq 'STY-36' }) | Should-BeCollection -Count 1
         }
@@ -1043,41 +1102,108 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
         It 'Does not report STY-36 for a file without a byte order mark when <Reason>' -ForEach @(
             @{
                 Reason = 'the file requires PowerShell 7.6'
-                Requires = '7.6'
-                Keys = $null
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Get-Fixture.ps1' = "#requires -Version 7.6`n`n<text>"
+                }
             }
             @{
                 Reason = 'nothing declares a version'
-                Requires = $null
-                Keys = $null
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Get-Fixture.ps1' = '<text>'
+                }
             }
             @{
-                Reason = 'the manifest above it declares PowerShell 7.6'
-                Requires = $null
-                Keys = "PowerShellVersion = '7.6'; CompatiblePSEditions = @('Core')"
+                Reason = 'the manifest beside it declares PowerShell 7.6'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = ("@{ ModuleVersion = '1.0.0'; PowerShellVersion = '7.6'; " +
+                        "CompatiblePSEditions = @('Core') }")
+                    'Get-Fixture.ps1' = '<text>'
+                }
             }
             @{
                 Reason = 'the file requires 7.6 under a manifest for 5.1'
-                Requires = '7.6'
-                Keys = "PowerShellVersion = '5.1'"
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'Get-Fixture.ps1' = "#requires -Version 7.6`n`n<text>"
+                }
+            }
+            @{
+                Reason = 'a strings file that calls a command is beside it'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '7.6' }"
+                    'Fixture.Strings.psd1' = "ConvertFrom-StringData @'`nGreeting = Hello`n'@"
+                    'Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'the file is a strings file under a manifest for 7.6'
+                File = 'Mod/de-DE/Mod.Strings.psd1'
+                Tree = @{
+                    '.git' = ''
+                    'Mod/Mod.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '7.6' }"
+                    'Mod/de-DE/Mod.Strings.psd1' = 'ConvertFrom-StringData <text>'
+                }
+            }
+            @{
+                Reason = 'another key of the manifest for 7.6 is not a constant'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = ("@{ ModuleVersion = '1.0.0'; PowerShellVersion = '7.6'; " +
+                        "FileList = @(`"`$PSScriptRoot/M.psm1`") }")
+                    'Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'the manifest for 5.1 is above the root of the repository'
+                File = 'repo/Get-Fixture.ps1'
+                Tree = @{
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'repo/.git' = ''
+                    'repo/Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'a manifest for 7.6 is nearer than a manifest for 5.1'
+                File = 'Mod/Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'Mod/Mod.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '7.6' }"
+                    'Mod/Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
+                Reason = 'a script for 7.6 is nearer than a manifest for 5.1'
+                File = 'Tools/Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'Tools/Build.ps1' = "#requires -Version 7.6`n`n'text'"
+                    'Tools/Get-Fixture.ps1' = '<text>'
+                }
             }
         ) {
-            # A .git item ends the search for a manifest at the fixture folder.
-            $markerPath = & $newFixtureFile -Code '' -FileName '.git'
-            $folder = Split-Path -Path $markerPath -Parent
-            if ($null -ne $Keys) {
-                $manifestText = "@{ ModuleVersion = '1.0.0'; $Keys }`n"
-                $manifestPath = Join-Path -Path $folder -ChildPath 'Fixture.psd1'
-                [System.IO.File]::WriteAllText($manifestPath, $manifestText)
+            $root = Split-Path -Path (& $newFixtureFile -Code '' -FileName 'root.txt') -Parent
+            $text = "'caf$([char]0xE9)'`n"
+            foreach ($entry in $Tree.GetEnumerator()) {
+                $entryPath = Join-Path -Path $root -ChildPath $entry.Key
+                $null = New-Item -Path (Split-Path -Path $entryPath -Parent) -ItemType Directory -Force
+                $content = $entry.Value.Replace('<text>', $text)
+                [System.IO.File]::WriteAllText($entryPath, $content, [System.Text.UTF8Encoding]::new($false))
             }
-            $code = "'caf$([char]0xE9)'`n"
-            if ($null -ne $Requires) {
-                $code = "#requires -Version $Requires`n`n$code"
-            }
-            $filePath = Join-Path -Path $folder -ChildPath 'Get-Fixture.ps1'
-            [System.IO.File]::WriteAllText($filePath, $code, [System.Text.UTF8Encoding]::new($false))
 
-            $findings = @(& $complianceScript -Path $filePath -PassThru)
+            $findings = @(& $complianceScript -Path (Join-Path -Path $root -ChildPath $File) -PassThru)
 
             @($findings | Where-Object { $_.RuleId -eq 'STY-36' }).Count | Should-Be 0
             # The string literal is still permitted, and the file was read.
