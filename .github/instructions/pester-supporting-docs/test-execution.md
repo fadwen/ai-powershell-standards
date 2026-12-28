@@ -388,7 +388,8 @@ if ($result.FailedCount -gt 0) {
     }
 }
 
-# Blocks whose setup or teardown failed. The tests of such a block have no error of their own.
+# Blocks whose setup or teardown failed. After a failed setup, the tests of the block did not run
+# and have no error of their own.
 if ($result.FailedBlocksCount -gt 0) {
     Write-Host ''
     Write-Host 'Failed blocks (setup or teardown errors):' -ForegroundColor Red
@@ -405,11 +406,11 @@ if ($result.FailedBlocksCount -gt 0) {
     }
 }
 
-# Files that failed discovery or setup. Such a file adds nothing to FailedCount, so a suite can
-# report 0 failed tests while whole files never ran.
+# Files that failed discovery, setup, or teardown. A file that failed discovery adds nothing to
+# FailedCount, so a suite can report 0 failed tests while whole files never ran.
 if ($result.FailedContainersCount -gt 0) {
     Write-Host ''
-    Write-Host 'Failed files (discovery or setup errors):' -ForegroundColor Red
+    Write-Host 'Failed files (discovery, setup, or teardown errors):' -ForegroundColor Red
     foreach ($container in $result.FailedContainers) {
         Write-Host "  - $($container.Item)" -ForegroundColor Red
         foreach ($containerError in $container.ErrorRecord) {
@@ -625,9 +626,9 @@ function Test-TestEnvironment {
 ### Failure Hints
 
 For each failed test, the runner prints the error. When it knows the message, it also prints a hint.
-It does the same for each block whose setup failed, and for each file that failed discovery or
-setup. A test of such a block or file has no error of its own, and the runner says so. Add the
-messages that occur often in the project.
+It does the same for each block whose setup or teardown failed, and for each file that failed
+discovery, setup, or teardown. A test whose block or file failed setup did not run and has no error
+of its own, and the runner says so. Add the messages that occur often in the project.
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
