@@ -16,15 +16,23 @@ The script does not pass on these findings of PSScriptAnalyzer:
   PSScriptAnalyzer takes such a data file for a module manifest. An empty file that is meant as a
   manifest is thus not reported either.
 - PSUseBOMForUnicodeEncodedFile, for a file that does not run on Windows PowerShell 5.1 (STY-36).
-  A file runs on it when its own #requires line names a version before 6 or the Desktop edition. A
-  file without such a line takes the nearest declaration, in its folder or in a folder above:
+  A file runs on it when its own #requires line names the Desktop edition, or a version before 6
+  and not the Core edition. A file whose own line names neither a version nor an edition takes the
+  nearest declaration, in its folder or in a folder above:
 
   - A module manifest. It declares 5.1 when PowerShellVersion names a version before 6, or when
     CompatiblePSEditions has Desktop. A manifest that does not parse, or whose value for one of
     the two keys is not a constant, keeps the finding.
-  - The #requires line of a script.
+  - The #requires line of a script, read as the own line is.
 
   The search ends at the first folder that has a declaration, and at the root of a repository.
+- PSAvoidUsingWMICmdlet, for a file that does not target PowerShell 7 (VER-06). A declaration
+  excludes PowerShell 7 when it names the Desktop edition and not Core:
+  #requires -PSEdition Desktop, or CompatiblePSEditions with Desktop alone. The exception is a
+  declaration that also names a version from 6 on, which keeps the finding. A version before 6
+  without an edition, in a #requires line or in a manifest, names the least version. It does not
+  exclude PowerShell 7 and does not end the search. The search goes on in the folders above, to
+  the first declaration that names or excludes PowerShell 7, or to the root of a repository.
 - PSAvoidUsingComputerNameHardcoded, PSReviewUnusedParameter, and
   PSUseDeclaredVarsMoreThanAssignments, in a test file. Those rules report false findings there.
 
@@ -42,7 +50,8 @@ The additional checks cover these things:
 - ArrayList (STY-41).
 - Non-ASCII characters outside strings (STY-06).
 - #requires for a version past its end of support (VER-05).
-- Commands that exist only in Windows PowerShell (VER-06).
+- Commands that exist only in Windows PowerShell, in a file that targets PowerShell 7 (VER-06).
+  Send-MailMessage is reported for each target.
 - Retired platyPS commands (PLT-01).
 - Literal secrets (SEC-01).
 - A web request that sends a credential and follows redirects or links (SEC-09).
@@ -258,14 +267,24 @@ $isEmptyDataFile = {
     $tables.Count -eq 1 -and $tables[0].KeyValuePairs.Count -eq 0 -and $dataAst.EndBlock.Statements.Count -eq 1
 }
 
-# STY-36 asks for a byte order mark only in a file that also runs on Windows PowerShell 5.1. A file
-# says so with its own #requires line. A file without one takes the nearest declaration, in its
-# folder or in a folder above: a module manifest, or the #requires line of a script (VER-01,
-# VER-02). A file for which nothing declares a version targets PowerShell 7.6 (VER-01).
+# Two checks depend on the PowerShell that a file targets. STY-36 asks for a byte order mark only
+# in a file that also runs on Windows PowerShell 5.1. VER-06 is about code that targets PowerShell
+# 7. A file declares its target with its own #requires line. A file without one takes the nearest
+# declaration, in its folder or in a folder above: a module manifest, or the #requires line of a
+# script (VER-01, VER-02). A file for which nothing declares a target is for PowerShell 7.6
+# (VER-01). Each answer below has two parts: WindowsPowerShell, which is $true when the code also
+# runs on 5.1, and PowerShell7, which is $false only when the declaration names the Desktop
+# edition and not Core.
+#
+# A version before 6 without an edition is the least version. Such a declaration, in a #requires
+# line or in a manifest, does not say whether the code targets PowerShell 7. PowerShell7 is then
+# $null, and the search for that part goes on in the folders above. A version from 6 on with the
+# Desktop edition alone is a declaration that no PowerShell satisfies. The target is then not
+# known, and the answer is both targets, which keeps each finding.
 
-# Answers $true or $false for #requires lines that declare a version or an edition, and nothing
-# for lines that declare neither.
-$requiresWindowsPowerShell = {
+# Answers for #requires lines that declare a version or an edition, and nothing for lines that
+# declare neither.
+$getRequiresTarget = {
     param([ScriptRequirements]$Requirements)
 
     if ($null -eq $Requirements) {
@@ -278,22 +297,36 @@ $requiresWindowsPowerShell = {
         return
     }
 
-    ($null -ne $version -and $version.Major -lt 6) -or $editions -contains 'Desktop'
+    $hasDesktop = $editions -contains 'Desktop'
+    $hasCore = $editions -contains 'Core'
+    $hasOldVersion = $null -ne $version -and $version.Major -lt 6
+    $hasNewVersion = $null -ne $version -and $version.Major -ge 6
+    $targetsPowerShell7 = $null
+    if ($editions.Count -gt 0) {
+        $targetsPowerShell7 = $hasCore -or $hasNewVersion
+    } elseif (-not $hasOldVersion) {
+        $targetsPowerShell7 = $true
+    }
+    [PSCustomObject]@{
+        WindowsPowerShell = $hasDesktop -or (-not $hasCore -and $hasOldVersion)
+        PowerShell7 = $targetsPowerShell7
+    }
 }
 
-# Answers $true or $false for a module manifest, and nothing for a data file that is not one. A
-# manifest is a file whose one statement is a hashtable with a ModuleVersion key. Only the two
-# keys that declare the target are read, so that a file that Import-PowerShellDataFile refuses
-# for another key, or for a command such as ConvertFrom-StringData, is still read. When the file
-# does not parse, or one of the two values is not a constant, the answer is not known. The answer
-# is then $true, which keeps the finding.
-$manifestDeclaresWindowsPowerShell = {
+# Answers for a module manifest, and nothing for a data file that is not one. A manifest is a file
+# whose one statement is a hashtable with a ModuleVersion key. Only the two keys that declare the
+# target are read, so that a file that Import-PowerShellDataFile refuses for another key, or for a
+# command such as ConvertFrom-StringData, is still read. When the file does not parse, or one of
+# the two values is not a constant, the target is not known. The answer is then both targets,
+# which keeps each finding.
+$getManifestTarget = {
     param([string]$LiteralPath)
 
+    $unknown = [PSCustomObject]@{ WindowsPowerShell = $true; PowerShell7 = $true }
     $parseErrors = $null
     $dataAst = [Parser]::ParseFile($LiteralPath, [ref]$null, [ref]$parseErrors)
     if ($parseErrors.Count -gt 0) {
-        return $true
+        return $unknown
     }
 
     $table = $null
@@ -316,7 +349,9 @@ $manifestDeclaresWindowsPowerShell = {
         return
     }
 
-    $declaresIt = $false
+    $hasOldVersion = $false
+    $hasNewVersion = $false
+    $editions = @()
     foreach ($key in 'PowerShellVersion', 'CompatiblePSEditions') {
         if (-not $valueByKey.ContainsKey($key)) {
             continue
@@ -325,61 +360,94 @@ $manifestDeclaresWindowsPowerShell = {
         try {
             $value = $valueByKey[$key].GetPureExpression().SafeGetValue()
         } catch {
-            # The value is not a constant, so the manifest can declare 5.1.
-            return $true
+            # The value is not a constant, so the manifest can declare either target.
+            return $unknown
         }
 
         $declaredVersion = $null
         if ($key -eq 'CompatiblePSEditions') {
-            $declaresIt = $declaresIt -or @($value) -contains 'Desktop'
+            $editions = @($value)
         } elseif ([version]::TryParse([string]$value, [ref]$declaredVersion)) {
-            $declaresIt = $declaresIt -or $declaredVersion.Major -lt 6
+            $hasOldVersion = $declaredVersion.Major -lt 6
+            $hasNewVersion = -not $hasOldVersion
         }
     }
 
-    $declaresIt
+    $hasDesktop = $editions -contains 'Desktop'
+    $targetsPowerShell7 = $null
+    if ($editions.Count -gt 0) {
+        $targetsPowerShell7 = -not $hasDesktop -or $editions -contains 'Core' -or $hasNewVersion
+    } elseif (-not $hasOldVersion) {
+        $targetsPowerShell7 = $true
+    }
+    [PSCustomObject]@{
+        WindowsPowerShell = $hasOldVersion -or $hasDesktop
+        PowerShell7 = $targetsPowerShell7
+    }
 }
 
-$runsOnWindowsPowerShell = {
+$getFileTarget = {
     param([string]$LiteralPath)
 
+    # The own line decides each part that it names.
+    $runsOnWindowsPowerShell = $null
+    $targetsPowerShell7 = $null
     $fileAst = [Parser]::ParseFile($LiteralPath, [ref]$null, [ref]$null)
-    $ownAnswer = & $requiresWindowsPowerShell -Requirements $fileAst.ScriptRequirements
-    if ($null -ne $ownAnswer) {
-        return $ownAnswer
+    $ownTarget = & $getRequiresTarget -Requirements $fileAst.ScriptRequirements
+    if ($null -ne $ownTarget) {
+        $runsOnWindowsPowerShell = $ownTarget.WindowsPowerShell
+        $targetsPowerShell7 = $ownTarget.PowerShell7
     }
 
-    $folder = [System.IO.Path]::GetDirectoryName($LiteralPath)
-    while ($folder) {
-        $answers = @(
+    # The file itself is among the scripts of its folder. Its own line adds nothing there: each
+    # part that it names is already decided.
+    $folder = [System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($LiteralPath))
+    while ($folder -and ($null -eq $runsOnWindowsPowerShell -or $null -eq $targetsPowerShell7)) {
+        $targets = @(
             foreach ($candidate in [System.IO.Directory]::GetFiles($folder, '*.psd1')) {
-                & $manifestDeclaresWindowsPowerShell -LiteralPath $candidate
+                & $getManifestTarget -LiteralPath $candidate
             }
             foreach ($candidate in [System.IO.Directory]::GetFiles($folder, '*.ps1')) {
                 $scriptAst = [Parser]::ParseFile($candidate, [ref]$null, [ref]$null)
-                & $requiresWindowsPowerShell -Requirements $scriptAst.ScriptRequirements
+                & $getRequiresTarget -Requirements $scriptAst.ScriptRequirements
             }
         )
-        if ($answers -contains $true) {
-            return $true
+
+        # The nearest folder with a declaration decides whether the file runs on 5.1. When its
+        # declarations differ, the file has each target that one of them names.
+        if ($targets.Count -gt 0 -and $null -eq $runsOnWindowsPowerShell) {
+            $runsOnWindowsPowerShell = @($targets | Where-Object { $_.WindowsPowerShell }).Count -gt 0
         }
 
-        # The nearest folder with a declaration decides. The root of a repository is the last
-        # folder to look in.
-        $isRepositoryRoot = Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath '.git')
-        if ($answers.Count -gt 0 -or $isRepositoryRoot) {
-            return $false
+        # The nearest folder with a declaration that names or excludes PowerShell 7 decides that
+        # part. A declaration that names it wins over one that excludes it.
+        if (@($targets | Where-Object { $true -eq $_.PowerShell7 }).Count -gt 0) {
+            $targetsPowerShell7 = $true
+        } elseif (@($targets | Where-Object { $false -eq $_.PowerShell7 }).Count -gt 0) {
+            $targetsPowerShell7 = $false
+        }
+
+        # The root of a repository is the last folder to look in.
+        if (Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath '.git')) {
+            break
         }
         $folder = [System.IO.Path]::GetDirectoryName($folder)
     }
 
-    $false
+    # A file for which nothing declares a target is for PowerShell 7.6 (VER-01).
+    [PSCustomObject]@{
+        WindowsPowerShell = $true -eq $runsOnWindowsPowerShell
+        PowerShell7 = $false -ne $targetsPowerShell7
+    }
 }
 
 $blockingFindingCount = 0
 
 foreach ($file in $files) {
     $filePath = $file.FullName
+
+    # The target of the file. It is read once, and only when a finding depends on it.
+    $fileTarget = $null
 
     # Each entry is the rule ID, the severity, the line, the message, and the source of a finding.
     $issues = [System.Collections.Generic.List[object[]]]::new()
@@ -396,9 +464,17 @@ foreach ($file in $files) {
         if ($ruleName -eq 'PSMissingModuleManifestField' -and (& $isEmptyDataFile -LiteralPath $filePath)) {
             continue
         }
-        $isBomFinding = $ruleName -eq 'PSUseBOMForUnicodeEncodedFile'
-        if ($isBomFinding -and -not (& $runsOnWindowsPowerShell -LiteralPath $filePath)) {
-            continue
+        if ($ruleName -in 'PSUseBOMForUnicodeEncodedFile', 'PSAvoidUsingWMICmdlet') {
+            if ($null -eq $fileTarget) {
+                $fileTarget = & $getFileTarget -LiteralPath $filePath
+            }
+            $applies = $fileTarget.PowerShell7
+            if ($ruleName -eq 'PSUseBOMForUnicodeEncodedFile') {
+                $applies = $fileTarget.WindowsPowerShell
+            }
+            if (-not $applies) {
+                continue
+            }
         }
         $ruleId = $ruleName
         if ($ruleIdByAnalyzerRule.ContainsKey($ruleName)) {
@@ -532,8 +608,14 @@ foreach ($file in $files) {
         $line = $command.Extent.StartLineNumber
 
         if ($windowsOnlyCommands -contains $commandName) {
-            $message = "$commandName is not part of PowerShell 7, or is obsolete there."
-            $issues.Add(@('VER-06', 'Error', $line, $message, 'Standards'))
+            if ($null -eq $fileTarget) {
+                $fileTarget = & $getFileTarget -LiteralPath $filePath
+            }
+            # VER-06 rules Send-MailMessage out of all new code, so it is a finding for each target.
+            if ($fileTarget.PowerShell7 -or $commandName -eq 'Send-MailMessage') {
+                $message = "$commandName is not part of PowerShell 7, or is obsolete there."
+                $issues.Add(@('VER-06', 'Error', $line, $message, 'Standards'))
+            }
         }
         if ($retiredPlatyPSCommands -contains $commandName) {
             $message = "$commandName belongs to the retired platyPS module. Use Microsoft.PowerShell.PlatyPS."
