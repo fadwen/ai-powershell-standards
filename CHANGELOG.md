@@ -316,8 +316,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   also in a project that declares only the Desktop edition.
   - A file does not target PowerShell 7 when its declaration names the Desktop edition and not
     Core: `#requires -PSEdition Desktop`, or `CompatiblePSEditions` with `Desktop` alone.
-  - A `#requires -Version 5.1` line without an edition names the least version. The nearest
-    declaration then decides, and the finding stays when none names an edition.
+  - A version before 6 without an edition names the least version, in a `#requires` line and in a
+    manifest. The search then goes on in the folders above for a declaration that names an
+    edition, and the finding stays when none does.
+  - The byte order mark finding (STY-36) is no longer reported for a file whose `#requires` lines
+    name a version before 6 and the Core edition.
   - `Send-MailMessage` stays a finding for each target.
 - The parameter check in the PLT-09 note passes for a command that declares
   `SupportsShouldProcess`. It removed `Confirm` and `WhatIf` from the parameters of the command but

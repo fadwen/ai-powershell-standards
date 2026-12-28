@@ -16,19 +16,23 @@ The script does not pass on these findings of PSScriptAnalyzer:
   PSScriptAnalyzer takes such a data file for a module manifest. An empty file that is meant as a
   manifest is thus not reported either.
 - PSUseBOMForUnicodeEncodedFile, for a file that does not run on Windows PowerShell 5.1 (STY-36).
-  A file runs on it when its own #requires line names a version before 6 or the Desktop edition. A
-  file without such a line takes the nearest declaration, in its folder or in a folder above:
+  A file runs on it when its own #requires line names the Desktop edition, or a version before 6
+  and not the Core edition. A file whose own line names neither a version nor an edition takes the
+  nearest declaration, in its folder or in a folder above:
 
   - A module manifest. It declares 5.1 when PowerShellVersion names a version before 6, or when
     CompatiblePSEditions has Desktop. A manifest that does not parse, or whose value for one of
     the two keys is not a constant, keeps the finding.
-  - The #requires line of a script.
+  - The #requires line of a script, read as the own line is.
 
   The search ends at the first folder that has a declaration, and at the root of a repository.
-- PSAvoidUsingWMICmdlet, for a file that does not target PowerShell 7 (VER-06). The declaration is
-  found as for the finding above. It excludes PowerShell 7 when it names the Desktop edition and
-  not Core: #requires -PSEdition Desktop, or CompatiblePSEditions with Desktop alone. A
-  #requires -Version 5.1 line without an edition names the least version, and does not exclude it.
+- PSAvoidUsingWMICmdlet, for a file that does not target PowerShell 7 (VER-06). A declaration
+  excludes PowerShell 7 when it names the Desktop edition and not Core:
+  #requires -PSEdition Desktop, or CompatiblePSEditions with Desktop alone. The exception is a
+  declaration that also names a version from 6 on, which keeps the finding. A version before 6
+  without an edition, in a #requires line or in a manifest, names the least version. It does not
+  exclude PowerShell 7 and does not end the search. The search goes on in the folders above, to
+  the first declaration that names or excludes PowerShell 7, or to the root of a repository.
 - PSAvoidUsingComputerNameHardcoded, PSReviewUnusedParameter, and
   PSUseDeclaredVarsMoreThanAssignments, in a test file. Those rules report false findings there.
 
@@ -271,10 +275,15 @@ $isEmptyDataFile = {
 # (VER-01). Each answer below has two parts: WindowsPowerShell, which is $true when the code also
 # runs on 5.1, and PowerShell7, which is $false only when the declaration names the Desktop
 # edition and not Core.
+#
+# A version before 6 without an edition is the least version. Such a declaration, in a #requires
+# line or in a manifest, does not say whether the code targets PowerShell 7. PowerShell7 is then
+# $null, and the search for that part goes on in the folders above. A version from 6 on with the
+# Desktop edition alone is a declaration that no PowerShell satisfies. The target is then not
+# known, and the answer is both targets, which keeps each finding.
 
 # Answers for #requires lines that declare a version or an edition, and nothing for lines that
-# declare neither. A version before 6 without an edition is the least version. Such a line does
-# not say whether the code targets PowerShell 7, and PowerShell7 is then $null.
+# declare neither.
 $getRequiresTarget = {
     param([ScriptRequirements]$Requirements)
 
@@ -291,9 +300,10 @@ $getRequiresTarget = {
     $hasDesktop = $editions -contains 'Desktop'
     $hasCore = $editions -contains 'Core'
     $hasOldVersion = $null -ne $version -and $version.Major -lt 6
+    $hasNewVersion = $null -ne $version -and $version.Major -ge 6
     $targetsPowerShell7 = $null
     if ($editions.Count -gt 0) {
-        $targetsPowerShell7 = $hasCore
+        $targetsPowerShell7 = $hasCore -or $hasNewVersion
     } elseif (-not $hasOldVersion) {
         $targetsPowerShell7 = $true
     }
@@ -340,6 +350,7 @@ $getManifestTarget = {
     }
 
     $hasOldVersion = $false
+    $hasNewVersion = $false
     $editions = @()
     foreach ($key in 'PowerShellVersion', 'CompatiblePSEditions') {
         if (-not $valueByKey.ContainsKey($key)) {
@@ -358,54 +369,62 @@ $getManifestTarget = {
             $editions = @($value)
         } elseif ([version]::TryParse([string]$value, [ref]$declaredVersion)) {
             $hasOldVersion = $declaredVersion.Major -lt 6
+            $hasNewVersion = -not $hasOldVersion
         }
     }
 
     $hasDesktop = $editions -contains 'Desktop'
+    $targetsPowerShell7 = $null
+    if ($editions.Count -gt 0) {
+        $targetsPowerShell7 = -not $hasDesktop -or $editions -contains 'Core' -or $hasNewVersion
+    } elseif (-not $hasOldVersion) {
+        $targetsPowerShell7 = $true
+    }
     [PSCustomObject]@{
         WindowsPowerShell = $hasOldVersion -or $hasDesktop
-        PowerShell7 = -not $hasDesktop -or $editions -contains 'Core'
+        PowerShell7 = $targetsPowerShell7
     }
 }
 
 $getFileTarget = {
     param([string]$LiteralPath)
 
-    # The own line decides what it names. When it names a version before 6 and no edition, the
-    # nearest declaration says whether the code targets PowerShell 7.
+    # The own line decides each part that it names.
+    $runsOnWindowsPowerShell = $null
+    $targetsPowerShell7 = $null
     $fileAst = [Parser]::ParseFile($LiteralPath, [ref]$null, [ref]$null)
     $ownTarget = & $getRequiresTarget -Requirements $fileAst.ScriptRequirements
-    if ($null -ne $ownTarget -and $null -ne $ownTarget.PowerShell7) {
-        return $ownTarget
+    if ($null -ne $ownTarget) {
+        $runsOnWindowsPowerShell = $ownTarget.WindowsPowerShell
+        $targetsPowerShell7 = $ownTarget.PowerShell7
     }
 
-    $fullPath = [System.IO.Path]::GetFullPath($LiteralPath)
-    $folder = [System.IO.Path]::GetDirectoryName($fullPath)
-    while ($folder) {
+    # The file itself is among the scripts of its folder. Its own line adds nothing there: each
+    # part that it names is already decided.
+    $folder = [System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($LiteralPath))
+    while ($folder -and ($null -eq $runsOnWindowsPowerShell -or $null -eq $targetsPowerShell7)) {
         $targets = @(
             foreach ($candidate in [System.IO.Directory]::GetFiles($folder, '*.psd1')) {
                 & $getManifestTarget -LiteralPath $candidate
             }
             foreach ($candidate in [System.IO.Directory]::GetFiles($folder, '*.ps1')) {
-                if ([string]::Equals($candidate, $fullPath, [System.StringComparison]::OrdinalIgnoreCase)) {
-                    continue
-                }
                 $scriptAst = [Parser]::ParseFile($candidate, [ref]$null, [ref]$null)
                 & $getRequiresTarget -Requirements $scriptAst.ScriptRequirements
             }
         )
 
-        # The nearest folder with a declaration decides. When its declarations differ, the file
-        # has each target that one of them names. It targets PowerShell 7 unless a declaration
-        # excludes that and none names it.
-        if ($targets.Count -gt 0) {
-            $named = @($targets | Where-Object { $true -eq $_.PowerShell7 }).Count -gt 0
-            $excluded = @($targets | Where-Object { $false -eq $_.PowerShell7 }).Count -gt 0
-            return [PSCustomObject]@{
-                WindowsPowerShell = ($null -ne $ownTarget -or
-                    @($targets | Where-Object { $_.WindowsPowerShell }).Count -gt 0)
-                PowerShell7 = $named -or -not $excluded
-            }
+        # The nearest folder with a declaration decides whether the file runs on 5.1. When its
+        # declarations differ, the file has each target that one of them names.
+        if ($targets.Count -gt 0 -and $null -eq $runsOnWindowsPowerShell) {
+            $runsOnWindowsPowerShell = @($targets | Where-Object { $_.WindowsPowerShell }).Count -gt 0
+        }
+
+        # The nearest folder with a declaration that names or excludes PowerShell 7 decides that
+        # part. A declaration that names it wins over one that excludes it.
+        if (@($targets | Where-Object { $true -eq $_.PowerShell7 }).Count -gt 0) {
+            $targetsPowerShell7 = $true
+        } elseif (@($targets | Where-Object { $false -eq $_.PowerShell7 }).Count -gt 0) {
+            $targetsPowerShell7 = $false
         }
 
         # The root of a repository is the last folder to look in.
@@ -415,7 +434,11 @@ $getFileTarget = {
         $folder = [System.IO.Path]::GetDirectoryName($folder)
     }
 
-    [PSCustomObject]@{ WindowsPowerShell = $null -ne $ownTarget; PowerShell7 = $true }
+    # A file for which nothing declares a target is for PowerShell 7.6 (VER-01).
+    [PSCustomObject]@{
+        WindowsPowerShell = $true -eq $runsOnWindowsPowerShell
+        PowerShell7 = $false -ne $targetsPowerShell7
+    }
 }
 
 $blockingFindingCount = 0

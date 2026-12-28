@@ -1184,6 +1184,23 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
                 }
             }
             @{
+                Reason = 'the file requires version 5.1 and the Core edition'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Get-Fixture.ps1' = "#requires -Version 5.1`n#requires -PSEdition Core`n`n<text>"
+                }
+            }
+            @{
+                Reason = 'a script beside it requires version 5.1 and the Core edition'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Main.ps1' = "#requires -Version 5.1`n#requires -PSEdition Core`n`n'text'"
+                    'Get-Fixture.ps1' = '<text>'
+                }
+            }
+            @{
                 Reason = 'a script for 7.6 is nearer than a manifest for 5.1'
                 File = 'Tools/Get-Fixture.ps1'
                 Tree = @{
@@ -1287,6 +1304,44 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
                 }
             }
             @{
+                Reason = 'a script for 7.6 is between a script for 5.1 and a manifest for the Desktop edition'
+                File = 'Tools/Run/Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; CompatiblePSEditions = @('Desktop') }"
+                    'Tools/Build.ps1' = "#requires -Version 7.6`n`n'text'"
+                    'Tools/Run/Main.ps1' = "#requires -Version 5.1`n`n'text'"
+                    'Tools/Run/Get-Fixture.ps1' = '<commands>'
+                }
+            }
+            @{
+                Reason = 'a manifest for version 5.1 without an edition is beside it and nothing names an edition'
+                File = 'Public/Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Public/Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'Public/Get-Fixture.ps1' = '<commands>'
+                }
+            }
+            @{
+                Reason = 'the file requires version 7.6 and the Desktop edition'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Get-Fixture.ps1' = "#requires -Version 7.6`n#requires -PSEdition Desktop`n`n<commands>"
+                }
+            }
+            @{
+                Reason = 'the manifest beside it has version 7.6 and only the Desktop edition'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = ("@{ ModuleVersion = '1.0.0'; PowerShellVersion = '7.6'; " +
+                        "CompatiblePSEditions = @('Desktop') }")
+                    'Get-Fixture.ps1' = '<commands>'
+                }
+            }
+            @{
                 Reason = 'a script for 7.6 is beside it under a manifest for the Desktop edition'
                 File = 'Tools/Get-Fixture.ps1'
                 Tree = @{
@@ -1357,6 +1412,34 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
                 Tree = @{
                     'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; CompatiblePSEditions = @('Desktop') }"
                     'Public/Get-Fixture.ps1' = "#requires -Version 5.1`n`n<commands>"
+                }
+            }
+            @{
+                Reason = 'the file and a script beside it require 5.1 under a manifest for the Desktop edition'
+                File = 'Public/Get-Fixture.ps1'
+                Tree = @{
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; CompatiblePSEditions = @('Desktop') }"
+                    'Public/Main.ps1' = "#requires -Version 5.1`n`n'text'"
+                    'Public/Get-Fixture.ps1' = "#requires -Version 5.1`n`n<commands>"
+                }
+            }
+            @{
+                Reason = 'a script beside it requires version 5.1 under a manifest for the Desktop edition'
+                File = 'Public/Get-Fixture.ps1'
+                Tree = @{
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; CompatiblePSEditions = @('Desktop') }"
+                    'Public/Main.ps1' = "#requires -Version 5.1`n`n'text'"
+                    'Public/Get-Fixture.ps1' = '<commands>'
+                }
+            }
+            @{
+                Reason = 'a manifest for version 5.1 and a script for the Desktop edition are beside it'
+                File = 'Get-Fixture.ps1'
+                Tree = @{
+                    '.git' = ''
+                    'Fixture.psd1' = "@{ ModuleVersion = '1.0.0'; PowerShellVersion = '5.1' }"
+                    'Main.ps1' = "#requires -PSEdition Desktop`n`n'text'"
+                    'Get-Fixture.ps1' = '<commands>'
                 }
             }
             @{
