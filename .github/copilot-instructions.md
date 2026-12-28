@@ -17,7 +17,7 @@ that you state. **MAY** is a permission.
 - Do not invent facts, such as module names, version numbers, measurements, links, or authors. Ask,
   or omit the fact.
 - When you can run commands, run PSScriptAnalyzer and the tests before you report the work as done.
-  Say what you ran.
+  For a folder, pass `-Recurse` to PSScriptAnalyzer. Say what you ran.
 
 ## Topic rules
 

@@ -42,8 +42,8 @@ PowerShell 7.6.11, and Windows PowerShell 5.1.
 5. Change the code that does the work. Then change the script that runs it. Then change the tests. The
    three sections with these names say how. In the mode "Standardize", also follow the section
    "Standardizing existing logging".
-6. Run PSScriptAnalyzer and the tests. Then run the script once. Read the log file that it
-   wrote.
+6. Run PSScriptAnalyzer and the tests. For a folder, pass `-Recurse` to PSScriptAnalyzer. Then run
+   the script once. Read the log file that it wrote.
 
 ## Standardizing existing logging
 
