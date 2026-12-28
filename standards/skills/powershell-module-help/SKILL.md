@@ -26,7 +26,9 @@ has the rules, and each command that the steps below use.
 4. For each command whose parameters changed, do these steps:
    1. Import the module.
    2. Run `Update-MarkdownCommandHelp`.
-   3. Update the module page.
+   3. Remove each parameter that the command no longer has, as the PlatyPS rules show. The update
+      keeps such a parameter.
+   4. Update the module page.
 
    Do not edit the syntax blocks or the parameter metadata by hand (PLT-03).
 5. Write the content:
