@@ -53,7 +53,8 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
    The installer writes these files:
    - `.github/scripts/Invoke-CredentialScan.ps1`. This script belongs to the standards, and later
      updates replace it.
-   - `.github/workflows/credential-scan.yml`.
+   - `.github/workflows/credential-scan.yml`. It scans each push to `main`. When the default branch
+     of the project has another name, set that name under `branches`.
    - The configuration of the scanner, in the root of the project.
 
    The workflow and the configuration belong to the project. The installer does not replace one that is
@@ -62,6 +63,8 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
    that a release cannot go out without the scan:
    1. Move the job from `credential-scan.yml` into that workflow, with its three `env` values.
    2. Remove the separate file.
+   3. Read the `on:` triggers of that workflow, because they now decide when the scan runs. Make sure
+      that it runs for a pull request and for a push to the default branch.
 
    Keep `fetch-depth: 0`. The script refuses a clone that does not have the whole history.
 5. Say these things to the user:
@@ -78,8 +81,13 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
    ```
 
    The script downloads the scanner. An application control policy can refuse to start a downloaded
-   program. Do not look for a way around the policy. Push the branch instead. Then read the result of
-   the workflow.
+   program. Do not look for a way around the policy. Read the result of the workflow instead:
+   - Read the `on:` triggers of the workflow that has the job. They decide what starts a run.
+   - The installed workflow runs for a pull request. There, a push of a branch that is not the
+     default branch starts no run.
+   - When a push of the branch starts a run, push the branch. In the installed workflow, it does so
+     when a pull request is open for the branch.
+   - Otherwise, ask the user before you open a pull request.
 7. Read each finding, as the section "Reading a finding" says, until the scan passes. Then report.
 
 ## A review for changes to the scan
@@ -93,6 +101,9 @@ When the project has more than one maintainer, offer to require a review for the
 /.github/scripts/Invoke-CredentialScan.ps1 @owner
 /.github/workflows/credential-scan.yml @owner
 ```
+
+When step 4 moved the job, the last entry names the workflow that has the job. An entry for a file
+that does not exist protects nothing.
 
 Put the entries after the other lines, because the last pattern that matches a file decides. Say
 that the entries require nothing until the branch rule "Require review from Code Owners" is on.
@@ -174,7 +185,8 @@ while the workflow of the project still names betterleaks 1. The scan then fails
 `has another major version`. betterleaks 2 accepts neither the configuration nor the ignore file of
 betterleaks 1. Thus change the three together, in one pull request:
 
-1. In `.github/workflows/credential-scan.yml`, set these two values:
+1. In `.github/workflows/credential-scan.yml`, or in the workflow that has the job (step 4), set
+   these two values:
    - `SCANNER_VERSION`, to the version that the scan script has for betterleaks.
    - `SCANNER_SHA256`, to the hash that the script has for the runner, which is `linux_x64` for
      `ubuntu-latest`.

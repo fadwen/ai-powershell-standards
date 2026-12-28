@@ -316,6 +316,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - Only the message decides the hint. The name of a test decided it too, so a test that names
     `Timeout` or `Connection` got that hint for each failure.
   - The hint for an empty `-ForEach` no longer matches a message that names `ForEach-Object`.
+- Five skills no longer omit a step or name a thing that a project can lack:
+  - `powershell-credential-scan` says that the workflow runs for a pull request and not for a push
+    of another branch. It names the workflow that has the job after the job moved, and reads the
+    triggers of that workflow. It sets the name of the default branch when that is not `main`.
+  - `powershell-review` and `powershell-security-review` pass `-Recurse` to PSScriptAnalyzer for a
+    folder. Without it, the files in subfolders were not read.
+  - `powershell-module-help` imports the module with `-Force` or in a new session before the check
+    with `Get-Help`. A session that read the help showed the help of the earlier build. The PlatyPS
+    rules say the same.
+  - `powershell-new-function` lists pipeline input and both outcomes of a `Test-` function among
+    the tests (TST-44, TST-41). `powershell-write-tests` names the same two rules.
 
 ## [2.1.0] - 2026-12-22
 

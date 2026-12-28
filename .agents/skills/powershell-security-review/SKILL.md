@@ -35,15 +35,17 @@ Unless it is already loaded, read `.github/instructions/powershell-security.inst
 
    The one exception is a credential store that meets SEC-54 or SEC-55. The section "Credential stores"
    below says how to check one.
-4. Run PSScriptAnalyzer. These rules of PSScriptAnalyzer cover part of this review:
+4. Run PSScriptAnalyzer. When you review a folder, pass `-Recurse` to each call, or PSScriptAnalyzer
+   reads only the files directly in that folder. These rules of PSScriptAnalyzer cover part of this
+   review:
    - `PSAvoidUsingPlainTextForPassword`.
    - `PSAvoidUsingConvertToSecureStringWithPlainText`.
    - `PSAvoidUsingUsernameAndPasswordParams`.
    - `PSAvoidUsingInvokeExpression`.
 
    A `SuppressMessageAttribute` hides a finding from that run. Thus list the suppressions with
-   `Invoke-ScriptAnalyzer -Path <path> -SuppressedOnly`. Read each one that names a security rule. Report it in each
-   of these cases:
+   `Invoke-ScriptAnalyzer -Path <path> -SuppressedOnly`, and read each one that names a security
+   rule. Report it in each of these cases:
    - It has no `Justification`.
    - The reason is missing, truncated, or no longer true of the code.
 5. To check a finding, read the full path from the input to the place where the code uses it. A match of

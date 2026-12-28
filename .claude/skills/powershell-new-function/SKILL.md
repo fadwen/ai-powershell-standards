@@ -42,6 +42,8 @@ Unless they are already loaded, read these files before you write code:
    - The documented output.
    - Each validation failure.
    - Each error path.
+   - Pipeline input: the piped call and the call by parameter (TST-44).
+   - Both outcomes of a `Test-` function (TST-41).
 
    Some paths continue past a failed item. Test such a path under `-ErrorAction Continue` and under
    `-ErrorAction Stop` (TST-41). Never call the function under test with `SilentlyContinue` or
