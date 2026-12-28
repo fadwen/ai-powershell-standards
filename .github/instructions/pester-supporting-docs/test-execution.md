@@ -371,26 +371,55 @@ if ($result.FailedCount -gt 0) {
     Write-Host ''
     Write-Host 'Failed tests:' -ForegroundColor Red
     foreach ($test in $result.Failed) {
-        $testError = $test.ErrorRecord[0]
         Write-Host "  - $($test.ExpandedPath)" -ForegroundColor Red
+        if ($test.ErrorRecord.Count -eq 0) {
+            # The setup of the block or of the file failed, and the error is on that block or file.
+            Write-Host '    Did not run: the setup of its block or of its file failed.' -ForegroundColor Red
+            continue
+        }
+
+        $testError = $test.ErrorRecord[0]
         Write-Host "    Error: $($testError.Exception.Message)" -ForegroundColor Red
 
-        $hint = Get-TroubleshootingHint -TestName $test.Name -ErrorRecord $testError
+        $hint = Get-TroubleshootingHint -ErrorRecord $testError
         if ($hint) {
             Write-Host "    Hint: $hint" -ForegroundColor Cyan
         }
     }
 }
 
-# Files that failed discovery or setup. Such a file adds nothing to FailedCount, so a suite can
-# report 0 failed tests while whole files never ran.
+# Blocks whose setup or teardown failed. After a failed setup, the tests of the block did not run
+# and have no error of their own.
+if ($result.FailedBlocksCount -gt 0) {
+    Write-Host ''
+    Write-Host 'Failed blocks (setup or teardown errors):' -ForegroundColor Red
+    foreach ($block in $result.FailedBlocks) {
+        Write-Host "  - $($block.ExpandedPath)" -ForegroundColor Red
+        foreach ($blockError in $block.ErrorRecord) {
+            Write-Host "    $($blockError.Exception.Message)" -ForegroundColor Red
+
+            $hint = Get-TroubleshootingHint -ErrorRecord $blockError
+            if ($hint) {
+                Write-Host "    Hint: $hint" -ForegroundColor Cyan
+            }
+        }
+    }
+}
+
+# Files that failed discovery, setup, or teardown. A file that failed discovery adds nothing to
+# FailedCount, so a suite can report 0 failed tests while whole files never ran.
 if ($result.FailedContainersCount -gt 0) {
     Write-Host ''
-    Write-Host 'Failed files (discovery or setup errors):' -ForegroundColor Red
+    Write-Host 'Failed files (discovery, setup, or teardown errors):' -ForegroundColor Red
     foreach ($container in $result.FailedContainers) {
         Write-Host "  - $($container.Item)" -ForegroundColor Red
         foreach ($containerError in $container.ErrorRecord) {
             Write-Host "    $($containerError.Exception.Message)" -ForegroundColor Red
+
+            $hint = Get-TroubleshootingHint -ErrorRecord $containerError
+            if ($hint) {
+                Write-Host "    Hint: $hint" -ForegroundColor Cyan
+            }
         }
     }
 }
@@ -597,7 +626,9 @@ function Test-TestEnvironment {
 ### Failure Hints
 
 For each failed test, the runner prints the error. When it knows the message, it also prints a hint.
-Add the messages that occur often in the project.
+It does the same for each block whose setup or teardown failed, and for each file that failed
+discovery, setup, or teardown. A test whose block or file failed setup did not run and has no error
+of its own, and the runner says so. Add the messages that occur often in the project.
 
 ```powershell
 # Tests/TestRunnerHelpers.ps1
@@ -605,9 +636,6 @@ function Get-TroubleshootingHint {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory)]
-        [string]$TestName,
-
         # Not named $Error: that name belongs to an automatic variable (STY-13).
         [Parameter(Mandatory)]
         [System.Management.Automation.ErrorRecord]$ErrorRecord
@@ -619,16 +647,19 @@ function Get-TroubleshootingHint {
         'Permission' = 'Run as administrator or check file permissions.'
         'Memory' = 'Increase available memory or optimize the code.'
         'Timeout' = 'Increase timeout values or optimize performance.'
-        'not recognized' = 'Command not found. In Pester 6 each test file imports its own modules.'
-        'ForEach' = 'An empty -ForEach fails discovery in Pester 6. Build test data in BeforeDiscovery.'
         'Assert-Mock' = 'Assert-MockCalled was removed in Pester 6. Use Should -Invoke or Should-Invoke.'
+        'not recognized' = 'Command not found. In Pester 6 each test file imports its own modules.'
+        'for -ForEach' = 'An empty -ForEach fails discovery in Pester 6. Build test data in BeforeDiscovery.'
         'to measure or a' = 'Pipe the script block, not its result, to Should-BeFasterThan.'
     }
 
+    # Only the message decides the hint. The name of a test or the path of a file says what is
+    # tested, not what failed. The function returns the first hint that matches. The message for
+    # Assert-MockCalled can also say "not recognized", so its hint comes before the hint for a
+    # command that was not found.
     $message = $ErrorRecord.Exception.Message
     foreach ($keyword in $hints.Keys) {
-        $pattern = [regex]::Escape($keyword)
-        if ($message -match $pattern -or $TestName -match $pattern) {
+        if ($message -match [regex]::Escape($keyword)) {
             return $hints[$keyword]
         }
     }
@@ -912,6 +943,7 @@ if ($result.Result -ne 'Passed') {
 | `Pester Should -Be syntax is disabled` | `Should.DisableV5` is set and the file uses the `Should -Be` style. |
 | `Expected a [scriptblock] to measure or a [timespan] to compare` | `Should-BeFasterThan` or `Should-BeSlowerThan` received something else. Pipe the script block. |
 | `No test files were found and no scriptblocks were provided` | `Run.Path` names a folder without test files, or `Run.ExcludePath` removed them all. |
+| `The term 'Assert-MockCalled' is not recognized`, or another message that names `Assert-MockCalled` | `Assert-MockCalled` was removed in Pester 6. When an older Pester is installed, PowerShell finds the command there, and the message is different. Use `Should-Invoke`. |
 | `CommandNotFoundException` for a helper function | Another test file dot-sourced the helper, or the top level of a setup file did. |
 
 ## Checking Structure Without Running Tests
