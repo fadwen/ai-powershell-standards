@@ -226,6 +226,30 @@ infer two things:
 - Output types come from `[OutputType()]` on the function.
 - The update shows wildcard support only when the parameter has `[SupportsWildcards()]`.
 
+The update does not remove a parameter that the command no longer has. After a rename, the
+Markdown has the old parameter and the new one. When a command loses `SupportsShouldProcess`, the
+Markdown keeps `Confirm` and `WhatIf`. A second update changes nothing. Remove such a parameter with
+PlatyPS, here for the command `Get-Thing`:
+
+```powershell
+$commonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters
+$actual = @((Get-Command -Name Get-Thing).Parameters.Keys |
+        Where-Object { $commonParameters -notcontains $_ })
+
+$help = Import-MarkdownCommandHelp -Path ./docs/ModuleName/Get-Thing.md
+$stale = @($help.Parameters | Where-Object { $actual -notcontains $_.Name })
+foreach ($parameter in $stale) {
+    $null = $help.Parameters.Remove($parameter)
+}
+$null = $help | Export-MarkdownCommandHelp -OutputFolder ./docs -Force
+```
+
+The export writes `./docs/ModuleName/Get-Thing.md` again without the sections of those parameters,
+and keeps the written text of the other sections. For a file with no such parameter, it wrote the
+same bytes. `New-MarkdownCommandHelp -Force` also removes the parameter, but it replaces the written
+text with placeholders. This was measured with Microsoft.PowerShell.PlatyPS 1.0.4 on PowerShell
+7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1.
+
 A command that you added since the last run has no Markdown to update. Run `New-MarkdownCommandHelp`
 for it, or generate into the same folder again. Without `-Force`, `New-MarkdownCommandHelp` does not
 change an existing file, and a warning names each file that the command skipped.
@@ -353,7 +377,8 @@ foreach ($commandName in $exported) {
             Sort-Object)
 
     if (($documented -join ',') -ne ($actual -join ',')) {
-        throw "The documented parameters of $commandName are out of date. Run the help update."
+        $lists = "Markdown: $($documented -join ', '). Command: $($actual -join ', ')."
+        throw "The documented parameters of $commandName differ from its parameters. $lists"
     }
 }
 ```
@@ -363,6 +388,10 @@ and the paging parameters into the Markdown as parameters of their own, so both 
 check thus also fails when a command gains or loses `SupportsShouldProcess`. This was measured with
 Microsoft.PowerShell.PlatyPS 1.0.4 on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell
 5.1.
+
+The message names both lists, because the correction depends on which list has the extra parameter.
+`Update-MarkdownCommandHelp` adds a parameter that only the command has. It does not remove a
+parameter that only the Markdown has. "Updating after the module changes" shows how to remove one.
 
 `Compare-CommandHelp` is not suitable for this check. It writes a line for every property that it
 inspects, so it returns output even when the two sides are identical.

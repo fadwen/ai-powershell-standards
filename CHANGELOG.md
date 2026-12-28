@@ -310,6 +310,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `SupportsShouldProcess`. It removed `Confirm` and `WhatIf` from the parameters of the command but
   not from those of the Markdown, so it failed for each such command. It now omits only the common
   parameters, and also fails when a command gains or loses `SupportsShouldProcess`.
+  - The message of the check names both lists of parameters.
+  - `Update-MarkdownCommandHelp` keeps a parameter that the command no longer has. The PlatyPS
+    rules show how to remove one with PlatyPS and keep the written text.
+  - The `powershell-module-help` skill has that step.
 - Two samples of the test templates follow their rules. The integration test of a missing thing
   passes `-ErrorAction Continue` (TST-17, TST-19). The security test that asserts no prompt mocks
   `Read-Host` as well as `Get-Credential` (SEC-05).
