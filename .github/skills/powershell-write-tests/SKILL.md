@@ -23,7 +23,7 @@ has the rules, a complete test file, and a table of how the assertions behave.
    - Each validation failure.
    - Each error path.
    - Pipeline input: the piped call and the call by parameter (TST-44).
-   - Both outcomes of a `Test-` function.
+   - Both outcomes of a `Test-` function (TST-41).
 
    Some paths continue past a failed item. List such a path two times: under `-ErrorAction Continue`
    and under `-ErrorAction Stop` (TST-41).
