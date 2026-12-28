@@ -5,8 +5,8 @@ function Import-TemplateSetting {
 
     .DESCRIPTION
     Reads Configuration/DefaultConfiguration.psd1 from the module folder and returns its content.
-    The file is read each time the function is called. A file that cannot be read is a terminating
-    error.
+    The function reads the file each time a caller calls it. A file that it cannot read is a
+    terminating error.
 
     .EXAMPLE
     $settings = Import-TemplateSetting

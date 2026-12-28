@@ -43,7 +43,7 @@ function Get-BasicServerInfo {
     .OUTPUTS
     Example.ServerInfo. An object with ComputerName, OperatingSystem, Version, Architecture,
     LastBootTime, UptimeDays, Manufacturer, Model, Domain, TotalMemoryGB, LogicalProcessors, and
-    RunningServices properties. RunningServices is empty unless IncludeServices is specified.
+    RunningServices properties. RunningServices is empty unless the caller passes IncludeServices.
     #>
     [CmdletBinding()]
     [OutputType('Example.ServerInfo')]

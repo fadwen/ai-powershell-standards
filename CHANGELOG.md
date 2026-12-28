@@ -236,6 +236,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The help of the module example under `powershell-standards/Examples/Module-Structure-Example/`
   says that `Get-ExampleData` returns its objects, where it said "emits". The help of the examples
   under `standards/examples/` already says "returns". The compiled help is built again.
+- The help of `Import-TemplateSetting` in the module template and of `Get-BasicServerInfo` in the
+  worked examples names what does the action in three more sentences. No code changed.
 - The evidence files for the style rules and the function rules follow the writing profile. They
   had 18 sentences of more than 25 words. Each version, each condition, and each result is the
   same. The baseline of the prose check is now empty.
