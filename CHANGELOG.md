@@ -300,8 +300,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   file whose hashtable has no key. PSScriptAnalyzer takes such a file for a module manifest.
 - `Tools/Test-StandardsCompliance.ps1` reports a missing byte order mark (STY-36) only for a file
   that runs on Windows PowerShell 5.1. It reported one for each file with a character that is not
-  ASCII, also for a file that requires PowerShell 7.6. The `#requires -Version` line of the file
-  decides, and then the nearest module manifest (VER-02).
+  ASCII, also for a file that requires PowerShell 7.6. The `#requires` line of the file decides.
+  - A file without one takes the nearest declaration, in its folder or in a folder above. That is
+    a module manifest, or the `#requires` line of a script (VER-01, VER-02).
+  - The check reads only the `PowerShellVersion` and `CompatiblePSEditions` keys of a manifest. A
+    manifest that does not parse, or whose value for one of them is not a constant, keeps the
+    finding.
 - Two samples of the test templates follow their rules. The integration test of a missing thing
   passes `-ErrorAction Continue` (TST-17, TST-19). The security test that asserts no prompt mocks
   `Read-Host` as well as `Get-Credential` (SEC-05).
