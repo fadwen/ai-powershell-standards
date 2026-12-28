@@ -298,6 +298,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the example to copy.
 - `Tools/Test-StandardsCompliance.ps1` does not report `PSMissingModuleManifestField` for a data
   file whose hashtable has no key. PSScriptAnalyzer takes such a file for a module manifest.
+- Two samples of the test templates follow their rules. The integration test of a missing thing
+  passes `-ErrorAction Continue` (TST-17, TST-19). The security test that asserts no prompt mocks
+  `Read-Host` as well as `Get-Credential` (SEC-05).
+- Statements in four Pester guides are corrected:
+  - The unit test template names each part of TST-41.
+  - The performance test template says which tests save a figure, and which tests the warm-up
+    covers.
+  - The configuration guide says that Pester accepts the value `Minimal`.
+  - The test data guide names the condition of TST-48 for a shared setup file, in two places.
 
 ## [2.1.0] - 2026-12-22
 

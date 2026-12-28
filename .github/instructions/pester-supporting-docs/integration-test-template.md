@@ -152,7 +152,7 @@ Describe 'Get-Thing with the real service' -Tag 'Integration', 'SystemIntegratio
     }
 
     It 'Should report a thing that does not exist as one non-terminating error' {
-        $output = Get-Thing -Name 'no-such-thing' -ServiceUri $serviceUri 2>&1
+        $output = Get-Thing -Name 'no-such-thing' -ServiceUri $serviceUri -ErrorAction Continue 2>&1
         $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
 
         $output | Should-BeCollection -Count 1

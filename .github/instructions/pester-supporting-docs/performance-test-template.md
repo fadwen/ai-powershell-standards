@@ -390,8 +390,9 @@ $elapsed | Should-BeLessThan ([timespan]::FromSeconds(5))
 ### Measurements Are Made Stable
 
 - `BeforeAll` builds the input once. The file makes one call before any measurement.
-- `BeforeEach` warms the function up again and forces a garbage collection. Every timing test thus
-  starts from the same state.
+- The `BeforeEach` of the context `Execution time baselines` warms the function up again and forces
+  a garbage collection. Every test of that context thus starts from the same state. The tests of
+  the other contexts have no such block.
 - The baseline test runs several iterations and asserts the average and the maximum. The maximum can
   be at most half more than the baseline.
 - The scaling test uses the best of several runs instead. The minimum is the better figure for a
@@ -449,10 +450,22 @@ The temporary-file test counts the files that appeared in the temporary folder d
 
 ### Metrics Are Saved And Compared
 
-Each test adds its figure to `$performanceMetrics`. The top-level `AfterAll` writes the figures to a
-JSON file in `Tests/Results`, one file for each run. The saved files are the history that the
-regression guidelines below use. `performance-baselines.psd1` contains the baseline that a test
-compares with.
+These tests add figures to `$performanceMetrics`:
+
+| Test | Figure |
+| --- | --- |
+| `Should stay within the baseline across iterations` | `AverageMilliseconds`, `MaximumMilliseconds` |
+| `Should scale efficiently with data volume` | `ScalingEfficiency` |
+| `Should maintain consistent performance across iterations` | `CoefficientOfVariation` |
+| `Should maintain a reasonable memory footprint` | `MemoryUsedMB` |
+| `Should achieve the minimum throughput` | `ThingsPerSecond` |
+| `Should use CPU resources efficiently` | `ProcessorPercent` |
+
+The processor test saves no figure when it marks itself as skipped. The other tests save no figure.
+
+The top-level `AfterAll` writes the figures to a JSON file in `Tests/Results`, one file for each
+run. The saved files are the history that the regression guidelines below use.
+`performance-baselines.psd1` contains the baseline that a test compares with.
 
 A shared helper can also build the large input. See
 [Test Data Management Guide](./test-data-guide.md#performance-test-data).
