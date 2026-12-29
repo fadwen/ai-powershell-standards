@@ -28,11 +28,11 @@ The tests include these checks:
 Thus this one script is the whole gate.
 
 .PARAMETER RepositoryRoot
-Folder whose tests are run. The default is the repository that contains this script.
+Folder whose tests the script runs. The default is the repository that contains this script.
 
 .PARAMETER CoveragePath
-Files whose coverage is measured. The default is the scripts under Tools, standards/examples, and
-powershell-standards/Examples. The default omits test files and this script. The negative example,
+Files whose coverage the script measures. The default is the scripts under Tools, standards/examples,
+and powershell-standards/Examples. The default omits test files and this script. The negative example,
 Documentation/Anti-Patterns/Test-QualityGates.ps1, is in none of these folders.
 
 .PARAMETER MinimumCoverage
