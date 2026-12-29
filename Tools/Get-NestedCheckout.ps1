@@ -76,7 +76,7 @@ while ($pendingFolders.Count -gt 0) {
         }
     } catch {
         # The user may not enter this folder, or may not list it, so it must not stop the caller. A
-        # checkout at or below it is not known, and the caller does not leave it out.
+        # checkout at or below it is not known, and the caller does not omit it.
         $reason = $_.Exception.GetBaseException().Message
         Write-Warning "The folder '$folderPath' was not searched for checkouts. $reason"
         continue

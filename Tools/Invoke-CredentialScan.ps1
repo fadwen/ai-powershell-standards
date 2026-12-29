@@ -427,8 +427,8 @@ try {
 
         # betterleaks takes a configuration, an ignore file, a key for its fingerprints, and the
         # switches for validation from environment variables, and gitleaks takes a configuration
-        # from one when it is given none. A value that a scanner leaves out that way is in no count
-        # of this script, so the scanner runs without the variables that start with its name.
+        # from one when it is given none. A value that a scanner omits that way is in no count of
+        # this script, so the scanner runs without the variables that start with its name.
         $savedVariables = @{}
         if ($isLeaksFamily) {
             foreach ($variable in Get-ChildItem -Path "Env:$($Scanner.ToUpperInvariant())_*") {
@@ -470,7 +470,7 @@ try {
                 try {
                     $entry = $line | ConvertFrom-Json -ErrorAction Stop
                 } catch [System.ArgumentException] {
-                    # Not a JSON line after all, so it cannot be a finding. The script leaves it out all
+                    # Not a JSON line after all, so it cannot be a finding. The script omits it all
                     # the same.
                     continue
                 }
@@ -495,9 +495,8 @@ try {
         }
     }
 
-    # trufflehog reads the .git folder as files unless the exclude file leaves it out, and would
-    # report there what the history scan already reports. The script adds the paths that the project
-    # leaves out.
+    # trufflehog reads the .git folder as files unless the exclude file omits it, and would report
+    # there what the history scan already reports. The script adds the paths that the project omits.
     $excludeFile = $null
     if (-not $isLeaksFamily) {
         $excludeLines = @(
@@ -526,8 +525,8 @@ try {
         $reportPath = Join-Path -Path $workPath -ChildPath "report-$([guid]::NewGuid().ToString('N')).json"
         if ($isBetterleaks) {
             # The file scan reads a .git folder as files, and would report there what the history
-            # scan reports. No option leaves a path out, so the script gives the scan every item of
-            # the folder but that one.
+            # scan reports. No option omits a path, so the script gives the scan every item of the
+            # folder but that one.
             $targets = @($Target)
             if ($Source -eq 'Files') {
                 $targets = @(
@@ -723,10 +722,10 @@ try {
     # --- The probe -----------------------------------------------------------------------------
 
     # The script puts the values together from parts, so that no file of the repository holds one,
-    # this script included. There are four values of each form, because a scanner leaves out a
-    # random value now and then: trufflehog 3.100.1 did not report 2 to 7 of 1,500 values of the
-    # first form and 1 to 4 of 1,500 of the second, in four runs. A rule that reports one of its
-    # four values has shown that it works.
+    # this script included. There are four values of each form, because a scanner omits a random
+    # value now and then: trufflehog 3.100.1 did not report 2 to 7 of 1,500 values of the first form
+    # and 1 to 4 of 1,500 of the second, in four runs. A rule that reports one of its four values
+    # has shown that it works.
     $probePath = Join-Path -Path $workPath -ChildPath 'probe'
     $null = New-Item -Path $probePath -ItemType Directory -Force
     $probeLines = foreach ($index in 1..4) {
@@ -761,14 +760,13 @@ try {
     $configuredOut = [System.Collections.Generic.List[object]]::new()
     $ignoredTotal = 0
 
-    # The script measures what a configuration of betterleaks or gitleaks leaves out, and does not
-    # read it from its text: the same setting can be written as a quoted key, a dotted key, an
-    # inline table, or a table header with spaces, each scanner has settings that the other does not
-    # know, and a filter of betterleaks is an expression. A second scan without the configuration
-    # reports what the built-in rules find, and a place that only that scan reports is one that the
-    # configuration leaves out. A file whose every line is a title, the [extend] header, or
-    # useDefault = true leaves nothing out, so the script does not scan a project with such a file
-    # twice.
+    # The script measures what a configuration of betterleaks or gitleaks omits, and does not read
+    # that from the text of the configuration: the same setting can be written as a quoted key, a
+    # dotted key, an inline table, or a table header with spaces, each scanner has settings that the
+    # other does not know, and a filter of betterleaks is an expression. A second scan without the
+    # configuration reports what the built-in rules find, and a place that only that scan reports is
+    # one that the configuration omits. A file whose every line is a title, the [extend] header, or
+    # useDefault = true omits nothing, so the script does not scan a project with such a file twice.
     #
     # The second scan names a configuration of its own, which holds the built-in rules and
     # nothing else. Without --config, gitleaks reads .gitleaks.toml from the folder that it
@@ -815,11 +813,11 @@ try {
         }
     }
 
-    # --- What the project leaves out -----------------------------------------------------------
+    # --- What the project omits ----------------------------------------------------------------
 
     # The ignore file and the configuration come from the commit that is scanned, so a change can
-    # leave out the finding that it adds. Every run that completes says how much is left out, so
-    # that a list that grows shows in the log of the run.
+    # omit the finding that it adds. Every run that completes says how much is omitted, so that a
+    # list that grows shows in the log of the run.
     $leftOut = [System.Collections.Generic.List[string]]::new()
     $countEntries = {
         param([string]$Path)
