@@ -246,11 +246,6 @@ in the standards repository, under `standards/examples`:
 
 <!-- include: standards/examples/Get-PagedResponse.ps1 -->
 
-The function ran on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1. It reports the
-redirect as `PageRedirected` on all three versions, where the errors of the cmdlet differ. A body
-with the content type `application/vnd.api+json` arrives as text, where `Invoke-WebRequest` returns
-bytes.
-
 **SEC-10.** Arguments that are passed as an array reach a native executable as separate arguments,
 so input cannot add switches or commands:
 
@@ -302,8 +297,7 @@ check does not go that far. `GetInvalidFileNameChars()`, which SEC-17 names, ret
 platform that the code runs on, and `a:b` is refused on Windows only. A project that writes names on
 Linux for use on Windows checks the characters against a list of its own.
 
-A path parameter has no length limit (SEC-16). On Windows, a path of 40,000 characters fails with an
-error when a command reads or writes it.
+A path parameter has no length limit (SEC-16).
 
 **SEC-11.** The exception for a command line that is run as it is depends on its rights: the user
 who supplies it could run it themselves. A service, a scheduled task, or an endpoint that runs a
@@ -380,9 +374,27 @@ function Test-PathInRoot {
         [string]$ChildPath
     )
 
+    # GetFullPath() resolves a root that is not a full path against the current directory of the
+    # process, which is not the folder that the caller means. The function refuses such a root, as
+    # it refuses each path that it cannot judge. IsPathRooted() does not make this check: it
+    # accepts 'R:' and '\'. Windows PowerShell 5.1 does not have IsPathFullyQualified().
+    $separator = [System.IO.Path]::DirectorySeparatorChar
+    $isFullRoot = if ($separator -eq '\') {
+        $Root -match '^([A-Za-z]:[\\/]|[\\/]{2}[^\\/])'
+    } else {
+        $Root.StartsWith('/')
+    }
+    if (-not $isFullRoot) {
+        $exception = [System.ArgumentException]::new('The root is not a full path. The path was not checked.')
+        $category = [System.Management.Automation.ErrorCategory]::InvalidArgument
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $exception, 'RootNotFullPath', $category, $Root)
+        $PSCmdlet.WriteError($errorRecord)
+        return $false
+    }
+
     $isInside = $false
     try {
-        $separator = [System.IO.Path]::DirectorySeparatorChar
         $rootFull = [System.IO.Path]::GetFullPath($Root).TrimEnd($separator) + $separator
         $candidate = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, $ChildPath))
         $comparison = if ($separator -eq '\') {
@@ -428,17 +440,18 @@ function Test-PathInRoot {
 }
 ```
 
-`Root` must already be an absolute path, and it can be the root of a drive, written `R:\`. When
-`Root` is not a full path, such as `.`, `R:`, or `\`, the function looks at another folder. It can
-then answer `$true` for a link. The function returns `$false` for `..\secret.txt`, for an absolute
+`Root` is a full path, and it can be the root of a drive, written `R:\`. The function refuses a
+`Root` that is not a full path, such as `.`, `R:`, or `\`: it answers `$false` and writes an error.
+`GetFullPath()` resolves such a root against the current directory of the process, which
+`Set-Location` does not change (STY-31). Without the check, the function looks at another folder and
+can answer `$true` for a link. The function returns `$false` for `..\secret.txt`, for an absolute
 path outside the root, and for a sibling folder whose name starts with the root's name.
 
 The comparison of the two texts is not enough. On Windows, a junction inside the root can point to a
-folder outside it. The comparison alone answers that `<junction>\a.txt` is inside the root, but a
-file written to that path is created in the other folder. With the loop, the function returns
-`$false` for each path through a junction, also when the target of the junction no longer exists. It
-returns `$true` for a path where nothing exists yet. It does not look at the parts of the root
-itself, so a root that is reached through a junction is still a root.
+folder outside it. The comparison alone answers that a path through it is inside the root. With the
+loop, the function returns `$false` for each path through a junction, also when the target of the
+junction no longer exists. It returns `$true` for a path where nothing exists yet. It does not look
+at the parts of the root itself, so a root that is reached through a junction is still a root.
 
 The function answers `$false` when it cannot look, and reports why with a non-terminating error. It
 does so for a junction whose attributes the caller has no right to read, and for a path that
@@ -450,18 +463,8 @@ The answer is `$false` and not a terminating error, because the function is a gu
 in the condition of an `if` calls `$PSCmdlet.ThrowTerminatingError()`, only that `if` statement ends.
 The caller then continues, unless its own error preference is `Stop` (ERR-24).
 
-A caller without `try` can have the call in `if (-not (Test-PathInRoot ...)) { return }` and then
-read the file. After a terminating error, that caller read a file behind a junction that the function
-could not look at. `-ErrorAction Stop` on the call did not prevent it. Only the preference `Stop` in
-the script did. When the function answered `$false` and wrote the error, that caller refused, or the
-script ended and read nothing.
-
 The function still reports the failure (ERR-13). The answer that the caller receives is the one that
 changes nothing (STY-52).
-
-The walk starts at the root as it was resolved, with its separator. On Windows PowerShell 5.1,
-`[System.IO.Path]::Combine('R:', 'out')` is `R:out`, a path relative to the current directory of
-that drive. A walk that starts at `R:` thus looks at the wrong folder.
 
 The function does not see a hard link, because a hard link has no reparse attribute. On Windows, the
 function returns `$true` for a file inside the root that is a hard link to a file outside it. A

@@ -295,6 +295,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   checkout itself, such as a folder of clones, they omit nothing. Both use the new
   `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a clone, or a submodule by its `.git`
   item.
+- The SEC-12 sample `Test-PathInRoot` refuses a root that is not a full path, such as `.`, `R:`, or
+  `\`. It answers `$false` and writes an error. Before, it checked another folder than the caller
+  meant, and it could answer `$true` for a path through a link.
 - PLT-09 has a fourth case: the project commits `en-US/`, and the committed help file differs from
   a build of the Markdown. The note "The CI drift gate" has a sample that makes the comparison. The
   two checks that the note already had read the Markdown and the module only, so stale compiled
