@@ -81,9 +81,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The notes of TST-18, TST-19, and TST-40 retell fewer measurements, to keep the Pester rules
-  within their size budget. The example run of TST-18, the third test of TST-19, and the paths of
-  the TST-40 measurement are in the evidence file for the Pester rules. No rule ID and no other
-  requirement changed.
+  within their size budget. The evidence file for the Pester rules has the example run of TST-18,
+  the third test of TST-19, and the paths of TST-40. No rule ID and no other requirement changed.
 - The notes of SEC-09, SEC-12, and SEC-16 retell fewer measurements, to keep the security rules
   within their size budget. These left the notes: the run of the SEC-09 sample, the credential
   passed as `-Credential` alone, and the path of 40,000 characters. So did the caller without
