@@ -300,9 +300,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   two checks that the note already had read the Markdown and the module only, so stale compiled
   help passed them.
 - The `powershell-logging` skill says how a script without a manifest declares PSFramework, with a
-  `#requires -Modules` line. It tells the agent to read the state of the `filesystem` provider
-  before the instruction to disable the provider. Step 1 and the section "Report" now agree about a
-  failed import: the agent continues only when the user asks.
+  `#requires -Modules` line. In the script and in a test, the agent reads the state of the
+  `filesystem` provider before it disables the provider. Step 1, step 6, and the section "Report"
+  now agree about a failed import. The agent continues only when the user asks, and it names the
+  checks that it could not run. The section "The tests" names the stand-in for `Write-PSFMessage`
+  that lets the unit tests run without the module.
 - The core rules and the `powershell-logging` skill pass `-Recurse` to PSScriptAnalyzer for a
   folder, as the review skills do. The note "PSScriptAnalyzer settings" of the CI rules says what
   the switch is for. Without it, the files in subfolders were not read.
