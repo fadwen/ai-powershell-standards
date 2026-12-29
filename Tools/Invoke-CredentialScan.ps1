@@ -866,8 +866,8 @@ try {
     Remove-Item -LiteralPath $workPath -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# A run that left nothing out writes the line too. Without it the log of a passing run is empty, and
-# a reader cannot tell a scan that left nothing out from a step that did nothing. After a failed
+# A run that omitted nothing writes the line too. Without it the log of a passing run is empty, and
+# a reader cannot tell a scan that omitted nothing from a step that did nothing. After a failed
 # scan the count misses what that scan would have reported, so the script writes no count, and the
 # error that follows says why.
 if ($problems.Count -eq 0) {
