@@ -12,7 +12,7 @@ the rules, a workflow for pull requests, and a workflow for publishing.
 
 1. Look at what exists: the workflow files, a build script, the test folder, and the module manifest.
    When an existing workflow already runs the checks of the project, extend it. Do not add a second one
-   that does the same job. In a workflow that you extend, check the PSScriptAnalyzer step as step 3
+   that does the same job. In a workflow that you extend, make the PSScriptAnalyzer step do what step 3
    says.
 2. Find what the project supports in its manifest and its `#requires` lines:
    - PowerShell 7.6 only, or Windows PowerShell 5.1 as well.
@@ -24,7 +24,8 @@ the rules, a workflow for pull requests, and a workflow for publishing.
    - It installs PSScriptAnalyzer and Pester at fixed versions.
    - It runs PSScriptAnalyzer, and fails when there is a finding. For a folder, the call passes
      `-Recurse`. Without it, PSScriptAnalyzer reads only the files directly in that folder. `-Path`
-     names the folder itself, not a pattern such as `*.ps1`.
+     names the folder itself, not a pattern such as `*.ps1`. A severity list names `ParseError`
+     (CIC-01).
    - It runs the test gate.
 4. Put the test gate in a script in the repository, so that developers can run the same check locally.
    Unless the project keeps its build scripts in another folder, name the script
