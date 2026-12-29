@@ -20,9 +20,10 @@ PowerShell 7.6.11, and Windows PowerShell 5.1.
 
 ## Steps
 
-1. Check that PSFramework loads, with `Import-Module -Name PSFramework`. When the import fails, stop.
-   Report the failure. Do not look for a way around an application control policy. When the code runs on other
-   computers, ask if they have such a policy.
+1. Check that PSFramework loads, with `Import-Module -Name PSFramework`. When the import fails, stop
+   and report the failure. Continue only when the user then asks for the code without a loaded
+   module. You cannot run that code, so it is untested. Do not look for a way around an application
+   control policy. When the code runs on other computers, ask if they have such a policy.
 
    The assembly of PSFramework is not signed. Windows Smart App Control refuses the import with "An
    Application Control policy has blocked this file". Another application control policy can do the
@@ -103,6 +104,8 @@ messages go.
   - In the manifest of a module, list `@{ ModuleName = 'PSFramework'; ModuleVersion = '1.15.479' }` in
     `RequiredModules`. Use the version that the project tested (MOD-04). An import of the module then
     loads PSFramework.
+  - In a script that has no manifest, write the same hashtable in a `#requires -Modules` line at the
+    top of the script. The script then does not start without PSFramework.
   - Name PSFramework in the requirements of the README (RDM-02).
   - Install it at a fixed version in CI (CIC-02).
 
@@ -197,15 +200,16 @@ function Get-FolderSize {
 
 ## The script that runs the code
 
-- Disable the provider with the name `filesystem` for the run. It is on by default, and it writes to the
+- Read `(Get-PSFLoggingProvider -Name filesystem).Enabled` first. Then disable the provider with the
+  name `filesystem` for the run. It is on by default, and it writes to the
   profile of the account:
   - On PowerShell 7, it writes each message, also one that is not shown. The entry has the computer name,
     the path of the script, and the target.
   - On PowerShell 7 and on Windows PowerShell 5.1, it writes each error as an XML file. The file has the
     computer name and the script stack trace (SEC-06).
 - Restore the state of the provider. The provider belongs to the whole process, and other code in the
-  same session can use it. Before you disable it, read `(Get-PSFLoggingProvider -Name filesystem).Enabled`. When it
-  was enabled, enable it again in `finally`. The messages of the run did not reach the provider
+  same session can use it. When the state that you read first was enabled, enable the provider again
+  in `finally`. The messages of the run did not reach the provider
   afterwards. PowerShell 7 creates an empty file in the profile when you enable the provider again.
 - Enable one instance of the `logfile` provider, with these settings:
   - A full path (STY-31). `%Date%` in the file name gives one file for each day. It is the local date,
@@ -344,7 +348,8 @@ try {
 
 ## Report
 
-When PSFramework did not load, say plainly that the code is untested for that reason. Say these things:
+When PSFramework did not load and the user asked you to continue, say plainly that the code is
+untested for that reason. Say these things:
 
 - Which mode applied, and what step 2 found.
 - Which files you changed.
