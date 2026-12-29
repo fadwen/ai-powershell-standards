@@ -525,12 +525,12 @@ $testKnownFile = {
 # Lists the files that a pattern such as 'folder/powershell-*/SKILL.md' names, one folder at a time.
 # A folder that does not exist gives no files. A folder that the script cannot list ends the script,
 # where Get-ChildItem with the pattern as its -Path, or with -Filter, gives no files and no error
-# (STY-52). The listing leaves hidden files out, as a wildcard path leaves them out, so the script
-# does not remove a file that someone hid. The listing finds a folder that the pattern names in
-# full, hidden or not, which is how it reaches .github and .claude on Linux and macOS, where a
-# leading dot hides an item. The asterisk is the only wildcard. The listing matches a name by its
-# characters and not with -like, so it does not enter a folder whose name only looks like one of the
-# pattern, and $testSpelling decides for a name that differs from the pattern by case.
+# (STY-52). The listing omits hidden files, as a wildcard path omits them, so the script does not
+# remove a file that someone hid. The listing finds a folder that the pattern names in full, hidden
+# or not, which is how it reaches .github and .claude on Linux and macOS, where a leading dot hides
+# an item. The asterisk is the only wildcard. The listing matches a name by its characters and not
+# with -like, so it does not enter a folder whose name only looks like one of the pattern, and
+# $testSpelling decides for a name that differs from the pattern by case.
 $findPatternFile = {
     param(
         [string]$Root,

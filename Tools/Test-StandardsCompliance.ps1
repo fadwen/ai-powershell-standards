@@ -496,7 +496,7 @@ foreach ($file in $files) {
     $parseErrors = $null
     $ast = [Parser]::ParseFile($filePath, [ref]$tokens, [ref]$parseErrors)
 
-    # Functions, leaving out class methods, which cannot be advanced functions.
+    # Functions, omitting class methods, which cannot be advanced functions.
     $functions = $ast.FindAll(
         { param($node) $node -is [FunctionDefinitionAst] -and $node.Parent -isnot [FunctionMemberAst] },
         $true)
@@ -718,11 +718,11 @@ foreach ($file in $files) {
         # block, up to the catch itself, and looks at the statement that control reaches next. The
         # walk also follows a report in a script block that runs where it stands: the block of
         # ForEach-Object without -Parallel, the block of Where-Object, and a block that is called
-        # with & or with a dot. The walk leaves out one in any other script block, because that
-        # block can run somewhere else: assigned to a variable, or given to Start-Job,
-        # Invoke-Command, or an event. Write-Error with its own -ErrorAction that does not stop is
-        # no such report: the caller's preference does not reach it. The turn of that catch finds a
-        # report in a catch inside this one again, and the check reports each line once.
+        # with & or with a dot. The walk omits one in any other script block, because that block can
+        # run somewhere else: assigned to a variable, or given to Start-Job, Invoke-Command, or an
+        # event. Write-Error with its own -ErrorAction that does not stop is no such report: the
+        # caller's preference does not reach it. The turn of that catch finds a report in a catch
+        # inside this one again, and the check reports each line once.
         $reports = $catchClause.Body.FindAll(
             {
                 param($node)
@@ -1063,7 +1063,7 @@ foreach ($file in $files) {
     }
 
     # STY-07: two blank lines around a top-level function, and no run of blank lines inside one.
-    # Lines inside a multi-line string are data, not layout, so the check leaves them out.
+    # Lines inside a multi-line string are data, not layout, so the check omits them.
     $sourceLines = [System.IO.File]::ReadAllLines($filePath)
     $stringLines = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($token in $tokens) {
