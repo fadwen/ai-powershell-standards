@@ -297,8 +297,9 @@ When a test asserts that a module function throws, pass `-ErrorAction Stop` insi
 
 A test for a fix is written when the code is already correct, so the test only passes at first. When
 such a test cannot fail, the usual cause is a mock, a preference, or an argument on the call. The
-guarded path then does not run. For example, Pester runs a test file without strict mode unless the
-file sets it. A test for a function that disables strict mode then passes with that line removed.
+guarded path then does not run. For example, Pester runs a test file without strict mode unless its
+`BeforeAll` sets it. A test for a function that disables strict mode then passes with that line
+removed.
 
 ```powershell
 $sourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Public/Get-Total.ps1'
@@ -446,8 +447,8 @@ Describe 'ConvertTo-UpperText' -Tag 'Unit', 'Public' {
 ```
 
 Each key becomes a variable inside the `It` block. A `-ForEach` value that is empty or `$null` fails
-discovery in Pester 6. `-AllowNullOrEmptyForEach` on a block disables that check. In a security
-test, an empty list of attacks must stop the run.
+discovery in Pester 6. With `-AllowNullOrEmptyForEach` on a block, an empty list makes no test, and
+the result stays `Passed`. A security test must fail there instead.
 
 ### The CI gate (TST-40, TST-42)
 
@@ -494,9 +495,9 @@ the script checks for `$null` first.
 `CoveragePercent` is the share of commands that ran, not of lines. A line that contains several
 commands counts once for each of them.
 
-Every entry of `CodeCoverage.Path` must name something that exists. For an entry that names nothing,
-Pester 6.3.0 writes an error that names the path and reports 0 percent. The result is still
-`Passed`, so a project without a coverage gate can miss it.
+Every entry of `CodeCoverage.Path` must name something that exists. When one entry names nothing,
+Pester 6.3.0 writes an error that names the path and reports 0 percent for the whole run. The result
+is still `Passed`, so a project without a coverage gate can miss it.
 
 ### Pester 6 specifics
 

@@ -80,6 +80,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The notes of TST-18, TST-19, and TST-40 retell fewer measurements, to keep the Pester rules
+  within their size budget. The example run of TST-18, the third test of TST-19, and the paths of
+  the TST-40 measurement are in the evidence file for the Pester rules. No rule ID and no other
+  requirement changed.
+- The notes of SEC-09, SEC-12, and SEC-16 retell fewer measurements, to keep the security rules
+  within their size budget. These left the notes: the run of the SEC-09 sample, the credential
+  passed as `-Credential` alone, and the path of 40,000 characters. So did the caller without
+  `try` and the start of the walk in the SEC-12 sample. The evidence file for the security rules
+  has them. No rule ID and no other requirement changed.
 - The writing profile check also reads comment-based help. `Tools/Test-WritingProfile.ps1` counts
   the length of its sentences and paragraphs, and its semicolons, as it does for Markdown. It no
   longer reads the code of an example, a help keyword with its value, or the lines under `.LINK`.
@@ -298,18 +307,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   item.
 - TST-30 has the exception that three Pester guides already describe. A block for which an empty
   list is a correct result passes `-AllowNullOrEmptyForEach`, and a security test does not have
-  that switch. Before, a review by rule ID reported the sample of the unit test template.
+  that switch. Before, a review by rule ID reported the sample of the unit test template. Six
+  Pester guides and templates now name TST-30 for the exception.
 - The SEC-12 sample `Test-PathInRoot` refuses a root that is not a full path, such as `.`, `R:`, or
-  `\`. It answers `$false` and writes an error. Before, it checked another folder than the caller
-  meant, and it could answer `$true` for a path through a link.
+  `\`. It also refuses a child path that starts at a drive or a separator and is not a full path,
+  such as `R:a.txt`. It answers `$false` and writes an error. Before, it checked another folder
+  than the caller meant, and it could answer `$true` for a path outside the root.
 - PLT-09 has a fourth case: the project commits `en-US/`, and the committed help file differs from
   a build of the Markdown. The note "The CI drift gate" has a sample that makes the comparison. The
   two checks that the note already had read the Markdown and the module only, so stale compiled
   help passed them.
 - The `powershell-logging` skill says how a script without a manifest declares PSFramework, with a
-  `#requires -Modules` line. It tells the agent to read the state of the `filesystem` provider
-  before the instruction to disable the provider. Step 1 and the section "Report" now agree about a
-  failed import: the agent continues only when the user asks.
+  `#requires -Modules` line. In the script and in a test, the agent reads the state of the
+  `filesystem` provider before it disables the provider. Step 1, step 6, and the section "Report"
+  now agree about a failed import. The agent continues only when the user asks, and it names the
+  checks that it could not run. The section "The tests" names the stand-in for `Write-PSFMessage`
+  that lets the unit tests run without the module.
 - The core rules and the `powershell-logging` skill pass `-Recurse` to PSScriptAnalyzer for a
   folder, as the review skills do. The note "PSScriptAnalyzer settings" of the CI rules says what
   the switch is for. Without it, the files in subfolders were not read.

@@ -585,8 +585,8 @@ the workflow tests need the setup of the service block, so their category tag is
 
 A `-ForEach` list that is built from configuration is empty when the configuration is missing.
 Pester 6 then stops discovery of the file with an error. It does not treat the file as one that has
-no tests to run. That is usually the correct result. The unit test template shows
-`-AllowNullOrEmptyForEach` for the case where an empty list is correct.
+no tests to run. That is usually the correct result. TST-30 permits `-AllowNullOrEmptyForEach` on a
+block for which an empty list is a correct result.
 
 ### Whole Objects Are Compared With Should-BeEquivalent
 

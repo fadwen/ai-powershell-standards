@@ -117,9 +117,7 @@ With form A, the caller refused, or the script ended and read nothing.
 
 For the root of a drive, the root was a drive made by `subst`, with the process directory below it.
 The function returned `$false` for the junction and `$true` for a folder beside it. The root was
-written with its separator, as in `R:\`. Written as `R:`, it is a relative path. The function then
-took the process directory as the root. It answered `$true` for the name of the junction, because
-nothing of that name exists there.
+written with its separator, as in `R:\`.
 
 The walk of the sample starts at the root as it was resolved, with its separator. On Windows
 PowerShell 5.1, `[System.IO.Path]::Combine('R:', 'out')` is `R:out`, a path relative to the current
@@ -127,13 +125,33 @@ directory of that drive. A walk that starts at `R:` thus looks at the wrong fold
 
 Without the check of the root, the function resolved another folder than the caller meant for the
 roots `.`, `C:`, and `\`. It answered `$true` for a path through a junction in the folder of the
-caller. `[System.IO.Path]::IsPathRooted()` returned `$true` for `C:` and for `\`, so that method does
-not make the check.
+caller. A root written as `R:`, for a drive made by `subst`, is a relative path. Without the check,
+the function took the process directory as the root. It answered `$true` for the name of the
+junction, because nothing of that name exists there. `[System.IO.Path]::IsPathRooted()` returned
+`$true` for `C:` and for `\`, so that method does not make the check.
 
 With the check, the function answered `$false` for each of these roots: `.`, a folder name, `C:`,
 `C:folder`, and `\`. For each, it wrote one error with the ID `RootNotFullPath`. It answered as
 before for a full path, for the root of a drive written `C:\`, and for a UNC path. This was measured
 on Windows with PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1.
+
+A child path that starts at a drive or at a single separator, and is not a full path, was measured
+with a full root. The process directory was the root, and the PowerShell location was a folder
+beside it. Without the check of the child path, the function answered `$true` for `C:a.txt` and for
+`C:reports\a.txt`, with no error. `GetUnresolvedProviderPathFromPSPath()` gave those paths in the
+folder of the location, where a cmdlet reads them.
+
+With the check, the function answered this, on the three versions:
+
+| `-ChildPath` | Answer | Error |
+| --- | --- | --- |
+| `C:a.txt`, `C:reports\a.txt`, `\reports\a.txt`, `/reports/a.txt` | `$false` | `ChildPathNotFullPath` |
+| `reports\a.txt` | `$true` | None |
+| The full path of `reports\a.txt` in the root | `$true` | None |
+| The full path of a file in the folder beside the root | `$false` | None |
+
+The first measurement of this paragraph is that of the review of the change. The table was measured
+again for the sample as it is.
 
 For a file inside the root that is a hard link to a file outside it, the function returned `$true`.
 A write to that path changed the content of the other file.
