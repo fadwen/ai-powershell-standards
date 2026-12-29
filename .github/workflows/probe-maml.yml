@@ -1,0 +1,52 @@
+name: Probe compiled help
+
+on:
+  push:
+    branches: ['probe/**']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the help and compare
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-StrictMode -Version Latest
+          Install-PSResource -Name Microsoft.PowerShell.PlatyPS -Version 1.0.4 -TrustRepository
+          Import-Module -Name Microsoft.PowerShell.PlatyPS -RequiredVersion 1.0.4
+          "PowerShell $($PSVersionTable.PSVersion) on $($PSVersionTable.OS)"
+          $rule = [System.IO.File]::ReadAllText((Join-Path $PWD 'standards/rules/powershell-platyps.md')).Replace("`r`n", "`n")
+          $start = $rule.IndexOf('$committedPath = Convert-Path')
+          $end = $rule.IndexOf('```', $start)
+          $code = $rule.Substring($start, $end - $start).Replace('ModuleName', 'ModuleExample')
+          Set-Location (Join-Path $PWD 'powershell-standards/Examples/Module-Structure-Example')
+          $committedBytes = [System.IO.File]::ReadAllBytes((Convert-Path ./en-US/ModuleExample-Help.xml))
+          "Committed file: $($committedBytes.Length) bytes, CR count $(@($committedBytes | Where-Object { $_ -eq 13 }).Count)"
+          $out = Join-Path ([System.IO.Path]::GetTempPath()) 'probe-maml'
+          $null = Measure-PlatyPSMarkdown -Path ./docs/ModuleExample/*.md |
+              Where-Object Filetype -Match 'CommandHelp' |
+              Import-MarkdownCommandHelp -Path { $_.FilePath } |
+              Export-MamlCommandHelp -OutputFolder $out -Force
+          $builtBytes = [System.IO.File]::ReadAllBytes((Join-Path $out 'ModuleExample/ModuleExample-Help.xml'))
+          "Built file: $($builtBytes.Length) bytes, CR count $(@($builtBytes | Where-Object { $_ -eq 13 }).Count), SHA256 of LF form:"
+          $lf = [System.Text.Encoding]::UTF8.GetString($builtBytes).Replace("`r`n", "`n")
+          $sha = [System.Security.Cryptography.SHA256]::Create()
+          [System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($lf)))
+          $before = @(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath())).Count
+          try {
+              . ([scriptblock]::Create($code))
+              'SAMPLE: passed'
+          } catch {
+              "SAMPLE: failed: $($_.Exception.Message)"
+          }
+          "Items in the temporary folder before and after the sample: $before, $(@(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath())).Count)"
