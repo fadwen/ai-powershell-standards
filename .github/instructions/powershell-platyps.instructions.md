@@ -450,8 +450,12 @@ PowerShell 7.6.11, and Windows PowerShell 5.1:
 - The build had CRLF line endings, and the committed file had LF. Without the two `Replace()` calls,
   the comparison failed for a current file.
 - After one new sentence in the description of a command, the comparison failed.
+- A build that failed left no folder behind.
 
-A build on Linux or macOS was not measured.
+The comparison also ran on GitHub's hosted runners for Linux, macOS, and Windows, with PowerShell
+7.6.11. The committed file was built on Windows. On Linux and macOS, the build had LF line endings.
+On each of the three systems, the build was the committed file after the two `Replace()` calls, and
+the comparison passed.
 
 ### Migrating documentation written with platyPS 0.14
 
