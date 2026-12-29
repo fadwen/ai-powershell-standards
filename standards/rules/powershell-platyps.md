@@ -407,22 +407,26 @@ $committedPath = Convert-Path -LiteralPath ./en-US/ModuleName-Help.xml
 $temporaryName = [System.IO.Path]::GetRandomFileName()
 $buildRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath $temporaryName
 
-$null = Measure-PlatyPSMarkdown -Path ./docs/ModuleName/*.md |
-    Where-Object Filetype -Match 'CommandHelp' |
-    Import-MarkdownCommandHelp -Path { $_.FilePath } |
-    Export-MamlCommandHelp -OutputFolder $buildRoot -Force
-
 try {
+    # The build is inside try, so that a build that fails leaves no folder behind (ERR-22).
+    $null = Measure-PlatyPSMarkdown -Path ./docs/ModuleName/*.md |
+        Where-Object Filetype -Match 'CommandHelp' |
+        Import-MarkdownCommandHelp -Path { $_.FilePath } |
+        Export-MamlCommandHelp -OutputFolder $buildRoot -Force
+
     $builtPath = Join-Path -Path $buildRoot -ChildPath 'ModuleName/ModuleName-Help.xml'
     # The build writes the line endings of the platform, and git can check the committed file out
     # with others (STY-34).
     $built = [System.IO.File]::ReadAllText($builtPath).Replace("`r`n", "`n")
     $committed = [System.IO.File]::ReadAllText($committedPath).Replace("`r`n", "`n")
 } finally {
-    Remove-Item -LiteralPath $buildRoot -Recurse -Force
+    if (Test-Path -LiteralPath $buildRoot) {
+        Remove-Item -LiteralPath $buildRoot -Recurse -Force
+    }
 }
 
-if ($built -cne $committed) {
+# An ordinal comparison fails for each difference. -cne takes some different texts as equal (STY-24).
+if (-not [string]::Equals($built, $committed, [System.StringComparison]::Ordinal)) {
     throw 'The compiled help in en-US differs from a build of the Markdown. Build the help and commit it.'
 }
 ```
