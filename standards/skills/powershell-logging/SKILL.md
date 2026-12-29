@@ -25,8 +25,9 @@ PowerShell 7.6.11, and Windows PowerShell 5.1.
    Do not look for a way around an application control policy. When the code runs on other
    computers, ask if they have such a policy.
 
-   Without the module, you cannot run the script or a test that uses the real module. That part of
-   the code is then untested.
+   Without the module, you cannot run the script or a test that uses the real module. A module that
+   has PSFramework in `RequiredModules` does not import, so none of its tests run. That part of the
+   code is then untested.
 
    The assembly of PSFramework is not signed. Windows Smart App Control refuses the import with "An
    Application Control policy has blocked this file". Another application control policy can do the
@@ -48,7 +49,8 @@ PowerShell 7.6.11, and Windows PowerShell 5.1.
    "Standardizing existing logging".
 6. Run PSScriptAnalyzer and the tests. For a folder, pass `-Recurse` to PSScriptAnalyzer. Then run
    the script once. Read the log file that it wrote. When PSFramework did not load, omit the run of
-   the script and the read of the log file. Still run PSScriptAnalyzer and the unit tests.
+   the script and the read of the log file. Still run PSScriptAnalyzer, and each unit test that can
+   run without the module (see "The tests").
 
 ## Standardizing existing logging
 
@@ -167,9 +169,11 @@ repository:
   `Should-Invoke -ParameterFilter`, by `$Level`, `$Message`, `$Target`, and `$Tag`. When the function is
   in a module, name the module in the mock (TST-21). When the test dot-sources the function file, do not
   name one. This mock replaces the mocks of `Write-Verbose` and `Write-Information` that TST-20 asks for.
-- A mock needs the command to exist, not the module. When `Write-PSFMessage` does not exist, define a
-  stand-in function with that name in the test file, before the mock. The unit tests then also run on a
-  computer where PSFramework does not load. The test file of the sample has such a stand-in.
+- A mock needs the command to exist, not the module. A test that dot-sources the function file can
+  thus run on a computer where PSFramework does not load. When `Write-PSFMessage` does not exist, define
+  a stand-in function with that name in that test file, before the mock. The test file of the sample
+  has such a stand-in. A module that has PSFramework in `RequiredModules` does not import without
+  PSFramework, so its tests do not run there. The stand-in changes nothing for such a module.
 - Assert a failure two times: the message with the level `Error`, and the error that the caller gets
   (TST-17).
 - In an integration test, run the script with a log folder under `$TestDrive`. Read the file back line by
