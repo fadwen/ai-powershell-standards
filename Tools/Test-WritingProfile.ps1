@@ -21,8 +21,8 @@ The script compares the counts with a baseline, which has the permitted count fo
 file. It fails when a count is higher than its baseline, and also when a count is lower. The
 baseline thus always states the truth. Update-WritingProfileBaseline.ps1 lowers it.
 
-Words are counted as the profile says under "How to count words". The two checks of length read the
-paragraphs and the list items of Markdown. The check of semicolons also reads headings and table
+The script counts words as the profile says under "How to count words". The two checks of length
+read the paragraphs and the list items of Markdown. The check of semicolons also reads headings and table
 cells. The other four checks read all of these.
 
 In a PowerShell file, the script reads the comments. It reads comment-based help as Markdown, and
@@ -45,7 +45,7 @@ A clean result does not prove that a text follows the profile. The active voice,
 limit of 20 words for an instruction, and one topic for each paragraph need a reader.
 
 .PARAMETER RepositoryRoot
-Folder whose text is checked. The default is the repository that contains this script.
+Folder whose text the script checks. The default is the repository that contains this script.
 
 .PARAMETER BaselinePath
 File with the permitted counts. The default is Tools/WritingProfileBaseline.psd1 under RepositoryRoot.
@@ -70,8 +70,8 @@ None.
 PowerShellStandards.ProseFinding. One object for each finding, with RuleId, Check, File, Line, Count,
 and Text properties. Count is the number of words or sentences for a check of length, and 1 for
 the others. In Text, the words CODE, QUOTE, and PAREN stand for inline code, quoted text, and text in
-parentheses. Without PassThru, only the findings of a file and a check that are over the baseline
-are returned. The error then also has their lines.
+parentheses. Without PassThru, the script returns only the findings of a file and a check that are
+over the baseline. The error then also has their lines.
 #>
 [CmdletBinding()]
 [OutputType('PowerShellStandards.ProseFinding')]
@@ -712,7 +712,7 @@ function Get-ProseFinding {
     The path of the file from the root, for the findings.
 
     .PARAMETER Sentence
-    The sentences of the block, from Get-Sentence. Without it, no length is checked.
+    The sentences of the block, from Get-Sentence. Without it, the function checks no length.
 
     .EXAMPLE
     Get-ProseFinding -Block $block -File 'README.md' -Sentence $sentences

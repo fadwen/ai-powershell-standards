@@ -17,8 +17,8 @@ When the environment variable GH_TOKEN is set, the GitHub requests send it. The 
 rate limit that a shared runner would otherwise reach. No request to GitHub follows a redirect, so
 the token goes only to api.github.com (SEC-09).
 
-A pin whose latest release cannot be looked up does not stop the others. After the others are done,
-the script reports each such pin: it throws an error that names them.
+A pin whose latest release the script cannot look up does not stop the others. After the others are
+done, the script reports each such pin: it throws an error that names them.
 
 .PARAMETER Path
 The data file with the pins. The default is Dependencies.psd1 in the folder of this script.

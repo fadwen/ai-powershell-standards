@@ -90,7 +90,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The help of the scripts under `Tools/` has shorter sentences and lists. The credential scan writes
   its count after `Omitted from this scan:`, where it wrote `Left out of this scan:`, and its
   verbose lines start with `Omitted by`. Five error messages now also say what to do. Sixteen other
-  messages have a different word, such as "has" for "holds".
+  messages have a different word, such as "has" for "holds". Eleven clauses of that help now name
+  the script or the function that does the action.
 - The README files of the templates, the examples, the prompt folder, and the attribution folder
   have shorter sentences and lists. So do the attribution template and the attribution profile under
   `standards/attribution/`. A new project gets the new first paragraph in

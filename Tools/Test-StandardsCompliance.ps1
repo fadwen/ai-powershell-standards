@@ -51,7 +51,7 @@ The additional checks cover these things:
 - Non-ASCII characters outside strings (STY-06).
 - #requires for a version past its end of support (VER-05).
 - Commands that exist only in Windows PowerShell, in a file that targets PowerShell 7 (VER-06).
-  Send-MailMessage is reported for each target.
+  The script reports Send-MailMessage for each target.
 - Retired platyPS commands (PLT-01).
 - Literal secrets (SEC-01).
 - A web request that sends a credential and follows redirects or links (SEC-09).

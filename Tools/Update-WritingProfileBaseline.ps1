@@ -16,7 +16,7 @@ by hand, so that the review shows the change.
 When the baseline does not exist, the script creates it with all the counts.
 
 .PARAMETER RepositoryRoot
-Folder whose text is counted. The default is the repository that contains this script.
+Folder whose text the script counts. The default is the repository that contains this script.
 
 .PARAMETER BaselinePath
 File with the permitted counts. The default is Tools/WritingProfileBaseline.psd1 under RepositoryRoot.

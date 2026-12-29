@@ -14,7 +14,7 @@ skills under standards/skills. From them it writes the files that each coding ag
   does not use GitHub Copilot.
 - .github/instructions/<Id>.instructions.md has each topic for GitHub Copilot.
 - .claude/rules/powershell-standards/<Id>.md is the Claude Code rule for each topic. It has the same
-  globs and imports the Copilot file, so no rule text is written twice. The rule with the name
+  globs and imports the Copilot file, so the script writes no rule text twice. The rule with the name
   copilot-instructions.md in that folder imports the core.
 - .github/skills, .claude/skills, and .agents/skills each receive every skill. In each skill, the
   file that an include directive names replaces the directive.
@@ -68,8 +68,8 @@ function ConvertTo-LfText {
     Converts text to LF line endings with exactly one trailing newline.
 
     .DESCRIPTION
-    Generated files are compared as text, so line endings are made uniform first. This keeps the
-    comparison independent of how Git checked the files out.
+    The script compares generated files as text, so this function makes the line endings uniform
+    first. This keeps the comparison independent of how Git checked the files out.
 
     .PARAMETER Text
     The text to convert.
