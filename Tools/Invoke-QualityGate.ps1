@@ -71,8 +71,8 @@ $rootPath = Convert-Path -LiteralPath $RepositoryRoot
 
 if (-not $CoveragePath) {
     $coverageFolders = 'Tools', 'standards/examples', 'powershell-standards/Examples'
-    # This script runs the tests, so Pester cannot measure the lines of this script from inside
-    # them. Its tests run it in a separate process instead.
+    # This script runs the tests, so Pester cannot measure the lines of this script from inside the
+    # tests. The tests of this script run it in a separate process instead.
     $notMeasured = @('Invoke-QualityGate.ps1')
     $CoveragePath = @(
         foreach ($coverageFolder in $coverageFolders) {

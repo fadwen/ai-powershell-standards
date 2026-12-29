@@ -235,8 +235,7 @@ gets an error. Where it does not, the caller gets the answer for an anonymous ca
 A key in another header goes with the redirect to any host.
 
 With `-UseDefaultCredentials`, Windows PowerShell 5.1 began to authenticate as the current user at
-another host that asked for Windows authentication. PowerShell 7 did not. A credential that was
-passed as `-Credential` alone did not go to the other host.
+another host. PowerShell 7 did not.
 
 With `-MaximumRedirection 0`, no request reaches the address that the redirect names, on all three
 versions. PowerShell 7 raises the refused redirect as an error. Its exception has the reply, with
@@ -508,21 +507,25 @@ function Test-PathInRoot {
         [string]$ChildPath
     )
 
-    # GetFullPath() resolves a root that is not a full path against the current directory of the
-    # process, which is not the folder that the caller means. The function refuses such a root, as
-    # it refuses each path that it cannot judge. IsPathRooted() does not make this check: it
-    # accepts 'R:' and '\'. Windows PowerShell 5.1 does not have IsPathFullyQualified().
+    # GetFullPath() resolves a path that is not full against the current directory of the process,
+    # which Set-Location does not change (STY-31). The function refuses such a root. It also
+    # refuses a child path that starts at a drive or a separator and is not full, such as 'R:a'.
+    # IsPathRooted() accepts 'R:' and '\', and Windows PowerShell 5.1 has no IsPathFullyQualified().
     $separator = [System.IO.Path]::DirectorySeparatorChar
-    $isFullRoot = if ($separator -eq '\') {
-        $Root -match '^([A-Za-z]:[\\/]|[\\/]{2}[^\\/])'
-    } else {
-        $Root.StartsWith('/')
+    $fullPath = if ($separator -eq '\') { '^([A-Za-z]:[\\/]|[\\/]{2}[^\\/])' } else { '^/' }
+    $rooted = if ($separator -eq '\') { '^([A-Za-z]:|[\\/])' } else { '^/' }
+    $refused = $null
+    if ($Root -notmatch $fullPath) {
+        $refused = 'Root'
+    } elseif ($ChildPath -match $rooted -and $ChildPath -notmatch $fullPath) {
+        $refused = 'ChildPath'
     }
-    if (-not $isFullRoot) {
-        $exception = [System.ArgumentException]::new('The root is not a full path. The path was not checked.')
+
+    if ($null -ne $refused) {
+        $exception = [System.ArgumentException]::new("$refused is not a full path. It was not checked.")
         $category = [System.Management.Automation.ErrorCategory]::InvalidArgument
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            $exception, 'RootNotFullPath', $category, $Root)
+            $exception, "${refused}NotFullPath", $category, $PSBoundParameters[$refused])
         $PSCmdlet.WriteError($errorRecord)
         return $false
     }
@@ -576,10 +579,9 @@ function Test-PathInRoot {
 
 `Root` is a full path, and it can be the root of a drive, written `R:\`. The function refuses a
 `Root` that is not a full path, such as `.`, `R:`, or `\`: it answers `$false` and writes an error.
-`GetFullPath()` resolves such a root against the current directory of the process, which
-`Set-Location` does not change (STY-31). Without the check, the function looks at another folder and
-can answer `$true` for a link. The function returns `$false` for `..\secret.txt`, for an absolute
-path outside the root, and for a sibling folder whose name starts with the root's name.
+It does the same for a `ChildPath` such as `R:a.txt` or `\a.txt`. The function returns `$false` for
+`..\secret.txt`, for an absolute path outside the root, and for a sibling folder whose name starts
+with the root's name.
 
 The comparison of the two texts is not enough. On Windows, a junction inside the root can point to a
 folder outside it. The comparison alone answers that a path through it is inside the root. With the

@@ -407,22 +407,26 @@ $committedPath = Convert-Path -LiteralPath ./en-US/ModuleName-Help.xml
 $temporaryName = [System.IO.Path]::GetRandomFileName()
 $buildRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath $temporaryName
 
-$null = Measure-PlatyPSMarkdown -Path ./docs/ModuleName/*.md |
-    Where-Object Filetype -Match 'CommandHelp' |
-    Import-MarkdownCommandHelp -Path { $_.FilePath } |
-    Export-MamlCommandHelp -OutputFolder $buildRoot -Force
-
 try {
+    # The build is inside try, so that a build that fails leaves no folder behind (ERR-22).
+    $null = Measure-PlatyPSMarkdown -Path ./docs/ModuleName/*.md |
+        Where-Object Filetype -Match 'CommandHelp' |
+        Import-MarkdownCommandHelp -Path { $_.FilePath } |
+        Export-MamlCommandHelp -OutputFolder $buildRoot -Force
+
     $builtPath = Join-Path -Path $buildRoot -ChildPath 'ModuleName/ModuleName-Help.xml'
     # The build writes the line endings of the platform, and git can check the committed file out
     # with others (STY-34).
     $built = [System.IO.File]::ReadAllText($builtPath).Replace("`r`n", "`n")
     $committed = [System.IO.File]::ReadAllText($committedPath).Replace("`r`n", "`n")
 } finally {
-    Remove-Item -LiteralPath $buildRoot -Recurse -Force
+    if (Test-Path -LiteralPath $buildRoot) {
+        Remove-Item -LiteralPath $buildRoot -Recurse -Force
+    }
 }
 
-if ($built -cne $committed) {
+# An ordinal comparison fails for each difference. -cne takes some different texts as equal (STY-24).
+if (-not [string]::Equals($built, $committed, [System.StringComparison]::Ordinal)) {
     throw 'The compiled help in en-US differs from a build of the Markdown. Build the help and commit it.'
 }
 ```
@@ -438,8 +442,12 @@ PowerShell 7.6.11, and Windows PowerShell 5.1:
 - The build had CRLF line endings, and the committed file had LF. Without the two `Replace()` calls,
   the comparison failed for a current file.
 - After one new sentence in the description of a command, the comparison failed.
+- A build that failed left no folder behind.
 
-A build on Linux or macOS was not measured.
+The comparison also ran on GitHub's hosted runners for Linux, macOS, and Windows, with PowerShell
+7.6.11. The committed file was built on Windows. On Linux and macOS, the build had LF line endings.
+On each of the three systems, the build was the committed file after the two `Replace()` calls, and
+the comparison passed.
 
 ### Migrating documentation written with platyPS 0.14
 
