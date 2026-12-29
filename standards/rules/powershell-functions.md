@@ -77,7 +77,7 @@ instructions shows them together.
     `Compare-Object`, `ConvertTo-Html`, `Join-String`, and the `Format-` commands.
   - `-GroupBy` and `-ExcludeProperty` of the `Format-` commands.
   - `-ExcludeProperty` and `-ExpandProperty` of `Select-Object`.
-  - `-MemberName` of `ForEach-Object`.
+  - `-MemberName` of `ForEach-Object`, and `-Name` of `Get-Member`.
 
   Read the value with `$object.PSObject.Properties[$name]`. Give the command a script block that
   reads it that way.

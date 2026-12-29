@@ -43,7 +43,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
     `Compare-Object`, `ConvertTo-Html`, `Join-String`, and the `Format-` commands.
   - `-GroupBy` and `-ExcludeProperty` of the `Format-` commands.
   - `-ExcludeProperty` and `-ExpandProperty` of `Select-Object`.
-  - `-MemberName` of `ForEach-Object`.
+  - `-MemberName` of `ForEach-Object`, and `-Name` of `Get-Member`.
 
   For a column named `Price[USD]`, `Select-Object` and `Measure-Object` returned two other columns,
   `Sort-Object` sorted by another column, and `Where-Object` returned no rows. A script block that
@@ -80,6 +80,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The FUN-28 note says in three groups what the listed parameters do with a name from data. That
+  keeps the function rules within their size budget. The evidence file for the function rules has
+  the result of each call. No rule ID and no other requirement changed.
 - The notes of TST-18, TST-19, and TST-40 retell fewer measurements, to keep the Pester rules
   within their size budget. The evidence file for the Pester rules has the example run of TST-18,
   the third test of TST-19, and the paths of TST-40. No rule ID and no other requirement changed.

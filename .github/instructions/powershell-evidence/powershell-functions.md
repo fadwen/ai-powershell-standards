@@ -79,13 +79,20 @@ properties `Price[USD]`, `PriceU`, and `PriceS`, where `$name` holds `Price[USD]
 | `Format-Wide -Property $name` | The values of `PriceU`, no error |
 | `Format-Custom -Property $name` | The properties `PriceU` and `PriceS`, no error |
 | `Join-String -Property $name` | The values of `PriceU`, no error. Windows PowerShell 5.1 does not have the command |
-| `Format-Table`, `Format-List`, and `Format-Custom` with `-Property * -ExcludeProperty $name` | Keeps `Price[USD]` and drops `PriceU` and `PriceS`, no error. Only PowerShell 7.7.1 has the parameter |
+| Each of the four `Format-` commands with `-Property * -ExcludeProperty $name` | Keeps `Price[USD]` and drops `PriceU` and `PriceS`, no error. Only PowerShell 7.7.1 has the parameter |
+| `Format-Wide -ExcludeProperty $name` | The values of `Price[USD]`, no error, on PowerShell 7.7.1. For rows that also have `Id`, the values of `Id` |
+| `Get-Member -Name $name`, also with `-MemberType NoteProperty` | The members `PriceS` and `PriceU`, no error |
+| `Get-Member -Name $name`, for an object that has only `Price[USD]` | Nothing, no error |
 | `Update-List -Property $name -Add 9` | Adds to the list in `Price[USD]`. This parameter reads the name as it is |
 | `$row.$name` and `$row.PSObject.Properties[$name].Value` | The value of `Price[USD]` |
 
-The results were the same with and without strict mode. There were four rows, and each of the three
-columns puts them in another order. Thus the order that `Sort-Object` returned could be read. It was
-that of `PriceS` on all three versions, for three orders of the input.
+The rows from `-GroupBy` to `Get-Member`, apart from the two of `-ExcludeProperty`, used two input
+objects that also have a property `Id`.
+
+The results were the same with and without strict mode. For the calls down to `ForEach-Object`,
+there were four rows, and each of the three columns puts them in another order. Thus the order that
+`Sort-Object` returned could be read. It was that of `PriceS` on all three versions, for three orders
+of the input.
 
 The calls had other results for an object that has `Price[USD]` with the value 3 and no second
 column that the pattern matches:
@@ -110,15 +117,34 @@ with the same three properties and on the same three versions:
 | `Group-Object -Property` | One group without a name | None | None |
 | `Compare-Object -Property` | No difference, for two sets that differ in the column | None | None |
 | `ForEach-Object -MemberName` | An empty value for each row | None | `PropertyOrMethodNotFound` for each row |
+| Each of the four `Format-` commands with `-Property Id -GroupBy` | No groups and no heading | None | None |
+| `Format-Table -Property` | A column whose name holds the backticks, without a value | None | None |
+| `Format-List -Property`, `Format-Wide -Property` | Nothing | None | None |
+| `Format-Custom -Property` | Each object without properties | None | None |
+| `ConvertTo-Html -Fragment -Property` | An empty table | None | None |
+| `Join-String -Property`, on PowerShell 7.6.11 and 7.7.1 | An empty string for each row | None | None |
+| Each of the four `Format-` commands with `-Property * -ExcludeProperty`, on PowerShell 7.7.1 | Drops `Price[USD]` and keeps the other columns | None | None |
+| `Get-Member -Name` | Nothing | None | None |
 
-`-ExcludeProperty` is the only one that took the escaped name as the column. A script block that
-reads the property gave the right result with each command, on all three versions.
+`-ExcludeProperty`, of `Select-Object` and of the `Format-` commands, is the only one that took the
+escaped name as the column. A script block that reads the property gave the right result with each
+command, on all three versions.
 
 The list of the rule was compared with the parameters of the cmdlets in three modules, on the three
 versions. The modules were `Microsoft.PowerShell.Utility`, `Microsoft.PowerShell.Core`, and
 `Microsoft.PowerShell.Management`. The comparison took each parameter whose name contains
-`Property`, `GroupBy`, or `MemberName`. The parameters in the two tables are the ones that take the
-name of a property of an input object.
+`Property`, `GroupBy`, or `MemberName`. Among those, the parameters in the two tables are the ones
+that take the name of a property of an input object.
+
+A filter on the name of a parameter does not find each one. `-Name` of `Get-Member` takes the name
+of a member, and a review of the change found it. A second comparison, on PowerShell 7.7.1, took
+each cmdlet of the three modules that has an `-InputObject` parameter. It listed the parameters of
+those cmdlets with another name whose type is a string, an object, or an array of one of them. In
+that list, `-Name` of `Get-Member` was the only one that reads the name of a member of the input
+object as a pattern.
+
+`-QuoteFields` of `ConvertTo-Csv` put the quotes around the column `Price[USD]`, so it reads the
+name as it is. `$rows.ForEach($name)` returned the values of `Price[USD]`.
 
 With `-GroupBy @{ Label = $name; Expression = $getValue }`, each of the four `Format-` commands
 grouped by the values of `Price[USD]`, with that name as the heading, on the three versions.
