@@ -79,6 +79,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The notes of SEC-09, SEC-12, and SEC-16 retell fewer measurements, to keep the security rules
+  within their size budget. These left the notes: the run of the SEC-09 sample, the credential
+  passed as `-Credential` alone, and the path of 40,000 characters. So did the caller without
+  `try` and the start of the walk in the SEC-12 sample. The evidence file for the security rules
+  has them. No rule ID and no other requirement changed.
 - The writing profile check also reads comment-based help. `Tools/Test-WritingProfile.ps1` counts
   the length of its sentences and paragraphs, and its semicolons, as it does for Markdown. It no
   longer reads the code of an example, a help keyword with its value, or the lines under `.LINK`.
@@ -296,8 +301,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a clone, or a submodule by its `.git`
   item.
 - The SEC-12 sample `Test-PathInRoot` refuses a root that is not a full path, such as `.`, `R:`, or
-  `\`. It answers `$false` and writes an error. Before, it checked another folder than the caller
-  meant, and it could answer `$true` for a path through a link.
+  `\`. It also refuses a child path that starts at a drive or a separator and is not a full path,
+  such as `R:a.txt`. It answers `$false` and writes an error. Before, it checked another folder
+  than the caller meant, and it could answer `$true` for a path outside the root.
 - PLT-09 has a fourth case: the project commits `en-US/`, and the committed help file differs from
   a build of the Markdown. The note "The CI drift gate" has a sample that makes the comparison. The
   two checks that the note already had read the Markdown and the module only, so stale compiled

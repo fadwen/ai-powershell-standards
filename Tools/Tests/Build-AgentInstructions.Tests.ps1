@@ -603,6 +603,65 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             $answers[0] | Should-BeFalse
         }
 
+        It 'Refuses the child path <ChildForm>, which is rooted and not full, with the SEC-12 sample' -ForEach @(
+            @{ ChildForm = '<drive>:a.txt' }
+            @{ ChildForm = '<drive>:reports\a.txt' }
+            @{ ChildForm = '\reports\a.txt' }
+        ) {
+            if (-not $isWindowsHost) {
+                Set-ItResult -Skipped -Because 'a path that is rooted and not full is a form of Windows'
+                return
+            }
+
+            $driveLetter = ([System.IO.Path]::GetPathRoot($root))[0]
+            $childText = $ChildForm.Replace('<drive>', $driveLetter)
+            # The process directory is the allowed folder, so GetFullPath() would resolve the path
+            # into it, and the location is another folder, where a cmdlet would read the path.
+            $processDirectory = [System.Environment]::CurrentDirectory
+            Push-Location -LiteralPath $outside
+            [System.Environment]::CurrentDirectory = $root
+            try {
+                $output = @(Test-PathInRoot -Root $root -ChildPath $childText -ErrorAction Continue 2>&1)
+            } finally {
+                [System.Environment]::CurrentDirectory = $processDirectory
+                Pop-Location
+            }
+            $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+            $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+
+            $errors | Should-BeCollection -Count 1
+            $errors[0].FullyQualifiedErrorId | Should-BeLikeString 'ChildPathNotFullPath*'
+            $answers | Should-BeCollection -Count 1
+            $answers[0] | Should-BeFalse
+        }
+
+        It 'Takes the root written as <RootForm> as a full path with the SEC-12 sample' -ForEach @(
+            @{ RootForm = '\\?\<root>' }
+            @{ RootForm = '<root with forward slashes>' }
+        ) {
+            if (-not $isWindowsHost) {
+                Set-ItResult -Skipped -Because 'both forms are forms of Windows'
+                return
+            }
+
+            # '\\?\' before the path starts with two separators, as a UNC path does, and needs no share.
+            $rootText = $RootForm.Replace('<root with forward slashes>', $root.Replace('\', '/'))
+            $rootText = $rootText.Replace('<root>', $root)
+            $inFolder = Join-Path -Path 'reports' -ChildPath 'a.txt'
+            $output = @(Test-PathInRoot -Root $rootText -ChildPath $inFolder -ErrorAction Continue 2>&1)
+
+            $output | Should-BeCollection -Count 1
+            $output[0] | Should-BeTrue
+        }
+
+        It 'Takes a child path that is a full path with the SEC-12 sample' {
+            $fullChild = Join-Path -Path (Join-Path -Path $root -ChildPath 'reports') -ChildPath 'a.txt'
+            $output = @(Test-PathInRoot -Root $root -ChildPath $fullChild -ErrorAction Continue 2>&1)
+
+            $output | Should-BeCollection -Count 1
+            $output[0] | Should-BeTrue
+        }
+
         It 'Takes the root of a drive or of the file system as a full path with the SEC-12 sample' {
             # The answer depends on the folders between that root and the test drive, where a
             # link can stand, so the test asserts only that the root itself is not refused.
