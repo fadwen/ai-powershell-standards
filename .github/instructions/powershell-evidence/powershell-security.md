@@ -150,8 +150,8 @@ With the check, the function answered this, on the three versions:
 | The full path of `reports\a.txt` in the root | `$true` | None |
 | The full path of a file in the folder beside the root | `$false` | None |
 
-The first measurement of this paragraph is that of the review of the change. The table was measured
-again for the sample as it is.
+The answers without the check are from the sample before it had the check. The table is from the
+sample as it is.
 
 For a file inside the root that is a hard link to a file outside it, the function returned `$true`.
 A write to that path changed the content of the other file.
