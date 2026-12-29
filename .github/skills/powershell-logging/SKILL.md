@@ -20,10 +20,13 @@ PowerShell 7.6.11, and Windows PowerShell 5.1.
 
 ## Steps
 
-1. Check that PSFramework loads, with `Import-Module -Name PSFramework`. When the import fails, stop
-   and report the failure. Continue only when the user then asks for the code without a loaded
-   module. You cannot run that code, so it is untested. Do not look for a way around an application
-   control policy. When the code runs on other computers, ask if they have such a policy.
+1. Check that PSFramework loads, with `Import-Module -Name PSFramework`. When the import fails, stop.
+   Report the failure. Continue only when the user then asks for the code without a loaded module.
+   Do not look for a way around an application control policy. When the code runs on other
+   computers, ask if they have such a policy.
+
+   Without the module, you cannot run the script or a test that uses the real module. That part of
+   the code is then untested.
 
    The assembly of PSFramework is not signed. Windows Smart App Control refuses the import with "An
    Application Control policy has blocked this file". Another application control policy can do the
@@ -44,7 +47,8 @@ PowerShell 7.6.11, and Windows PowerShell 5.1.
    three sections with these names say how. In the mode "Standardize", also follow the section
    "Standardizing existing logging".
 6. Run PSScriptAnalyzer and the tests. For a folder, pass `-Recurse` to PSScriptAnalyzer. Then run
-   the script once. Read the log file that it wrote.
+   the script once. Read the log file that it wrote. When PSFramework did not load, omit the run of
+   the script and the read of the log file. Still run PSScriptAnalyzer and the unit tests.
 
 ## Standardizing existing logging
 
@@ -104,8 +108,8 @@ messages go.
   - In the manifest of a module, list `@{ ModuleName = 'PSFramework'; ModuleVersion = '1.15.479' }` in
     `RequiredModules`. Use the version that the project tested (MOD-04). An import of the module then
     loads PSFramework.
-  - In a script that has no manifest, write the same hashtable in a `#requires -Modules` line at the
-    top of the script. The script then does not start without PSFramework.
+  - A script that has no manifest uses a `#requires -Modules` line. Write the same hashtable in that
+    line, at the top of the script. The script then does not start without PSFramework.
   - Name PSFramework in the requirements of the README (RDM-02).
   - Install it at a fixed version in CI (CIC-02).
 
@@ -338,18 +342,23 @@ try {
   `Should-Invoke -ParameterFilter`, by `$Level`, `$Message`, `$Target`, and `$Tag`. When the function is
   in a module, name the module in the mock (TST-21). When the test dot-sources the function file, do not
   name one. This mock replaces the mocks of `Write-Verbose` and `Write-Information` that TST-20 asks for.
+- A mock needs the command to exist, not the module. When `Write-PSFMessage` does not exist, define a
+  stand-in function with that name in the test file, before the mock. The unit tests then also run on a
+  computer where PSFramework does not load. The test file of the sample has such a stand-in.
 - Assert a failure two times: the message with the level `Error`, and the error that the caller gets
   (TST-17).
 - In an integration test, run the script with a log folder under `$TestDrive`. Read the file back line by
   line with `ConvertFrom-Json`. Also assert that the `filesystem` provider has the same state after the
   script as before it.
-- When a test writes a message but does not run the script, disable the `filesystem` provider first.
-  Restore its state in `AfterAll`.
+- When a test writes a message but does not run the script, read
+  `(Get-PSFLoggingProvider -Name filesystem).Enabled` in `BeforeAll`. Then disable the provider. In
+  `AfterAll`, enable the provider again when it was enabled.
 
 ## Report
 
-When PSFramework did not load and the user asked you to continue, say plainly that the code is
-untested for that reason. Say these things:
+When PSFramework did not load and the user asked you to continue, name each check that did not run.
+Say plainly that the script is untested for that reason. Omit the line of the log file. Say these
+things:
 
 - Which mode applied, and what step 2 found.
 - Which files you changed.
