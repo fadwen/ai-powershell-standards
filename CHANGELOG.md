@@ -295,6 +295,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   checkout itself, such as a folder of clones, they omit nothing. Both use the new
   `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a clone, or a submodule by its `.git`
   item.
+- TST-30 has the exception that three Pester guides already describe. A block for which an empty
+  list is a correct result passes `-AllowNullOrEmptyForEach`, and a security test does not have
+  that switch. Before, a review by rule ID reported the sample of the unit test template.
 - The SEC-12 sample `Test-PathInRoot` refuses a root that is not a full path, such as `.`, `R:`, or
   `\`. It answers `$false` and writes an error. Before, it checked another folder than the caller
   meant, and it could answer `$true` for a path through a link.
