@@ -12,7 +12,8 @@ the rules, a workflow for pull requests, and a workflow for publishing.
 
 1. Look at what exists: the workflow files, a build script, the test folder, and the module manifest.
    When an existing workflow already runs the checks of the project, extend it. Do not add a second one
-   that does the same job.
+   that does the same job. In a workflow that you extend, check the PSScriptAnalyzer step as step 3
+   says.
 2. Find what the project supports in its manifest and its `#requires` lines:
    - PowerShell 7.6 only, or Windows PowerShell 5.1 as well.
    - The operating systems.
@@ -21,7 +22,9 @@ the rules, a workflow for pull requests, and a workflow for publishing.
    not declare.
 3. Add the pull request workflow from the CI rules. The workflow does these things:
    - It installs PSScriptAnalyzer and Pester at fixed versions.
-   - It runs PSScriptAnalyzer, and fails when there is a finding.
+   - It runs PSScriptAnalyzer, and fails when there is a finding. For a folder, the call passes
+     `-Recurse`. Without it, PSScriptAnalyzer reads only the files directly in that folder. `-Path`
+     names the folder itself, not a pattern such as `*.ps1`.
    - It runs the test gate.
 4. Put the test gate in a script in the repository, so that developers can run the same check locally.
    Unless the project keeps its build scripts in another folder, name the script

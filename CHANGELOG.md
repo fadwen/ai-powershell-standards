@@ -298,6 +298,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The core rules and the `powershell-logging` skill pass `-Recurse` to PSScriptAnalyzer for a
   folder, as the review skills do. The note "PSScriptAnalyzer settings" of the CI rules says what
   the switch is for. Without it, the files in subfolders were not read.
+- The `powershell-ci-pipeline` skill checks that the PSScriptAnalyzer step of a workflow passes
+  `-Recurse` for a folder, also in a workflow that it extends. The note "PSScriptAnalyzer settings"
+  of the CI rules, that skill, and `powershell-review` say that `-Path` names the folder itself.
+  With a pattern such as `*.ps1`, `-Recurse` does not read the files in subfolders.
 - The help of `Tools/Invoke-QualityGate.ps1` said that the default of `-CoveragePath` omits
   `Test-QualityGates.ps1`. That file is in `Documentation/Anti-Patterns/`, which is not one of the
   measured folders, and the help now says so. The header of the negative example gives the path of
