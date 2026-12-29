@@ -75,6 +75,12 @@ properties `Price[USD]`, `PriceU`, and `PriceS`, where `$name` holds `Price[USD]
 | `Group-Object -Property $name`, `Compare-Object -Property $name` | The error `ExpressionGlobbing2` |
 | `Select-Object -ExpandProperty $name` | The error `MutlipleExpandProperties` for each row |
 | `ForEach-Object -MemberName $name` | The error `AmbiguousPropertyOrMethodName` for each row |
+| `Format-Table`, `Format-List`, `Format-Wide`, and `Format-Custom` with `-Property Id -GroupBy $name` | Groups by `PriceU`, no error |
+| `Format-Wide -Property $name` | The values of `PriceU`, no error |
+| `Format-Custom -Property $name` | The properties `PriceU` and `PriceS`, no error |
+| `Join-String -Property $name` | The values of `PriceU`, no error. Windows PowerShell 5.1 does not have the command |
+| `Format-Table`, `Format-List`, and `Format-Custom` with `-Property * -ExcludeProperty $name` | Keeps `Price[USD]` and drops `PriceU` and `PriceS`, no error. Only PowerShell 7.7.1 has the parameter |
+| `Update-List -Property $name -Add 9` | Adds to the list in `Price[USD]`. This parameter reads the name as it is |
 | `$row.$name` and `$row.PSObject.Properties[$name].Value` | The value of `Price[USD]` |
 
 The results were the same with and without strict mode. There were four rows, and each of the three
@@ -107,6 +113,16 @@ with the same three properties and on the same three versions:
 
 `-ExcludeProperty` is the only one that took the escaped name as the column. A script block that
 reads the property gave the right result with each command, on all three versions.
+
+The list of the rule was compared with the parameters of the cmdlets in three modules, on the three
+versions. The modules were `Microsoft.PowerShell.Utility`, `Microsoft.PowerShell.Core`, and
+`Microsoft.PowerShell.Management`. The comparison took each parameter whose name contains
+`Property`, `GroupBy`, or `MemberName`. The parameters in the two tables are the ones that take the
+name of a property of an input object.
+
+With `-GroupBy @{ Label = $name; Expression = $getValue }`, each of the four `Format-` commands
+grouped by the values of `Price[USD]`, with that name as the heading, on the three versions.
+`Join-String -Property $getValue` joined the values of `Price[USD]` on PowerShell 7.6.11 and 7.7.1.
 
 `Format-Table`, `Format-List`, and `ConvertTo-Html` with the calculated property of the sample each
 showed the column `Price[USD]` with its value. The object that the last sample builds had the

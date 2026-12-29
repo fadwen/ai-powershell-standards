@@ -40,7 +40,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   name that comes from data is not passed to such a parameter:
 
   - `-Property` of `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`,
-    `Compare-Object`, `ConvertTo-Html`, and the `Format-` commands.
+    `Compare-Object`, `ConvertTo-Html`, `Join-String`, and the `Format-` commands.
+  - `-GroupBy` and `-ExcludeProperty` of the `Format-` commands.
   - `-ExcludeProperty` and `-ExpandProperty` of `Select-Object`.
   - `-MemberName` of `ForEach-Object`.
 
