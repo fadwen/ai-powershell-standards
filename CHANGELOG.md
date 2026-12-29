@@ -91,7 +91,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   its count after `Omitted from this scan:`, where it wrote `Left out of this scan:`, and its
   verbose lines start with `Omitted by`. Five error messages now also say what to do. Sixteen other
   messages have a different word, such as "has" for "holds". Twelve clauses of that help now name
-  the script or the function that does the action.
+  the script or the function that does the action. The code comments of those scripts name it too.
 - The README files of the templates, the examples, the prompt folder, and the attribution folder
   have shorter sentences and lists. So do the attribution template and the attribution profile under
   `standards/attribution/`. A new project gets the new first paragraph in

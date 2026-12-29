@@ -207,8 +207,8 @@ $secretNamePattern = '(?i)(password|passwd|pwd|secret|apikey|api_key|token|conne
 $literalStringPattern = '^(''[^'']{3,}''|"[^"$]{3,}")$'
 $stringTokenKinds = @('StringLiteral', 'StringExpandable', 'HereStringLiteral', 'HereStringExpandable')
 # The rules that the checks of this script report, as opposed to those of PSScriptAnalyzer. An
-# exception comment for one of them is itself a finding when it excuses nothing. A comment for
-# any other rule cannot be checked here and is left to a reader.
+# exception comment for one of them is itself a finding when it excuses nothing. The script cannot
+# check a comment for any other rule, and leaves it to a reader.
 $rulesThisScriptChecks = @(
     'DOC-01', 'DOC-07', 'ERR-02', 'ERR-11', 'ERR-17', 'ERR-21', 'FUN-01', 'FUN-10', 'MOD-03', 'PLT-01'
     'SEC-01', 'SEC-09', 'STY-06', 'STY-07', 'STY-23', 'STY-40', 'STY-41', 'TST-19', 'VER-05', 'VER-06'
@@ -258,7 +258,8 @@ if ($files.Count -eq 0) {
 }
 
 # PSScriptAnalyzer takes a data file whose hashtable has no key for a module manifest, and reports
-# that ModuleVersion is missing. Such a file names no module, so that finding is not reported.
+# that ModuleVersion is missing. Such a file names no module, so the script does not report that
+# finding.
 $isEmptyDataFile = {
     param([string]$LiteralPath)
 
@@ -314,10 +315,10 @@ $getRequiresTarget = {
 }
 
 # Answers for a module manifest, and nothing for a data file that is not one. A manifest is a file
-# whose one statement is a hashtable with a ModuleVersion key. Only the two keys that declare the
-# target are read, so that a file that Import-PowerShellDataFile refuses for another key, or for a
-# command such as ConvertFrom-StringData, is still read. When the file does not parse, or one of
-# the two values is not a constant, the target is not known. The answer is then both targets,
+# whose one statement is a hashtable with a ModuleVersion key. The script block reads only the two
+# keys that declare the target. It thus still reads a file that Import-PowerShellDataFile refuses
+# for another key, or for a command such as ConvertFrom-StringData. When the file does not parse, or
+# one of the two values is not a constant, the target is not known. The answer is then both targets,
 # which keeps each finding.
 $getManifestTarget = {
     param([string]$LiteralPath)
@@ -446,7 +447,7 @@ $blockingFindingCount = 0
 foreach ($file in $files) {
     $filePath = $file.FullName
 
-    # The target of the file. It is read once, and only when a finding depends on it.
+    # The target of the file. The script reads it once, and only when a finding depends on it.
     $fileTarget = $null
 
     # Each entry is the rule ID, the severity, the line, the message, and the source of a finding.
@@ -632,7 +633,8 @@ foreach ($file in $files) {
             $issues.Add(@('STY-23', 'Error', $line, $message, 'Standards'))
         }
         if ($commandName -in 'Invoke-RestMethod', 'Invoke-WebRequest', 'irm', 'iwr') {
-            # Only a credential that is passed by name on the call is seen. A splatted call is not.
+            # The check sees only a credential that the call passes by name. It does not see a
+            # splatted call.
             $elements = $command.CommandElements
             $parameterNames = @($elements |
                     Where-Object { $_ -is [CommandParameterAst] } |
@@ -640,8 +642,8 @@ foreach ($file in $files) {
             $credentialNames = @($parameterNames |
                     Where-Object { $_ -in 'Authentication', 'Token', 'Credential', 'UseDefaultCredentials' })
 
-            # The limit is read from the parameter and its value. A search of the call's text would
-            # also find the words inside a string, such as an address.
+            # The check reads the limit from the parameter and its value. A search of the call's
+            # text would also find the words inside a string, such as an address.
             $hasLimit = $false
             $limitAst = $null
             for ($index = 0; $index -lt $elements.Count; $index++) {
@@ -713,14 +715,14 @@ foreach ($file in $files) {
 
         # A report ends the function when the caller asked to stop, so a statement that follows it
         # in the catch does not run for that caller. The walk goes from the report outward, block by
-        # block, up to the catch itself, and looks at the statement that control reaches next. A
-        # report in a script block that runs where it stands is followed too: the block of
+        # block, up to the catch itself, and looks at the statement that control reaches next. The
+        # walk also follows a report in a script block that runs where it stands: the block of
         # ForEach-Object without -Parallel, the block of Where-Object, and a block that is called
-        # with & or with a dot. One in any other script block is left out, because that block can
-        # run somewhere else: assigned to a variable, or given to Start-Job, Invoke-Command, or an
-        # event. Write-Error with its own -ErrorAction that does not stop is no such
-        # report: the caller's preference does not reach it. A report in a catch inside this one is
-        # found again by the turn of that catch, and each line is reported once.
+        # with & or with a dot. The walk leaves out one in any other script block, because that
+        # block can run somewhere else: assigned to a variable, or given to Start-Job,
+        # Invoke-Command, or an event. Write-Error with its own -ErrorAction that does not stop is
+        # no such report: the caller's preference does not reach it. The turn of that catch finds a
+        # report in a catch inside this one again, and the check reports each line once.
         $reports = $catchClause.Body.FindAll(
             {
                 param($node)
@@ -813,10 +815,11 @@ foreach ($file in $files) {
         [System.StringComparer]::OrdinalIgnoreCase)
 
     # Silence on a call of the command under test hides the error that a test of a failure path is
-    # there to see (TST-19). A test file is named after what it tests, so the call is found by that
-    # name: a command, also after a module prefix, and a script by a path that ends in its file
-    # name, written on the call or assigned to the variable that is invoked. Every other silent
-    # call in a test file is kept by its line, for an exception comment that stands above one.
+    # there to see (TST-19). A test file is named after what it tests, so the check finds the call
+    # by that name: a command, also after a module prefix, and a script by a path that ends in its
+    # file name, written on the call or assigned to the variable that is invoked. The check keeps
+    # every other silent call in a test file by its line, for an exception comment that stands above
+    # one.
     $silentCallsByLine = @{}
     if ($file.Name -like '*.Tests.ps1') {
         $testedCommand = $file.Name.Substring(0, $file.Name.Length - '.Tests.ps1'.Length)
@@ -846,9 +849,9 @@ foreach ($file in $files) {
             $current
         }
 
-        # Whether a call can see what an assignment before it assigned: the assignment stands in
-        # the script block of the call or in one around it. A name that another test reuses for
-        # another hashtable is therefore not read.
+        # Whether a call can see what an assignment before it assigned: the assignment stands in the
+        # script block of the call or in one around it. The check therefore does not read a name
+        # that another test reuses for another hashtable.
         $isSeenBy = {
             param($Assignment, $Call)
             if ($Assignment.Extent.StartOffset -ge $Call.Extent.StartOffset) {
@@ -1060,7 +1063,7 @@ foreach ($file in $files) {
     }
 
     # STY-07: two blank lines around a top-level function, and no run of blank lines inside one.
-    # Lines inside a multi-line string are data, not layout, so they are left out.
+    # Lines inside a multi-line string are data, not layout, so the check leaves them out.
     $sourceLines = [System.IO.File]::ReadAllLines($filePath)
     $stringLines = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($token in $tokens) {
@@ -1204,8 +1207,9 @@ foreach ($file in $files) {
             }
         }
         if (-not $isUsed -and $exceptedRuleId -eq 'TST-19' -and $silentCallsByLine.ContainsKey($targetLine)) {
-            # In a test file that is not named after the command, no finding stands on the call.
-            # The comment still records a decision about it, so it is listed and not reported.
+            # In a test file that is not named after the command, no finding stands on the call. The
+            # comment still records a decision about it, so the script lists it and does not report
+            # it.
             $message = "Recorded exception: $reason | $($silentCallsByLine[$targetLine])"
             $issues.Add(@('TST-19', 'Information', $targetLine, $message, 'Standards'))
             $isUsed = $true

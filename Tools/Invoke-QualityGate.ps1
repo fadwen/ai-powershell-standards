@@ -71,8 +71,8 @@ $rootPath = Convert-Path -LiteralPath $RepositoryRoot
 
 if (-not $CoveragePath) {
     $coverageFolders = 'Tools', 'standards/examples', 'powershell-standards/Examples'
-    # This script runs the tests, so its own lines cannot be measured from inside them. Its tests
-    # run it in a separate process instead.
+    # This script runs the tests, so Pester cannot measure the lines of this script from inside
+    # them. Its tests run it in a separate process instead.
     $notMeasured = @('Invoke-QualityGate.ps1')
     $CoveragePath = @(
         foreach ($coverageFolder in $coverageFolders) {
@@ -98,8 +98,9 @@ if ($nestedCheckouts.Count -gt 0) {
 }
 $configuration.Run.ExcludePath = @(
     foreach ($checkoutPath in $nestedCheckouts) {
-        # Pester compares a plain path by its characters and reads any other as a pattern. Only a
-        # path with a wildcard character in it is escaped, because a pattern ignores case on Linux.
+        # Pester compares a plain path by its characters and reads any other as a pattern. The
+        # script escapes only a path with a wildcard character in it, because a pattern ignores case
+        # on Linux.
         if ([WildcardPattern]::ContainsWildcardCharacters($checkoutPath)) {
             [WildcardPattern]::Escape($checkoutPath) + [System.IO.Path]::DirectorySeparatorChar + '*'
         } else {
@@ -115,9 +116,9 @@ $configuration.CodeCoverage.Enabled = $CoveragePath.Count -gt 0
 $configuration.CodeCoverage.Path = $CoveragePath
 $configuration.CodeCoverage.OutputPath = Join-Path -Path $rootPath -ChildPath 'coverage.xml'
 
-# Strict mode and the error preference are inherited by the scopes below this one, which would
-# include every test. Tests must run as they do when a developer calls Invoke-Pester directly, so
-# both are set back to PowerShell's defaults for the run. Code inside a module under test still sees
+# The scopes below this one, which would include every test, inherit strict mode and the error
+# preference. Tests must run as they do when a developer calls Invoke-Pester directly, so the script
+# sets both back to PowerShell's defaults for the run. Code inside a module under test still sees
 # the session's global preference, which CI runners set to 'Stop'; see TST-17.
 $result = & {
     Set-StrictMode -Off
