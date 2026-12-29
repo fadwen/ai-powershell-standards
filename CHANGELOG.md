@@ -79,6 +79,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The notes of TST-18, TST-19, and TST-40 retell fewer measurements, to keep the Pester rules
+  within their size budget. The example run of TST-18, the third test of TST-19, and the paths of
+  the TST-40 measurement are in the evidence file for the Pester rules. No rule ID and no other
+  requirement changed.
 - The notes of SEC-09, SEC-12, and SEC-16 retell fewer measurements, to keep the security rules
   within their size budget. These left the notes: the run of the SEC-09 sample, the credential
   passed as `-Credential` alone, and the path of 40,000 characters. So did the caller without
@@ -302,7 +306,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   item.
 - TST-30 has the exception that three Pester guides already describe. A block for which an empty
   list is a correct result passes `-AllowNullOrEmptyForEach`, and a security test does not have
-  that switch. Before, a review by rule ID reported the sample of the unit test template.
+  that switch. Before, a review by rule ID reported the sample of the unit test template. Six
+  Pester guides and templates now name TST-30 for the exception.
 - The SEC-12 sample `Test-PathInRoot` refuses a root that is not a full path, such as `.`, `R:`, or
   `\`. It also refuses a child path that starts at a drive or a separator and is not a full path,
   such as `R:a.txt`. It answers `$false` and writes an error. Before, it checked another folder

@@ -301,8 +301,8 @@ It 'Converts <Text>' -ForEach @(@{ Text = 'alpha' }) {
 
 A `-ForEach` value that is empty or `$null` stops discovery of the file with
 `was given an empty array for -ForEach` or `was given $null for -ForEach`. That is usually a real
-defect: the code that builds the cases returned nothing. When an empty list is correct, say so on
-the block:
+defect: the code that builds the cases returned nothing, and TST-30 requires a list that is not
+empty. When an empty list is a correct result, TST-30 permits this switch on the block:
 
 ```powershell
 It 'Reaches <Endpoint>' -ForEach $configuredEndpoints -AllowNullOrEmptyForEach {
