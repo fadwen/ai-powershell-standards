@@ -198,6 +198,12 @@ Pass `-Recurse` whenever `-Path` names a folder. Without it, PSScriptAnalyzer 1.
 files directly in that folder, and no error or warning says so. A clean result then says nothing
 about the files in `Public` and `Private`. With the path of one file, `-Recurse` changes nothing.
 
+`-Path` names the folder itself, not a pattern for file names. With `-Path <folder>/*.ps1`,
+PSScriptAnalyzer 1.25.0 reads only the files that the pattern matches in that folder, with and
+without `-Recurse`. `-Path <folder>/*` without `-Recurse` reads the files in the folder and the files
+directly in each subfolder, and no more. No error or warning says so. This was measured on PowerShell
+7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1.
+
 The file omits `PSUseCorrectCasing` on purpose. In PSScriptAnalyzer 1.25.0, that rule intermittently
 fails with a `NullReferenceException` in a new session. A CI run then fails at random.
 
