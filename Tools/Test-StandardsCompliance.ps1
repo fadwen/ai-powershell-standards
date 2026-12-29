@@ -13,8 +13,8 @@ rule that the code breaks, such as ERR-11. A reader can thus find the rule in th
 The script does not pass on these findings of PSScriptAnalyzer:
 
 - PSMissingModuleManifestField, for a .psd1 file whose one statement is a hashtable without a key.
-  PSScriptAnalyzer takes such a data file for a module manifest. An empty file that is meant as a
-  manifest is thus not reported either.
+  PSScriptAnalyzer takes such a data file for a module manifest. Thus the script does not report an
+  empty file that is meant as a manifest either.
 - PSUseBOMForUnicodeEncodedFile, for a file that does not run on Windows PowerShell 5.1 (STY-36).
   A file runs on it when its own #requires line names the Desktop edition, or a version before 6
   and not the Core edition. A file whose own line names neither a version nor an edition takes the
