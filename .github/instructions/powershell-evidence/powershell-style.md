@@ -77,8 +77,8 @@ word of the second line, were equal for `-ceq` on all three versions. `[string]:
 
 `-Unique` does not mean the same on every command. For `a` and `A`, `Select-Object -Unique` and
 `Get-Unique` returned both, and `Sort-Object -Unique` and `Group-Object` returned one, on all three
-versions. The one that `Sort-Object -Unique` returned was `a` on PowerShell 7 and `A` on Windows
-PowerShell 5.1.
+versions. `Sort-Object -Unique` returned the one that came first in the input on PowerShell 7, and
+the one that came last on Windows PowerShell 5.1. That was so for `a`, `A` and for `A`, `a`.
 
 The cache of MOD-21 was held in a `@{}`. On Windows PowerShell 5.1, a key with a soft hyphen in it
 received the result that was cached for the key without one. On PowerShell 7.6.11, it received its
