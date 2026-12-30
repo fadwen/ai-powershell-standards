@@ -133,12 +133,30 @@ $path | Should-BeLikeString '*.json'
 `Should-Be`, `Should-BeString`, and `Should-BeLikeString` ignore case. `Should-BeString` and
 `Should-BeLikeString` take `-CaseSensitive`.
 
+Each string assertion compares by the rules of a language, also with `-CaseSensitive` (STY-24). Such
+a comparison ignores some characters, for example a soft hyphen. It also takes a composed and a
+decomposed accented letter as equal. `Should-BeEquivalent`, `Should-BeCollection`, and
+`Should -BeExactly` compare strings the same way. The measurements are under TST-11 in
+`.github/instructions/powershell-evidence/powershell-pester.md`.
+
 When the actual value was read from a file, use `-NormalizeLineEnding`. The switch treats `` `n ``
 and `` `r`n `` as equal. The test then does not depend on the platform that wrote the file:
 
 ```powershell
 Get-Content -LiteralPath $reportPath -Raw | Should-BeString $expected -NormalizeLineEnding
 ```
+
+Some text must be the expected text character for character. Examples are a generated file, an
+installed file, and a rendered template. For such text, add an ordinal comparison after
+`Should-BeString`. `Should-BeString` comes first, because its failure shows where the texts differ:
+
+```powershell
+$actual = (Get-Content -LiteralPath $reportPath -Raw).Replace("`r`n", "`n")
+$actual | Should-BeString $expected -CaseSensitive
+[string]::Equals($actual, $expected, [System.StringComparison]::Ordinal) | Should-BeTrue
+```
+
+The sample normalizes the line endings itself (STY-34), and `$expected` has `` `n `` only.
 
 `Should-NotBeString` takes the same switches, and its `-Expected` is mandatory.
 
@@ -172,8 +190,9 @@ Expected 11 line(s), actual 11 line(s).
 Pester expands only the lines that differ. In these lines, it draws a tab or a trailing space as a
 visible symbol. It prints the unchanged lines around them as they are, without escape codes.
 
-Thus use `Should-BeString` for rendered templates and generated files. `Should-Be` prints both
-strings in full.
+Thus use `Should-BeString` to show where a rendered template or a generated file differs.
+`Should-Be` prints both strings in full. Neither is an exact comparison. For exact text, add the
+ordinal comparison that "Strings" shows.
 
 ### Booleans And Null
 

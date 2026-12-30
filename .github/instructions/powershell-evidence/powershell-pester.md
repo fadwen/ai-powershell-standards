@@ -36,6 +36,30 @@ With two copies loaded, the exported command was that of the copy that was impor
 of the sample left one copy loaded in every row. For a copy that was already the only one, it cost
 less than 0.1 ms.
 
+## TST-11
+
+Two texts of two lines were compared, where one has a soft hyphen (U+00AD) inside a word. A second
+pair was a composed and a decomposed `e` with an acute accent, U+00E9 and U+0065 U+0301. Each
+assertion in this table passed for both pairs on the three versions:
+
+| Assertion | Result for both pairs |
+| --- | --- |
+| `Should-Be` | Passed |
+| `Should-BeString`, with and without `-CaseSensitive` and `-NormalizeLineEnding` | Passed |
+| `Should-BeEquivalent` | Passed |
+| `Should-BeCollection` on the lines of the two texts | Passed |
+| `Should -BeExactly` | Passed |
+
+`Should-BeLikeString -CaseSensitive` passed for both pairs on PowerShell 7.6.11 and 7.7.1, and
+failed for both on Windows PowerShell 5.1. `Should-NotBeString -CaseSensitive` failed for both pairs
+on the three versions: it took the two texts as the same.
+
+`[string]::Equals($actual, $expected, [System.StringComparison]::Ordinal) | Should-BeTrue` failed
+for both pairs and passed for two equal texts, on the three versions.
+
+In the table of the rule file, the row for `Should-BeCollection` with `-IgnoreOrder` is the
+measurement under TST-14.
+
 ## TST-14
 
 Pester 6.2.0 ran on Windows PowerShell 5.1. There `1, 2, 3 | Should-BeCollection @(3, 2, 1)` passed,

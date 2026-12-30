@@ -71,7 +71,9 @@ Describe 'Update-WritingProfileBaseline.ps1' -Tag 'Unit', 'Tools' {
         $warnings | Should-BeCollection -Count 2
         "$($warnings -join ' ')" | Should-BeLikeString '*README.md has 3 findings of BritishSpelling*permits 2*'
         "$($warnings -join ' ')" | Should-BeLikeString '*README.md has 1 findings of Contraction*permits 0*'
-        [System.IO.File]::ReadAllText($baselinePath) | Should-BeString $before -CaseSensitive
+        $after = [System.IO.File]::ReadAllText($baselinePath)
+        $after | Should-BeString $before -CaseSensitive
+        [string]::Equals($after, $before, [System.StringComparison]::Ordinal) | Should-BeTrue
     }
 
     It 'Writes nothing with -WhatIf' {

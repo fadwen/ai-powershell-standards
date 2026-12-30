@@ -128,7 +128,7 @@ specific topics are listed at the end.
 
 ## Notes and examples
 
-The full measurements for TST-05, TST-14, TST-15, TST-18, TST-19, TST-22, TST-40, and TST-46 are in
+The full measurements for TST-05, TST-11, TST-14, TST-15, TST-18, TST-19, TST-22, TST-40, and TST-46 are in
 `.github/instructions/powershell-evidence/powershell-pester.md`. Read that file to check or dispute
 a statement. You do not need it to apply a rule.
 
@@ -251,15 +251,15 @@ Each statement was measured on Pester 6.3.0.
 | `$widget \| Should-HaveType 'Contoso.Widget'` | Passes only when that is the object's type name. |
 | `$widget.PSTypeName \| Should-Be 'Contoso.Widget'` | Always fails. `PSTypeName` is not a property. |
 | `1, 2, 3 \| Should-BeCollection @(3, 2, 1)` | Fails. The items are compared in order. |
-| `1, 2, 3 \| Should-BeCollection @(3, 2, 1) -IgnoreOrder` | Passes. |
 | `1, 2, 3 \| Should-BeCollection -Count 3` | Passes. Use this before you read a result by index. |
 | `@() \| Should-All { $_ -gt 0 }` | Fails. An empty input cannot pass. |
 | `@() \| Should-NotBeNull` | Fails. |
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage 'b'` | Fails. The pattern must match the whole message. |
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage '*b*'` | Passes. |
+| `$text \| Should-BeString $expected -CaseSensitive` | Passes when only a soft hyphen differs. Also compare exact text ordinally (STY-24). |
 
-In CI, install Pester at a fixed version (CIC-02). On Pester 6.2.0, the first `Should-BeCollection`
-row above passes (TST-14). An install without a fixed version can thus change what a test means.
+In CI, install Pester at a fixed version (CIC-02). An install without a fixed version can change
+what a test means (TST-14).
 
 For a typed array, pass the value with `-Actual` so that the pipeline does not unroll it:
 

@@ -351,6 +351,8 @@ Describe 'Generated instruction files' -Tag 'Unit' {
 
         $claudeCopy | Should-BeString $copilotCopy
         $codexCopy | Should-BeString $copilotCopy
+        [string]::Equals($claudeCopy, $copilotCopy, [System.StringComparison]::Ordinal) | Should-BeTrue
+        [string]::Equals($codexCopy, $copilotCopy, [System.StringComparison]::Ordinal) | Should-BeTrue
     }
 }
 
