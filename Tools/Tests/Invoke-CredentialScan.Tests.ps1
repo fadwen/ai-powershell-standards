@@ -8,8 +8,8 @@ BeforeDiscovery {
         @{ Scanner = 'trufflehog' }
     )
 
-    # The real scanners are downloaded and run in CI. On a developer's computer that is a choice:
-    # set CREDENTIAL_SCAN_INTEGRATION to 1.
+    # In CI, the tests download and run the real scanners. On a developer's computer that is a
+    # choice: set CREDENTIAL_SCAN_INTEGRATION to 1.
     $inCi = $env:GITHUB_ACTIONS -eq 'true'
     $runRealScanners = $hasGit -and ($inCi -or $env:CREDENTIAL_SCAN_INTEGRATION -eq '1')
 
@@ -62,8 +62,8 @@ BeforeAll {
         $path
     }
 
-    # betterleaks names a value by its SHA-256. The stand-in has no value, so the fingerprint of a
-    # finding is made from its place.
+    # betterleaks names a value by its SHA-256. The stand-in has no value, so this script block
+    # makes the fingerprint of a finding from its place.
     $getValueFingerprint = {
         param([string]$Text)
 
@@ -121,7 +121,7 @@ $isProbe = (Split-Path -Path (Get-Location).Path -Leaf) -eq 'probe'
 $source = if ($isProbe) { 'Probe' } elseif ($args[0] -eq 'git') { 'History' } else { 'Files' }
 $excludeIndex = [array]::IndexOf($args, '--exclude-paths')
 $excludeLines = if ($excludeIndex -ge 0) { @(Get-Content -LiteralPath $args[$excludeIndex + 1]) } else { @() }
-# Only the name before each value of the probe is recorded, not the value.
+# The stand-in records only the name before each value of the probe, not the value.
 $probeNames = @()
 if ($isProbe) {
     $probeNames = @(Get-Content -LiteralPath 'probe.txt' | ForEach-Object { ($_ -split '[:=]')[0].Trim() })
@@ -222,7 +222,7 @@ exit $(if ($items.Count -gt 0) { 183 } else { 0 })
         $scanWarnings = $null
         $streams = @{ WarningVariable = 'scanWarnings'; WarningAction = 'SilentlyContinue'; Verbose = $true }
         try {
-            # With -Verbose the scan names each place that a configuration leaves out.
+            # With -Verbose the scan names each place that a configuration omits.
             & $scanScript @Parameters @streams 4>&1 | ForEach-Object {
                 if ($_ -isnot [System.Management.Automation.VerboseRecord]) {
                     $findings.Add($_)
@@ -249,9 +249,9 @@ exit $(if ($items.Count -gt 0) { 183 } else { 0 })
         & $invokeScan -Parameters @{ Scanner = $Scanner; RepositoryPath = $Repository; ScannerPath = $StandIn }
     }
 
-    # Puts environment variables back as a table of names and values has them. A name whose
-    # value is $null is removed: [System.Environment]::SetEnvironmentVariable() with $null leaves
-    # a variable with an empty value on PowerShell 7.6.
+    # Puts environment variables back as a table of names and values has them. The script block
+    # removes a name whose value is $null: [System.Environment]::SetEnvironmentVariable() with $null
+    # leaves a variable with an empty value on PowerShell 7.6.
     $restoreEnvironment = {
         param([hashtable]$Saved)
 
@@ -307,8 +307,8 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
         }
 
         It 'Plants four values of each form in the probe' {
-            # A scanner leaves out a random value now and then, so one value of a form is a probe
-            # that fails at random.
+            # A scanner omits a random value now and then, so one value of a form is a probe that
+            # fails at random.
             $repository = & $newRepository
             $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'trufflehog')
 
@@ -334,7 +334,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             # A finding has another exit code than a failure.
             @{ Scanner = 'betterleaks'; Required = '--exit-code'; Forbidden = '--verbose' }
             @{ Scanner = 'gitleaks'; Required = '--exit-code'; Forbidden = '--validation' }
-            # A marker on a line does not leave the line out.
+            # A marker on a line does not omit the line.
             @{ Scanner = 'betterleaks'; Required = '--no-allow-signatures'; Forbidden = '--allow-signature' }
             @{ Scanner = 'gitleaks'; Required = '--ignore-gitleaks-allow'; Forbidden = '--enable-rule' }
             @{ Scanner = 'trufflehog'; Required = '--no-ignore-tag'; Forbidden = '--no-no-ignore-tag' }
@@ -367,7 +367,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
         }
 
         It 'Gives betterleaks every item of the repository but .git in the scan of the files' {
-            # betterleaks 2 reads a .git folder as files, and has no option that leaves a path out.
+            # betterleaks 2 reads a .git folder as files, and has no option that omits a path.
             $repository = & $newRepository
             $null = New-Item -Path (Join-Path -Path $repository -ChildPath 'src') -ItemType Directory
             Set-Content -LiteralPath (Join-Path -Path $repository -ChildPath '.hidden') -Value 'x' -Encoding ascii
@@ -579,7 +579,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $expected = "*scan of the $($Source.ToLowerInvariant()) failed. Exit code 1*"
             $result.Problem.Exception.Message | Should-BeLikeString $expected
             (& $getCalls -StandInPath $standIn) | Should-BeCollection -Count 3
-            # What a failed scan leaves out is not known, so it does not say that nothing is.
+            # What a failed scan omits is not known, so it does not say that nothing is.
             $result.Warnings.Count | Should-Be 0
         }
 
@@ -1110,9 +1110,9 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
     Context 'The exception for PowerShell in the default configuration of betterleaks' {
         BeforeAll {
             # The filter of the template has three patterns, each between backticks: one for the
-            # path of a PowerShell file, one for an unquoted value, and one for a static member of
-            # a type. The second is tried here on the text that betterleaks 2.0.3 gives as the
-            # match of its rule, and the third on what it gives as the value.
+            # path of a PowerShell file, one for an unquoted value, and one for a static member of a
+            # type. The test tries the second on the text that betterleaks 2.0.3 gives as the match
+            # of its rule, and the third on what it gives as the value.
             $templatePath = Join-Path -Path $repositoryRoot -ChildPath 'Templates/CredentialScan/betterleaks.toml'
             $templateText = Get-Content -LiteralPath $templatePath -Raw
             $filterMatch = [regex]::Match($templateText, "(?s)\nfilter = '''(?<filter>.*?)'''")
@@ -1242,8 +1242,8 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
     BeforeAll {
         # A value in the form of a key, put together from parts so that this file contains none.
         # Every third character is a digit, so that no word fits in. trufflehog 3.100.1 does not
-        # report a value that contains a word such as code or user, in any letter case: up to 7 of
-        # 1,500 random values were left out, and none of 3,000 values that are built this way.
+        # report a value that contains a word such as code or user, in any letter case: it omitted
+        # up to 7 of 1,500 random values, and none of 3,000 values that are built this way.
         $newKey = {
             param([string]$Kind)
 
@@ -1303,9 +1303,9 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $path
         }
 
-        # Each scanner is downloaded once, by the script, and used from that folder afterwards.
-        # It happens here and not in a test: Pester removes what a Context wrote to the test
-        # drive when the Context ends, and the tests run in a shuffled order.
+        # The script downloads each scanner once, and the tests use it from that folder afterwards.
+        # It happens here and not in a test: Pester removes what a Context wrote to the test drive
+        # when the Context ends, and the tests run in a shuffled order.
         $cleanRepository = & $newRepository
         $executables = @{}
         foreach ($name in 'betterleaks', 'gitleaks', 'trufflehog') {
@@ -1505,11 +1505,11 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
                 }
             }
 
-            # A configuration that keeps the built-in rules and leaves the value out in one way. A
-            # rule that takes the place of a built-in one has a pattern that its own text does not
-            # match: betterleaks 2 scans the configuration in the repository as any other file. The
-            # last four are other spellings of the same settings, which TOML allows. gitleaks leaves
-            # a path out with an allowlist, and betterleaks 2 with a prefilter.
+            # A configuration that keeps the built-in rules and omits the value in one way. A rule
+            # that takes the place of a built-in one has a pattern that its own text does not match:
+            # betterleaks 2 scans the configuration in the repository as any other file. The last
+            # four are other spellings of the same settings, which TOML allows. gitleaks leaves a
+            # path out with an allowlist, and betterleaks 2 with a prefilter.
             $newConfiguration = {
                 param([string]$Setting, [string]$Rule, [string]$Scanner)
 
@@ -1737,7 +1737,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
 
     Context 'What betterleaks does by itself' {
         # The script is written around these facts, and the rules state them. They belong to the
-        # version of the scanner, so a new version is measured here before the script trusts it.
+        # version of the scanner, so these tests measure a new version before the script trusts it.
         BeforeAll {
             # Runs betterleaks without the script and returns its exit code, the paths of its
             # findings, and what it wrote.
@@ -2005,9 +2005,9 @@ Describe 'The credential scan of this repository' -Tag 'Unit' {
     }
 
     It 'Scans with the configuration that the standards install, and measures it' -Skip:(-not $hasGit) {
-        # A setting that is added to that file leaves something out here and in every project
-        # that installs the file. Each run scans a second time with the built-in rules alone, so
-        # its warning counts what the file leaves out, however the setting is spelled.
+        # A setting that is added to that file omits something here and in every project that
+        # installs the file. Each run scans a second time with the built-in rules alone, so its
+        # warning counts what the file omits, however the setting is spelled.
         $configOption = "ConfigPath = './Templates/CredentialScan/betterleaks.toml'"
         $workflowPath = Join-Path -Path $workflowFolder -ChildPath 'credential-scan.yml'
         $standIn = & $newStandIn -Scenario (& $newScenario -Scanner 'betterleaks')
@@ -2028,12 +2028,12 @@ Describe 'The credential scan of this repository' -Tag 'Unit' {
     }
 
     It 'Scans with a default configuration whose content is the one that was read' {
-        # What this file says is left out of the scan of this repository and of every project that
-        # installs the file. The warning of a run counts only what the file leaves out of the
-        # repository as it is that day, and it is a line in a log. So the content is pinned: a
-        # change to the file, however it is spelled, fails here until the value below is changed
-        # in the same pull request, where a reader sees it beside the change. The line endings of
-        # a checkout do not count.
+        # What this file says is omitted from the scan of this repository and of every project that
+        # installs the file. The warning of a run counts only what the file omits from the
+        # repository as it is that day, and it is a line in a log. So this test pins the content: a
+        # change to the file, however it is spelled, fails here until the value below is changed in
+        # the same pull request, where a reader sees it beside the change. The line endings of a
+        # checkout do not count.
         $templatePath = Join-Path -Path $repositoryRoot -ChildPath 'Templates/CredentialScan/betterleaks.toml'
         $text = [System.IO.File]::ReadAllText($templatePath).Replace("`r`n", "`n")
         $digest = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($text))

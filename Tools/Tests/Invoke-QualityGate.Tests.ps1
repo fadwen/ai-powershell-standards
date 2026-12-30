@@ -95,7 +95,7 @@ Describe 'Invoke-QualityGate.ps1' -Tag 'Integration' {
 
         $run.ExitCode | Should-Be 0
         @($run.Output | Where-Object { $_ -like 'GATE-RESULT Passed 2 100*' }) | Should-BeCollection -Count 1
-        # The console can wrap the warning inside the path, so the line breaks are taken out.
+        # The console can wrap the warning inside the path, so the test removes the line breaks.
         $text = $run.Output -join ''
         $text.Contains('The tests of another git checkout are not run:') | Should-BeTrue
         $text.Contains((Split-Path -Path $WorktreeName -Leaf) + "'.") | Should-BeTrue

@@ -110,8 +110,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
         }
 
         It 'Writes the table that the README shows under the install command' {
-            # The README shows the start and the end of the table and gives the number of rows. Its
-            # rows are compared with the output in their order, and its number with the count.
+            # The README shows the start and the end of the table and gives the number of rows. The
+            # test compares its rows with the output in their order, and its number with the count.
             $readmePath = Join-Path -Path $repositoryRoot -ChildPath 'README.md'
             $readmeText = [System.IO.File]::ReadAllText($readmePath).Replace("`r`n", "`n")
             $section = [regex]::Match($readmeText, '(?s)\n## Install in a project\n(.*?)\n## ').Groups[1].Value
@@ -474,8 +474,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
         }
 
         It 'Keeps the files of a folder whose name only looks like the name of an owned one' {
-            # -like takes the folder for .github/instructions, and its files were then listed as
-            # files of a location that the standards own.
+            # -like takes the folder for .github/instructions, and the script then listed its files
+            # as files of a location that the standards own.
             $alikeFolder = ".github/instruc$([char]0xAD)tions"
             $plannedLeaf = 'powershell-style.instructions.md'
             $plannedPath = & $newProjectFile -RelativePath "$alikeFolder/$plannedLeaf" -Content 'Own rule.'
