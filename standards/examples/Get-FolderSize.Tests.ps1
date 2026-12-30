@@ -182,7 +182,7 @@ Describe 'Get-FolderSize' -Tag 'Unit', 'Public' {
                 }
             }
 
-            It 'Logs the type of the exception and not its message, which holds the resolved path' {
+            It 'Logs the type of the exception and not its message, which contains the resolved path' {
                 $output = Get-FolderSize -LiteralPath $reportFolder -ErrorAction Continue 2>&1
                 $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
 

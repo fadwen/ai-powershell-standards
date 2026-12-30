@@ -7,7 +7,7 @@ name: Dependency versions
 # current, a run that succeeds closes the issue. A lookup that fails still lets the pins that were
 # found reach their issues, closes none, and fails the run.
 #
-# The pins, and the text in each file that holds one, are in Tools/Dependencies.psd1. The GitHub
+# The pins, and the text in each file that contains one, are in Tools/Dependencies.psd1. The GitHub
 # Actions in .github/workflows are left to Dependabot (.github/dependabot.yml), which opens a pull
 # request.
 #

@@ -46,8 +46,9 @@ function Get-FolderSize {
                 $fullPath = Convert-Path -LiteralPath $item -ErrorAction Stop
                 $files = @(Get-ChildItem -LiteralPath $fullPath -File -ErrorAction Stop)
             } catch {
-                # The message of a file system error holds the resolved path, which can hold the
-                # user name. The log gets the type of the exception, and the caller the whole error.
+                # The message of a file system error contains the resolved path, which can contain
+                # the user name. The log gets the type of the exception, and the caller the whole
+                # error.
                 $failure = @{
                     Level = 'Error'
                     Message = "Could not measure '$item': $($_.Exception.GetType().Name)."
@@ -67,7 +68,7 @@ function Get-FolderSize {
             }
 
             if ($files.Count -eq 0) {
-                # The path as the caller gave it. The resolved path can hold the user name.
+                # The path as the caller gave it. The resolved path can contain the user name.
                 $message = "'$item' contains no files."
                 Write-PSFMessage -Level Warning -Message $message -Target $item -Tag 'measure'
             }

@@ -6,8 +6,8 @@
     # The always-loaded core. It is written to .github/copilot-instructions.md.
     Core = 'standards/core.md'
 
-    # The text of AGENTS.md where the Copilot file holds the core. GitHub Copilot loads both files,
-    # so AGENTS.md points to the core instead of repeating it.
+    # The text of AGENTS.md where the Copilot file contains the core. GitHub Copilot loads both
+    # files, so AGENTS.md points to the core instead of repeating it.
     Pointer = 'standards/pointer.md'
 
     # Topic rules. Each entry becomes:

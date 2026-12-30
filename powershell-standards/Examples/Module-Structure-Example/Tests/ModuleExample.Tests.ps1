@@ -1,8 +1,9 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeAll {
-    # This file holds the module's contract tests, so it is the one file that imports with -Force:
-    # it asserts what a newly imported module looks like. No file removes the module afterwards.
+    # This file contains the module's contract tests, so it is the one file that imports with
+    # -Force: it asserts what a newly imported module looks like. No file removes the module
+    # afterwards.
     $moduleRoot = Split-Path -Path $PSScriptRoot -Parent
     Import-Module -Name (Join-Path -Path $moduleRoot -ChildPath 'ModuleExample.psd1') -Force
 }
