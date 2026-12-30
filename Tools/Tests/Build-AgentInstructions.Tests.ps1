@@ -565,6 +565,119 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             $answers[0] | Should-BeFalse
         }
 
+        It 'Refuses the root <RootForm>, which is not a full path, with the SEC-12 sample' -ForEach @(
+            @{ RootForm = '.' }
+            @{ RootForm = 'reports' }
+            @{ RootForm = '<drive>:' }
+            @{ RootForm = '<drive>:reports' }
+            @{ RootForm = '<separator>' }
+        ) {
+            # '<drive>:' and '<separator>' are rooted paths on Windows, and still not full paths.
+            # On Linux and macOS a single separator is the root folder, which is a full path.
+            $separatorText = [string][System.IO.Path]::DirectorySeparatorChar
+            if ($RootForm -like '<*' -and -not $isWindowsHost) {
+                Set-ItResult -Skipped -Because 'a drive letter and a root without a drive are forms of Windows'
+                return
+            }
+
+            $driveLetter = ([System.IO.Path]::GetPathRoot($root))[0]
+            $rootText = $RootForm.Replace('<drive>', $driveLetter).Replace('<separator>', $separatorText)
+            # The location and the process directory are both the allowed folder, so GetFullPath()
+            # would resolve the relative forms to a folder in which the path exists.
+            $processDirectory = [System.Environment]::CurrentDirectory
+            Push-Location -LiteralPath $root
+            [System.Environment]::CurrentDirectory = $root
+            try {
+                $inFolder = Join-Path -Path 'reports' -ChildPath 'a.txt'
+                $output = @(Test-PathInRoot -Root $rootText -ChildPath $inFolder -ErrorAction Continue 2>&1)
+            } finally {
+                [System.Environment]::CurrentDirectory = $processDirectory
+                Pop-Location
+            }
+            $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+            $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+
+            $errors | Should-BeCollection -Count 1
+            $errors[0].FullyQualifiedErrorId | Should-BeLikeString 'RootNotFullPath*'
+            $answers | Should-BeCollection -Count 1
+            $answers[0] | Should-BeFalse
+        }
+
+        It 'Refuses the child path <ChildForm>, which is rooted and not full, with the SEC-12 sample' -ForEach @(
+            @{ ChildForm = '<drive>:a.txt' }
+            @{ ChildForm = '<drive>:reports\a.txt' }
+            @{ ChildForm = '\reports\a.txt' }
+        ) {
+            if (-not $isWindowsHost) {
+                Set-ItResult -Skipped -Because 'a path that is rooted and not full is a form of Windows'
+                return
+            }
+
+            $driveLetter = ([System.IO.Path]::GetPathRoot($root))[0]
+            $childText = $ChildForm.Replace('<drive>', $driveLetter)
+            # The process directory is the allowed folder, so GetFullPath() would resolve the path
+            # into it, and the location is another folder, where a cmdlet would read the path.
+            $processDirectory = [System.Environment]::CurrentDirectory
+            Push-Location -LiteralPath $outside
+            [System.Environment]::CurrentDirectory = $root
+            try {
+                $output = @(Test-PathInRoot -Root $root -ChildPath $childText -ErrorAction Continue 2>&1)
+            } finally {
+                [System.Environment]::CurrentDirectory = $processDirectory
+                Pop-Location
+            }
+            $errors = @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+            $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+
+            $errors | Should-BeCollection -Count 1
+            $errors[0].FullyQualifiedErrorId | Should-BeLikeString 'ChildPathNotFullPath*'
+            $answers | Should-BeCollection -Count 1
+            $answers[0] | Should-BeFalse
+        }
+
+        It 'Takes the root written as <RootForm> as a full path with the SEC-12 sample' -ForEach @(
+            @{ RootForm = '\\?\<root>' }
+            @{ RootForm = '<root with forward slashes>' }
+        ) {
+            if (-not $isWindowsHost) {
+                Set-ItResult -Skipped -Because 'both forms are forms of Windows'
+                return
+            }
+
+            # '\\?\' before the path starts with two separators, as a UNC path does, and needs no share.
+            $rootText = $RootForm.Replace('<root with forward slashes>', $root.Replace('\', '/'))
+            $rootText = $rootText.Replace('<root>', $root)
+            $inFolder = Join-Path -Path 'reports' -ChildPath 'a.txt'
+            $output = @(Test-PathInRoot -Root $rootText -ChildPath $inFolder -ErrorAction Continue 2>&1)
+
+            $output | Should-BeCollection -Count 1
+            $output[0] | Should-BeTrue
+        }
+
+        It 'Takes a child path that is a full path with the SEC-12 sample' {
+            $fullChild = Join-Path -Path (Join-Path -Path $root -ChildPath 'reports') -ChildPath 'a.txt'
+            $output = @(Test-PathInRoot -Root $root -ChildPath $fullChild -ErrorAction Continue 2>&1)
+
+            $output | Should-BeCollection -Count 1
+            $output[0] | Should-BeTrue
+        }
+
+        It 'Takes the root of a drive or of the file system as a full path with the SEC-12 sample' {
+            # The answer depends on the folders between that root and the test drive, where a
+            # link can stand, so the test asserts only that the root itself is not refused.
+            $driveRoot = [System.IO.Path]::GetPathRoot($root)
+            $belowRoot = $root.Substring($driveRoot.Length)
+            $output = @(Test-PathInRoot -Root $driveRoot -ChildPath $belowRoot -ErrorAction Continue 2>&1)
+            $refusals = @($output | Where-Object {
+                    $_ -is [System.Management.Automation.ErrorRecord] -and
+                    $_.FullyQualifiedErrorId -like 'RootNotFullPath*'
+                })
+            $answers = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+
+            $refusals.Count | Should-Be 0
+            $answers | Should-BeCollection -Count 1
+        }
+
         It 'Answers no for a link that it may not read with the function of the SEC-12 sample' {
             if (-not $isWindowsHost) {
                 Set-ItResult -Skipped -Because 'the access rules are set with icacls'
