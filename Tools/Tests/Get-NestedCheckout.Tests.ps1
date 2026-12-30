@@ -181,7 +181,7 @@ Describe 'Get-NestedCheckout.ps1' -Tag 'Unit' {
     It 'Adds nothing to $Error for the folders that have no .git item' {
         $null = New-Item -Path (Join-Path -Path $rootPath -ChildPath 'src/one') -ItemType Directory -Force
         $expected = & $newCheckout -Root $rootPath -ChildPath 'work' -ItemType File
-        # $Error holds a limited number of records, so its count can stay the same when one is added.
+        # $Error has a limited number of records, so its count can stay the same when one is added.
         # The newest record shows an addition also when the list is full.
         $lastMessage = 'The last error before the search.'
         try { throw $lastMessage } catch { $null = $_ }

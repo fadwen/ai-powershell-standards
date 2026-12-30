@@ -80,7 +80,7 @@ Describe 'Tools/Dependencies.psd1' -Tag 'Unit', 'Tools' {
     It 'Holds the pin of <Name> in <File>' -ForEach $pinCases {
         $content = Get-Content -LiteralPath (Join-Path -Path $repositoryRoot -ChildPath $File) -Raw
 
-        $content.Contains($Text) | Should-BeTrue -Because "'$File' should hold '$Text'"
+        $content.Contains($Text) | Should-BeTrue -Because "'$File' should contain '$Text'"
     }
 
     It 'Names no servicing release of PowerShell in the README' {

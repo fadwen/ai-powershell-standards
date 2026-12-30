@@ -124,7 +124,7 @@ function Get-Thing {
         }
         @{
             RuleId = 'ERR-17'
-            Reason = 'a statement follows a block that holds Write-Error in a catch block'
+            Reason = 'a statement follows a block that contains Write-Error in a catch block'
             FileName = 'Fixture.ps1'
             Code = @(
                 'try {'
@@ -507,7 +507,7 @@ function Get-Thing {
         }
         @{
             RuleId = 'ERR-17'
-            Reason = 'a statement follows a ForEach-Object block that holds the report'
+            Reason = 'a statement follows a ForEach-Object block that contains the report'
             FileName = 'Fixture.ps1'
             Code = @(
                 'function Get-Thing {'
@@ -864,7 +864,7 @@ function Get-Thing {
         }
         @{
             RuleId = 'STY-07'
-            Reason = 'the file holds one function and nothing else'
+            Reason = 'the file contains one function and nothing else'
             FileName = 'Fixture.ps1'
             Code = "function Get-One {`n    `$value = 1`n`n    `$value`n}"
         }

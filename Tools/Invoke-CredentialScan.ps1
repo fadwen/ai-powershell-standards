@@ -421,7 +421,7 @@ try {
     Write-Verbose "Scanner: $executable"
 
     # Runs the scanner in a folder and returns its exit code and its output as text. The output of
-    # trufflehog holds every value it found, so this script never writes it anywhere.
+    # trufflehog contains every value it found, so this script never writes it anywhere.
     $invokeScanner = {
         param([string]$WorkingDirectory, [string[]]$Arguments)
 
@@ -459,7 +459,8 @@ try {
         param([string[]]$Lines)
 
         $messages = if ($isLeaksFamily) {
-            # With --redact the output of these two holds no value. The script removes color codes.
+            # With --redact the output of these two contains no value. The script removes color
+            # codes.
             $Lines | ForEach-Object { $_ -replace "`e\[[0-9;]*m", '' } | Where-Object { $_.Trim() }
         } else {
             foreach ($line in $Lines) {
@@ -564,7 +565,7 @@ try {
                 }
             )
             if ($targets.Count -eq 0) {
-                # A folder that holds nothing but .git has no file to scan. Without a path the
+                # A folder that contains nothing but .git has no file to scan. Without a path the
                 # scanner would read the folder, .git included.
                 $run = @{ ExitCode = 0; Lines = @() }
             } else {
@@ -574,7 +575,7 @@ try {
                 $failure = "Exit code $($run.ExitCode). $(& $getFailureText -Lines $run.Lines)"
             } elseif (Test-Path -LiteralPath $reportPath) {
                 $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
-                # A report can hold findings of a scan that did not read everything.
+                # A report can contain findings of a scan that did not read everything.
                 $state = [string]$report.scan.state
                 if ($state -ne 'complete') {
                     $failure = "The report gives the state of the scan as '$state', not as complete."
@@ -600,8 +601,8 @@ try {
             }
 
             # The scanner applies the ignore file itself, so exit code 3 means that a finding is
-            # left. When the report then holds none, the script did not read it, and the scan must
-            # not pass for that.
+            # left. When the report then contains none, the script did not read it, and the scan
+            # must not pass for that.
             if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
                 $failure = 'The scanner ended with the exit code for a finding, and its report has none.'
             }
@@ -646,8 +647,8 @@ try {
             }
 
             # The scanner applies the ignore file itself, so exit code 3 means that a finding is
-            # left. When the report then holds none, the scanner did not write it or the script did
-            # not read it, and the scan must not pass for that.
+            # left. When the report then contains none, the scanner did not write it or the script
+            # did not read it, and the scan must not pass for that.
             if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
                 $failure = 'The scanner ended with the exit code for a finding, and its report has none.'
             }
@@ -721,11 +722,11 @@ try {
 
     # --- The probe -----------------------------------------------------------------------------
 
-    # The script puts the values together from parts, so that no file of the repository holds one,
-    # this script included. There are four values of each form, because a scanner omits a random
-    # value now and then: trufflehog 3.100.1 did not report 2 to 7 of 1,500 values of the first form
-    # and 1 to 4 of 1,500 of the second, in four runs. A rule that reports one of its four values
-    # has shown that it works.
+    # The script puts the values together from parts, so that no file of the repository contains
+    # one, this script included. There are four values of each form, because a scanner omits a
+    # random value now and then: trufflehog 3.100.1 did not report 2 to 7 of 1,500 values of the
+    # first form and 1 to 4 of 1,500 of the second, in four runs. A rule that reports one of its
+    # four values has shown that it works.
     $probePath = Join-Path -Path $workPath -ChildPath 'probe'
     $null = New-Item -Path $probePath -ItemType Directory -Force
     $probeLines = foreach ($index in 1..4) {
@@ -768,7 +769,7 @@ try {
     # one that the configuration omits. A file whose every line is a title, the [extend] header, or
     # useDefault = true omits nothing, so the script does not scan a project with such a file twice.
     #
-    # The second scan names a configuration of its own, which holds the built-in rules and
+    # The second scan names a configuration of its own, which contains the built-in rules and
     # nothing else. Without --config, gitleaks reads .gitleaks.toml from the folder that it
     # scans, and the second scan would be the first one again. betterleaks reads no file that
     # it is not given.

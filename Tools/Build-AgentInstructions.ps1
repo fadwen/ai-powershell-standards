@@ -471,7 +471,7 @@ $findPatternFile = {
     for ($index = 0; $index -lt $segments.Count; $index++) {
         $segment = $segments[$index]
         $isFolder = $index -lt $segments.Count - 1
-        # The text between the asterisks, which a name holds as it is written here.
+        # The text between the asterisks, which a name contains as it is written here.
         $literals = $segment.Split('*')
         $expression = '\A' + (($literals | ForEach-Object { [regex]::Escape($_) }) -join '(.*)') + '\z'
         $nameExpression = [regex]::new($expression, $options)

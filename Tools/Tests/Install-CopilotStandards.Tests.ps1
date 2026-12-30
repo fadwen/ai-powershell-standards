@@ -208,7 +208,7 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $copilotFile = '.github/copilot-instructions.md'
             $coreRule = '.claude/rules/powershell-standards/copilot-instructions.md'
 
-            # Whether a file in the project holds the core rules, as opposed to pointing to them.
+            # Whether a file in the project contains the core rules, as opposed to pointing to them.
             $testHoldsCore = {
                 param([string]$RelativePath)
                 $fullPath = Join-Path -Path $projectPath -ChildPath $RelativePath
@@ -218,7 +218,7 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
         }
 
         # GitHub Copilot loads both of these files, so the core must be in exactly one of them.
-        It 'Is held by one of the two files that GitHub Copilot loads when the agents are <Agent>' -ForEach @(
+        It 'Is in one of the two files that GitHub Copilot loads when the agents are <Agent>' -ForEach @(
             @{ Agent = @('Copilot') }
             @{ Agent = @('ClaudeCode') }
             @{ Agent = @('Codex') }
@@ -930,7 +930,7 @@ Describe 'The listing of a pattern in the Tools scripts' -Tag 'Unit' {
         @{ BlockName = '$testSpelling' }
         @{ BlockName = '$testKnownFile' }
     ) {
-        # Each script in Tools runs by itself, so the two hold a copy. What the block does was
+        # Each script in Tools runs by itself, so the two have a copy. What the block does was
         # found by measurement, and a change to one copy alone would go unseen.
         $blocks = foreach ($name in 'Install-CopilotStandards.ps1', 'Build-AgentInstructions.ps1') {
             $scriptPath = Join-Path -Path $repositoryRoot -ChildPath "Tools/$name"
