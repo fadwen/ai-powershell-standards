@@ -494,7 +494,7 @@ function Get-Sentence {
 
     $pieces = [System.Collections.Generic.List[hashtable]]::new()
     $innermost = [regex]'\(([^()]*)\)'
-    # The parentheses hold full sentences when they start and end where a sentence does.
+    # The parentheses contain full sentences when they start and end where a sentence does.
     $fullSentence = [regex]'(?<=(?:\A|[.!?])\s*)\(([^()]*[.!?])\)(?=\s+[^\p{Ll}\s]|\s*\z)'
     while (($match = $innermost.Match($countable)).Success) {
         $full = $fullSentence.Match($countable, $match.Index)

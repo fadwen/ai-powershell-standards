@@ -372,7 +372,7 @@ Describe 'Evidence files' -Tag 'Unit' {
         $undefinedIds -join ', ' | Should-BeString ''
     }
 
-    It 'Holds no rule in <RelativePath>' -ForEach $evidenceCases {
+    It 'Contains no rule in <RelativePath>' -ForEach $evidenceCases {
         $evidence = & $readFile -Root $repositoryRoot -RelativePath $RelativePath
 
         $evidence | Should-NotMatchString '(?m)^- \*\*[A-Z]{3}-\d{2}\*\* '
@@ -467,7 +467,7 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         $examplePath = 'powershell-standards/Examples/Module-Structure-Example/ModuleExample.psd1'
         $manifestPath = Join-Path -Path $repositoryRoot -ChildPath $examplePath
 
-        $call.Success | Should-BeTrue -Because 'the sample should hold the call'
+        $call.Success | Should-BeTrue -Because 'the sample should contain the call'
         $exported = $null
         . ([scriptblock]::Create($call.Value))
 
@@ -484,7 +484,7 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             foreach ($functionName in 'Test-PathInRoot', 'Protect-UserInput') {
                 $sample = [regex]::Match($securityRuleText, "(?ms)^function $functionName \{.*?^\}$")
                 if (-not $sample.Success) {
-                    throw "The security rules hold no function $functionName."
+                    throw "The security rules contain no function $functionName."
                 }
                 . ([scriptblock]::Create($sample.Value))
             }
@@ -771,9 +771,9 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             }
         }
 
-        It 'Holds the same device names in both file name samples of SEC-17' {
+        It 'Has the same device names in both file name samples of SEC-17' {
             $helperPattern = [regex]::Match($securityRuleText, "(?m)^\s*\`$reservedName = '(?<pattern>[^']+)'$")
-            $helperPattern.Success | Should-BeTrue -Because 'Protect-UserInput should hold the pattern'
+            $helperPattern.Success | Should-BeTrue -Because 'Protect-UserInput should contain the pattern'
             $inParameter = "`$_ -notmatch '$($helperPattern.Groups['pattern'].Value)'"
 
             $securityRuleText.Contains($inParameter) | Should-BeTrue -Because (

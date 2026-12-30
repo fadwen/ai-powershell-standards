@@ -663,7 +663,7 @@ foreach ($file in $files) {
                 $message = "$commandName sends a credential and follows a redirect. Pass -MaximumRedirection 0."
                 $issues.Add(@('SEC-09', 'Error', $line, $message, 'Standards'))
             } elseif ($credentialNames.Count -gt 0 -and -not $limitIsNumber) {
-                # A limit held in a variable can be 0, so this finding does not fail the check.
+                # A limit in a variable can be 0, so this finding does not fail the check.
                 $advice = 'Confirm that the limit is 0.'
                 $message = "$commandName sends a credential, and its redirect limit is not a number. $advice"
                 $issues.Add(@('SEC-09', 'Information', $line, $message, 'Standards'))
@@ -881,7 +881,7 @@ foreach ($file in $files) {
             $nearest
         }
 
-        # The ErrorAction that a splatted variable holds at a call: the key of the hashtable that
+        # The ErrorAction that a splatted variable has at a call: the key of the hashtable that
         # the variable was assigned, and after it each assignment to that key by index or member.
         $getSplattedErrorAction = {
             param([string]$Name, $Call)
@@ -924,7 +924,7 @@ foreach ($file in $files) {
         }
 
         # The name that a call runs, without a module prefix, a folder, or the .ps1 extension.
-        # A script is called by a path, which is a string on the call, an expression that holds
+        # A script is called by a path, which is a string on the call, an expression that contains
         # one, such as Join-Path, or a variable that was assigned one of the two.
         $isScriptPath = {
             param($node)
@@ -977,7 +977,7 @@ foreach ($file in $files) {
                 continue
             }
 
-            # The finding stands on the first line of the statement that holds the call, which is
+            # The finding stands on the first line of the statement that contains the call, which is
             # where an exception comment is written (DOC-22), also for a call that is piped to.
             # The body of @( ) and of $( ) is a statement block as well, and is part of the
             # statement around it.

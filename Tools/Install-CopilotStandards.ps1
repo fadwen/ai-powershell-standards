@@ -190,9 +190,9 @@ $testInstalledText = {
 }
 
 # The script installs the core once. GitHub Copilot reads its own file and AGENTS.md, and the Claude
-# Code rules import the Copilot file, so that file holds the core whenever either agent is selected
-# and AGENTS.md then only points to it. The Copilot file cannot hold the core when the project wrote
-# that file itself, or uses neither agent; AGENTS.md holds it then.
+# Code rules import the Copilot file, so that file contains the core whenever either agent is
+# selected and AGENTS.md then only points to it. The Copilot file cannot contain the core when the
+# project wrote that file itself, or uses neither agent; AGENTS.md contains it then.
 $copilotHoldsCore = $false
 $skillFolders = [System.Collections.Generic.List[string]]::new()
 if ($Agent -contains 'Copilot' -or $Agent -contains 'ClaudeCode') {
@@ -212,7 +212,7 @@ if ($Agent -contains 'ClaudeCode') {
         $plan.Add(@{ Source = $relativePath; Destination = $relativePath; Owner = 'Standards' })
     }
 
-    # The rule that loads the core at launch imports whichever file holds it.
+    # The rule that loads the core at launch imports whichever file contains it.
     $coreRule = "$claudeRuleFolder/copilot-instructions.md"
     if ($copilotHoldsCore) {
         $plan.Add(@{ Source = $coreRule; Destination = $coreRule; Owner = 'Standards' })
@@ -292,7 +292,7 @@ if ($IncludeCredentialScan) {
 
     # The workflow names the version of the scanner and the hash of its archive for the runner,
     # so that the project decides when the scanner changes. The first values are the ones that
-    # the scan script holds.
+    # the scan script has.
     $versionPattern = "(?s)\n    $IncludeCredentialScan = @\{.*?Version = '(?<version>[^']+)'"
     $pinPattern = "$versionPattern.*?'linux_(?:x64|amd64)' = '(?<hash>[0-9a-f]{64})'"
     $pin = [regex]::Match($scanSourceText, $pinPattern)
@@ -547,7 +547,7 @@ $findPatternFile = {
     for ($index = 0; $index -lt $segments.Count; $index++) {
         $segment = $segments[$index]
         $isFolder = $index -lt $segments.Count - 1
-        # The text between the asterisks, which a name holds as it is written here.
+        # The text between the asterisks, which a name contains as it is written here.
         $literals = $segment.Split('*')
         $expression = '\A' + (($literals | ForEach-Object { [regex]::Escape($_) }) -join '(.*)') + '\z'
         $nameExpression = [regex]::new($expression, $options)

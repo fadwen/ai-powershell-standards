@@ -71,7 +71,7 @@ BeforeAll {
         [System.Convert]::ToHexString($digest).ToLowerInvariant()
     }
 
-    # One finding in the form that a scenario holds.
+    # One finding in the form that a scenario has.
     $newItem = {
         param([string]$Rule, [string]$File, [int]$Line, [string]$Commit)
 
@@ -138,7 +138,7 @@ $call | ConvertTo-Json -Depth 4 -Compress | Add-Content -LiteralPath $callsPath
 
 $items = @($scenario.$source)
 $override = $scenario.ExitCode.$source
-# A scan with the configuration that holds only the built-in rules is the second scan, which
+# A scan with the configuration that contains only the built-in rules is the second scan, which
 # measures the configuration of the project. It reports what the scenario names under Plain.
 if ($configName -eq 'built-in-rules.toml' -and $null -ne $scenario.Plain.$source) {
     $items = @($scenario.Plain.$source)
@@ -249,7 +249,7 @@ exit $(if ($items.Count -gt 0) { 183 } else { 0 })
         & $invokeScan -Parameters @{ Scanner = $Scanner; RepositoryPath = $Repository; ScannerPath = $StandIn }
     }
 
-    # Puts environment variables back as a table of names and values holds them. A name whose
+    # Puts environment variables back as a table of names and values has them. A name whose
     # value is $null is removed: [System.Environment]::SetEnvironmentVariable() with $null leaves
     # a variable with an empty value on PowerShell 7.6.
     $restoreEnvironment = {
@@ -382,7 +382,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $files[4] | Should-Be '--exit-code'
         }
 
-        It 'Does not run the file scan of betterleaks in a repository that holds nothing but .git' {
+        It 'Does not run the file scan of betterleaks in a repository that contains nothing but .git' {
             # Without a path betterleaks would scan the folder, .git included.
             $repository = & $newRepository
             Remove-Item -LiteralPath (Join-Path -Path $repository -ChildPath 'README.md')
@@ -427,7 +427,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $after -join ',' | Should-Be (($Names | ForEach-Object { "set-by-the-test-$_" }) -join ',')
         }
 
-        It 'Fails for gitleaks when IgnorePath names a file and the root holds a .gitleaksignore too' {
+        It 'Fails for gitleaks when IgnorePath names a file and the root has a .gitleaksignore too' {
             # gitleaks applies both files, and the scan counts the entries of one.
             $repository = & $newRepository
             $rootIgnorePath = Join-Path -Path $repository -ChildPath '.gitleaksignore'
@@ -636,7 +636,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.Problem.Exception.Message | Should-BeLikeString '*scan of the probe failed*wrote no report*'
         }
 
-        It 'Fails on a clone that does not hold the whole history' {
+        It 'Fails on a clone that does not have the whole history' {
             $repository = & $newRepository
             & $addCommit -Path $repository -FileName 'second.txt' -Lines 'second' -Message 'second'
             $shallow = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
@@ -976,7 +976,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.LeftOutPlaces[0] | Should-Be $expected
         }
 
-        It 'Scans twice when the configuration holds <Spelling>' -ForEach @(
+        It 'Scans twice when the configuration contains <Spelling>' -ForEach @(
             @{ Spelling = 'a quoted key'; Lines = '[extend]', "`"disabledRules`" = ['a-rule']" }
             @{ Spelling = 'a header with spaces'; Lines = '[ extend ]', 'useDefault = true' }
             @{ Spelling = 'a rule under a header with spaces'; Lines = '[extend]', '[[ rules ]]' }
@@ -996,7 +996,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             (& $getCalls -StandInPath $standIn) | Should-BeCollection -Count 5
         }
 
-        It 'Scans once when the configuration holds only <Content>' -ForEach @(
+        It 'Scans once when the configuration contains only <Content>' -ForEach @(
             @{ Content = 'comments and blank lines'; Lines = '# A comment', '', '  # [[allowlists]]' }
             @{
                 Content = 'a title and the built-in rules'
@@ -1109,7 +1109,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
     Context 'The exception for PowerShell in the default configuration of betterleaks' {
         BeforeAll {
-            # The filter of the template holds three patterns, each between backticks: one for the
+            # The filter of the template has three patterns, each between backticks: one for the
             # path of a PowerShell file, one for an unquoted value, and one for a static member of
             # a type. The second is tried here on the text that betterleaks 2.0.3 gives as the
             # match of its rule, and the third on what it gives as the value.
@@ -1121,7 +1121,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $patterns = @($patternMatches | ForEach-Object { $_.Groups['pattern'].Value })
         }
 
-        It 'Holds three patterns, and applies them to one rule' {
+        It 'Has three patterns, and applies them to one rule' {
             $patterns | Should-BeCollection -Count 3
             $filterText.TrimStart().StartsWith('finding["rule_id"] == "generic-password" && (') | Should-BeTrue
         }
@@ -1226,7 +1226,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.Problem.Exception.Message | Should-NotBeLikeString '*betterleaksignore*'
         }
 
-        It 'Holds a SHA-256 for six archives of <Scanner>' -ForEach $scannerCases {
+        It 'Has a SHA-256 for six archives of <Scanner>' -ForEach $scannerCases {
             $text = Get-Content -LiteralPath $scanScript -Raw
             $block = [regex]::Match($text, "(?s)\n    $Scanner = @\{.*?\n    \}").Value
             $hashPattern = "'(?:linux|darwin|windows)_[a-z0-9]+' = '(?<hash>[0-9a-f]{64})'"
@@ -1240,10 +1240,10 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 
 Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -Skip:(-not $runRealScanners) {
     BeforeAll {
-        # A value in the form of a key, put together from parts so that this file holds none. Every
-        # third character is a digit, so that no word fits in. trufflehog 3.100.1 does not report a
-        # value that holds a word such as code or user, in any letter case: up to 7 of 1,500 random
-        # values were left out, and none of 3,000 values that are built this way.
+        # A value in the form of a key, put together from parts so that this file contains none.
+        # Every third character is a digit, so that no word fits in. trufflehog 3.100.1 does not
+        # report a value that contains a word such as code or user, in any letter case: up to 7 of
+        # 1,500 random values were left out, and none of 3,000 values that are built this way.
         $newKey = {
             param([string]$Kind)
 
@@ -1403,7 +1403,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
     }
 
     Context 'What the installer writes' {
-        It 'Holds nothing that <Scanner> reports, the workflow with its pin included' -ForEach @(
+        It 'Contains nothing that <Scanner> reports, the workflow with its pin included' -ForEach @(
             @{ Scanner = 'betterleaks' }
             @{ Scanner = 'gitleaks' }
             @{ Scanner = 'trufflehog' }
@@ -1425,7 +1425,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
         }
     }
 
-    Context 'A repository that holds values' {
+    Context 'A repository that contains values' {
         It 'Finds with <Scanner> what a commit removed and what a merge added' -ForEach @(
             # Only betterleaks reads in the history what the merge commit itself added.
             @{ Scanner = 'betterleaks'; HistoryFiles = 'merged.txt,old.txt' }
@@ -1457,8 +1457,8 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $merged[1].Fingerprint | Should-Be $merged[0].Fingerprint
         }
 
-        It 'Does not report with betterleaks what the .git folder holds as files' {
-            # A loose object of git holds the text of a commit. The file scan of betterleaks 2
+        It 'Does not report with betterleaks what the .git folder contains as files' {
+            # A loose object of git contains the text of a commit. The file scan of betterleaks 2
             # reads such a file when it is given the folder.
             $repository = & $newLeakyRepository
 
@@ -1773,7 +1773,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $result.Paths.Count | Should-Be 0
         }
 
-        It 'Ends with an error for a configuration of betterleaks 1, which holds an allowlist' {
+        It 'Ends with an error for a configuration of betterleaks 1, which contains an allowlist' {
             $repository = & $newRepository
             $configPath = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).toml"
             $configLines = '[extend]', 'useDefault = true', '', '[[allowlists]]', "paths = ['''leak''']"
@@ -1797,7 +1797,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             @($with.Paths | Sort-Object) -join ',' | Should-Be 'merged.txt,old.txt'
         }
 
-        It 'Reads the .git folder as files when it is given the folder that holds it' {
+        It 'Reads the .git folder as files when it is given the folder that contains it' {
             $repository = & $newLeakyRepository
 
             $result = & $invokeBetterleaks -WorkingDirectory $repository -Arguments 'fs', '.'
@@ -1990,7 +1990,7 @@ Describe 'The credential scan of this repository' -Tag 'Unit' {
         $workflowText | Should-MatchString 'fetch-depth: 0'
     }
 
-    It 'Pins <Scanner> in <Workflow> to the version and the hash that the script holds' -ForEach $workflowCases {
+    It 'Pins <Scanner> in <Workflow> to the version and the hash that the script has' -ForEach $workflowCases {
         $workflowText = Get-Content -LiteralPath (Join-Path -Path $workflowFolder -ChildPath $Workflow) -Raw
         $block = [regex]::Match($scriptText, "(?s)\n    $Scanner = @\{.*?\n    \}").Value
         $heldVersion = [regex]::Match($block, "Version = '(?<value>[^']+)'").Groups['value'].Value
@@ -2073,7 +2073,8 @@ Describe 'The credential scan of this repository' -Tag 'Unit' {
         $scan | Should-NotMatchString 'issues: write'
         $report | Should-MatchString 'needs: credentials'
         $report | Should-MatchString 'if: \$\{\{ failure\(\) \}\}'
-        # It checks nothing out and runs no scanner, so it holds no action and no script of the scan.
+        # It checks nothing out and runs no scanner, so it contains no action and no script of the
+        # scan.
         $report | Should-NotMatchString 'uses:|Invoke-CredentialScan'
     }
 

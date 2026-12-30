@@ -89,8 +89,8 @@ if (-not $CoveragePath) {
 
 $configuration = New-PesterConfiguration
 $configuration.Run.Path = $rootPath
-# A checkout inside the repository, such as a worktree under .claude/worktrees, holds a second copy
-# of each test and each module, and Pester cannot mock in a module that is loaded twice.
+# A checkout inside the repository, such as a worktree under .claude/worktrees, contains a second
+# copy of each test and each module, and Pester cannot mock in a module that is loaded twice.
 $nestedCheckoutScript = Join-Path -Path $PSScriptRoot -ChildPath 'Get-NestedCheckout.ps1'
 $nestedCheckouts = @(& $nestedCheckoutScript -Path $rootPath)
 if ($nestedCheckouts.Count -gt 0) {
