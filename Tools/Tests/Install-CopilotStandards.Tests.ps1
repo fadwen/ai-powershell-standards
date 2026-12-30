@@ -925,7 +925,7 @@ Describe 'Install-CopilotStandards.ps1 on Windows PowerShell 5.1' -Tag 'Integrat
 }
 
 Describe 'The listing of a pattern in the Tools scripts' -Tag 'Unit' {
-    It 'Holds the same <BlockName> in the installer and in the build script' -ForEach @(
+    It 'Has the same <BlockName> in the installer and in the build script' -ForEach @(
         @{ BlockName = '$findPatternFile' }
         @{ BlockName = '$testSpelling' }
         @{ BlockName = '$testKnownFile' }

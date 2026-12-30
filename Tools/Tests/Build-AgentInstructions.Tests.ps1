@@ -372,7 +372,7 @@ Describe 'Evidence files' -Tag 'Unit' {
         $undefinedIds -join ', ' | Should-BeString ''
     }
 
-    It 'Holds no rule in <RelativePath>' -ForEach $evidenceCases {
+    It 'Contains no rule in <RelativePath>' -ForEach $evidenceCases {
         $evidence = & $readFile -Root $repositoryRoot -RelativePath $RelativePath
 
         $evidence | Should-NotMatchString '(?m)^- \*\*[A-Z]{3}-\d{2}\*\* '
@@ -771,7 +771,7 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             }
         }
 
-        It 'Holds the same device names in both file name samples of SEC-17' {
+        It 'Has the same device names in both file name samples of SEC-17' {
             $helperPattern = [regex]::Match($securityRuleText, "(?m)^\s*\`$reservedName = '(?<pattern>[^']+)'$")
             $helperPattern.Success | Should-BeTrue -Because 'Protect-UserInput should contain the pattern'
             $inParameter = "`$_ -notmatch '$($helperPattern.Groups['pattern'].Value)'"
