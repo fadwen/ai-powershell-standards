@@ -601,7 +601,7 @@ try {
             }
 
             # The scanner applies the ignore file itself, so exit code 3 means that a finding is
-            # left. When the report then contains none, the script did not read it, and the scan
+            # left. When the report then has none, the script did not read it, and the scan
             # must not pass for that.
             if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
                 $failure = 'The scanner ended with the exit code for a finding, and its report has none.'
@@ -647,7 +647,7 @@ try {
             }
 
             # The scanner applies the ignore file itself, so exit code 3 means that a finding is
-            # left. When the report then contains none, the scanner did not write it or the script
+            # left. When the report then has none, the scanner did not write it or the script
             # did not read it, and the scan must not pass for that.
             if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
                 $failure = 'The scanner ended with the exit code for a finding, and its report has none.'

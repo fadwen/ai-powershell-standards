@@ -1121,7 +1121,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $patterns = @($patternMatches | ForEach-Object { $_.Groups['pattern'].Value })
         }
 
-        It 'Holds three patterns, and applies them to one rule' {
+        It 'Has three patterns, and applies them to one rule' {
             $patterns | Should-BeCollection -Count 3
             $filterText.TrimStart().StartsWith('finding["rule_id"] == "generic-password" && (') | Should-BeTrue
         }
@@ -1226,7 +1226,7 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.Problem.Exception.Message | Should-NotBeLikeString '*betterleaksignore*'
         }
 
-        It 'Holds a SHA-256 for six archives of <Scanner>' -ForEach $scannerCases {
+        It 'Has a SHA-256 for six archives of <Scanner>' -ForEach $scannerCases {
             $text = Get-Content -LiteralPath $scanScript -Raw
             $block = [regex]::Match($text, "(?s)\n    $Scanner = @\{.*?\n    \}").Value
             $hashPattern = "'(?:linux|darwin|windows)_[a-z0-9]+' = '(?<hash>[0-9a-f]{64})'"
@@ -1403,7 +1403,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
     }
 
     Context 'What the installer writes' {
-        It 'Holds nothing that <Scanner> reports, the workflow with its pin included' -ForEach @(
+        It 'Contains nothing that <Scanner> reports, the workflow with its pin included' -ForEach @(
             @{ Scanner = 'betterleaks' }
             @{ Scanner = 'gitleaks' }
             @{ Scanner = 'trufflehog' }

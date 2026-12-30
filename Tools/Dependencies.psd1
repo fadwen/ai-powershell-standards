@@ -1,7 +1,7 @@
-# The versions that this repository pins, and the text that holds each pin. Find-DependencyUpdate.ps1
-# compares them with the latest releases, and a test checks that every file still holds the text of
-# its pin, with {0} replaced by the version and {1} by the commit. Move a pin here and in each file
-# in the same change.
+# The versions that this repository pins, and the text that contains each pin.
+# Find-DependencyUpdate.ps1 compares them with the latest releases, and a test checks that every
+# file still contains the text of its pin, with {0} replaced by the version and {1} by the commit.
+# Move a pin here and in each file in the same change.
 #
 # PinnedIn names the places that install or require a version: a workflow, a #requires line, an
 # install command in a rule, a manifest entry in a skill. Other files name the version as well,
