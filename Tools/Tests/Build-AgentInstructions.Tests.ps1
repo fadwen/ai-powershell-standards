@@ -850,10 +850,10 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
         # that omits no call: one with -ExclusiveFilter, or one with -Times and -Exactly and no
         # filter. Without -Exactly a count means "at least". The same mock is the same command,
         # module, and scope. A count of zero claims nothing about other calls, and the test leaves
-        # it alone. The test reads a count whose parameters come from a splatted hashtable from the
-        # hashtable that the file assigns to that variable, and reports the count when it finds
-        # none. In a Markdown file the test reads each PowerShell sample by itself, and does not
-        # read a count that stands outside an It block, as in a sample of one line.
+        # it alone. When the parameters of a count come from a splatted hashtable, the test reads
+        # them from the hashtable that the file assigns to that variable. It reports the count when
+        # the file assigns none. In a Markdown file the test reads each PowerShell sample by itself.
+        # It does not read a count that stands outside an It block, as in a sample of one line.
         $isCommand = {
             param($node, $name)
             $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq $name
@@ -1008,8 +1008,8 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             }
         }
 
-        # Surrogate pairs, the symbol and dingbat blocks, and the emoji variation selector. The
-        # pattern is built from character codes so that this file stays ASCII.
+        # Surrogate pairs, the symbol and dingbat blocks, and the emoji variation selector. The test
+        # builds the pattern from character codes so that this file stays ASCII.
         $surrogatePair = '[{0}-{1}][{2}-{3}]' -f [char]0xD83C, [char]0xDBFF, [char]0xDC00, [char]0xDFFF
         $symbolBlocks = '[{0}-{1}]' -f [char]0x2600, [char]0x27BF
         $emojiPattern = "$surrogatePair|$symbolBlocks|$([char]0xFE0F)"

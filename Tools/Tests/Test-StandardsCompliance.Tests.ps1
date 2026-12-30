@@ -1012,8 +1012,8 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
         }
 
         # Each case is a tree of files under one folder, and the file of the tree that the test
-        # checks. <text> stands for a string literal with a character that is not ASCII. Each file
-        # is written without a byte order mark. A .git item marks the root of a repository.
+        # checks. <text> stands for a string literal with a character that is not ASCII. The test
+        # writes each file without a byte order mark. A .git item marks the root of a repository.
         It 'Reports STY-36 for a file without a byte order mark when <Reason>' -ForEach @(
             @{
                 Reason = 'the manifest above declares PowerShellVersion 5.1'

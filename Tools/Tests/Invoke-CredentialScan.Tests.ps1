@@ -8,8 +8,8 @@ BeforeDiscovery {
         @{ Scanner = 'trufflehog' }
     )
 
-    # In CI, the tests download and run the real scanners. On a developer's computer that is a
-    # choice: set CREDENTIAL_SCAN_INTEGRATION to 1.
+    # In CI, the script downloads the real scanners and the tests run them. On a developer's
+    # computer that is a choice: set CREDENTIAL_SCAN_INTEGRATION to 1.
     $inCi = $env:GITHUB_ACTIONS -eq 'true'
     $runRealScanners = $hasGit -and ($inCi -or $env:CREDENTIAL_SCAN_INTEGRATION -eq '1')
 
@@ -579,7 +579,8 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $expected = "*scan of the $($Source.ToLowerInvariant()) failed. Exit code 1*"
             $result.Problem.Exception.Message | Should-BeLikeString $expected
             (& $getCalls -StandInPath $standIn) | Should-BeCollection -Count 3
-            # What a failed scan omits is not known, so it does not say that nothing is.
+            # What a failed scan omits is not known, so the script does not say that the scan
+            # omitted nothing.
             $result.Warnings.Count | Should-Be 0
         }
 
@@ -1243,7 +1244,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
         # A value in the form of a key, put together from parts so that this file contains none.
         # Every third character is a digit, so that no word fits in. trufflehog 3.100.1 does not
         # report a value that contains a word such as code or user, in any letter case: it omitted
-        # up to 7 of 1,500 random values, and none of 3,000 values that are built this way.
+        # up to 7 of 1,500 random values, and none of 3,000 values that this script block builds.
         $newKey = {
             param([string]$Kind)
 
@@ -1303,9 +1304,10 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $path
         }
 
-        # The script downloads each scanner once, and the tests use it from that folder afterwards.
-        # It happens here and not in a test: Pester removes what a Context wrote to the test drive
-        # when the Context ends, and the tests run in a shuffled order.
+        # The script downloads each scanner once, and the tests use the scanner from its folder on
+        # the test drive afterwards. The download happens here and not in a test: Pester removes
+        # what a Context wrote to the test drive when the Context ends, and the tests run in a
+        # shuffled order.
         $cleanRepository = & $newRepository
         $executables = @{}
         foreach ($name in 'betterleaks', 'gitleaks', 'trufflehog') {
@@ -1316,7 +1318,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $executables[$name] = Join-Path -Path $toolFolder -ChildPath $fileName
         }
 
-        # Runs the scan of a repository with a scanner that was downloaded.
+        # Runs the scan of a repository with a scanner that the script downloaded.
         $invokeRealScan = {
             param([string]$Scanner, [string]$Repository)
 
@@ -1508,8 +1510,8 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             # A configuration that keeps the built-in rules and omits the value in one way. A rule
             # that takes the place of a built-in one has a pattern that its own text does not match:
             # betterleaks 2 scans the configuration in the repository as any other file. The last
-            # four are other spellings of the same settings, which TOML allows. gitleaks leaves a
-            # path out with an allowlist, and betterleaks 2 with a prefilter.
+            # four are other spellings of the same settings, which TOML allows. gitleaks omits a
+            # path with an allowlist, and betterleaks 2 with a prefilter.
             $newConfiguration = {
                 param([string]$Setting, [string]$Rule, [string]$Scanner)
 

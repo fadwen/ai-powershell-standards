@@ -111,7 +111,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
         It 'Writes the table that the README shows under the install command' {
             # The README shows the start and the end of the table and gives the number of rows. The
-            # test compares its rows with the output in their order, and its number with the count.
+            # test compares the rows of the table with the output in their order, and the number
+            # with the count.
             $readmePath = Join-Path -Path $repositoryRoot -ChildPath 'README.md'
             $readmeText = [System.IO.File]::ReadAllText($readmePath).Replace("`r`n", "`n")
             $section = [regex]::Match($readmeText, '(?s)\n## Install in a project\n(.*?)\n## ').Groups[1].Value
@@ -459,8 +460,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
         }
 
         It 'Removes a file in an owned location whose name only looks like the name of an installed file' {
-            # The soft hyphen is a character that -contains passes over, so the file counted as
-            # one that this installation writes and was left in place.
+            # The soft hyphen is a character that -contains passes over, so the file counted as one
+            # that this installation writes, and the script left it in place.
             $installedName = '.github/instructions/powershell-style.instructions.md'
             $alikeName = $installedName.Replace('powershell-', "powershell-$([char]0xAD)")
             $alikePath = & $newProjectFile -RelativePath $alikeName -Content 'Old rule.'
