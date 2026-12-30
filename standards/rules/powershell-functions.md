@@ -74,9 +74,10 @@ instructions shows them together.
   pass a property name that comes from data, such as a column header, to such a parameter:
 
   - `-Property` of `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Where-Object`,
-    `Compare-Object`, `ConvertTo-Html`, and the `Format-` commands.
+    `Compare-Object`, `ConvertTo-Html`, `Join-String`, and the `Format-` commands.
+  - `-GroupBy` and `-ExcludeProperty` of the `Format-` commands.
   - `-ExcludeProperty` and `-ExpandProperty` of `Select-Object`.
-  - `-MemberName` of `ForEach-Object`.
+  - `-MemberName` of `ForEach-Object`, and `-Name` of `Get-Member`.
 
   Read the value with `$object.PSObject.Properties[$name]`. Give the command a script block that
   reads it that way.
@@ -474,21 +475,17 @@ $connection = Connect-Database -Server $server -ErrorAction Stop
 
 **FUN-28.** A CSV header or a JSON key can contain `[`, `]`, `*`, or `?`. As a pattern, `Price[USD]`
 matches the columns `PriceU` and `PriceS`, and not the column `Price[USD]` itself. In rows that have
-the three columns, the commands do this with the name `Price[USD]`:
+the three columns, the parameters do this with the name `Price[USD]`:
 
-- `Select-Object`, `Format-Table`, `Format-List`, `ConvertTo-Html`, `Measure-Object`, and
-  `Sort-Object` use the other columns, and no error appears.
-- `-ExcludeProperty` of `Select-Object` keeps `Price[USD]` and removes the other columns, and no
-  error appears.
-- `Where-Object` with `-EQ` returns no rows, and writes an error for each row.
-- `Group-Object`, `Compare-Object`, `-ExpandProperty` of `Select-Object`, and `-MemberName` of
-  `ForEach-Object` raise an error.
+- `-ExcludeProperty` keeps `Price[USD]` and removes the other columns, and no error appears.
+- `Where-Object`, `Group-Object`, `Compare-Object`, `-ExpandProperty`, and `-MemberName` raise or
+  write an error.
+- Each other one uses the other columns, and no error appears.
 
 `$row.$name` and `$row.PSObject.Properties[$name].Value` read the column itself.
 
-The wrong answer does not need a second column that the pattern matches. Without one,
-`Select-Object -Property` and `Where-Object` with `-EQ` also give a wrong result. Only
-`Where-Object` under strict mode writes an error.
+Without a second column that the pattern matches, `Select-Object -Property` and `Where-Object` with
+`-EQ` also give a wrong result. Only `Where-Object` under strict mode writes an error.
 
 `[WildcardPattern]::Escape()` does not repair the calls. With the escaped name, each call except
 `-ExcludeProperty` gives a wrong result or no result, often without an error. A script block that
@@ -511,6 +508,9 @@ $differences = Compare-Object -ReferenceObject $rows -DifferenceObject $otherRow
 is `Label` because `ConvertTo-Html` on Windows PowerShell 5.1 ends with the error
 `DictionaryKeyIllegal` for the key `Name`. The other three commands and PowerShell 7 accept `Name`
 as well.
+
+`-GroupBy` of each `Format-` command accepts that calculated property too, and its label is the
+heading of each group. `Join-String -Property $getValue` joins the values of the column.
 
 To remove the column, build the object without it. `-Property` and `-ExcludeProperty` would read the
 given names as patterns again:
