@@ -160,8 +160,8 @@ $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath
 $generatedMarker = "Generated from $($manifest.Name)"
 
 # Each entry is a file to install: where it comes from, where it goes, and who owns the destination.
-# 'Standards' files are always replaced. 'Project' files are replaced only if this script wrote them.
-# 'Seed' files are written only when they are missing.
+# The script always replaces 'Standards' files. It replaces 'Project' files only if it wrote them. It
+# writes 'Seed' files only when they are missing.
 $plan = [System.Collections.Generic.List[hashtable]]::new()
 
 foreach ($rule in $manifest.Rules) {
@@ -189,9 +189,9 @@ $testInstalledText = {
     $Text.Contains($generatedMarker)
 }
 
-# The core is installed once. GitHub Copilot reads its own file and AGENTS.md, and the Claude Code
-# rules import the Copilot file, so that file holds the core whenever either agent is selected and
-# AGENTS.md then only points to it. The Copilot file cannot hold the core when the project wrote
+# The script installs the core once. GitHub Copilot reads its own file and AGENTS.md, and the Claude
+# Code rules import the Copilot file, so that file holds the core whenever either agent is selected
+# and AGENTS.md then only points to it. The Copilot file cannot hold the core when the project wrote
 # that file itself, or uses neither agent; AGENTS.md holds it then.
 $copilotHoldsCore = $false
 $skillFolders = [System.Collections.Generic.List[string]]::new()
@@ -258,10 +258,10 @@ if ($IncludeSyncWorkflow) {
         })
 }
 
-# The scan script is written with a notice that marks it as installed, so that a later run
-# replaces it. A project that has it keeps getting it, whether or not the parameter is given
-# again: the sync workflow does not give it. Nothing else of the scan is installed without the
-# parameter, because a workflow uses the project's CI time.
+# The script writes the scan script with a notice that marks it as installed, so that a later run
+# replaces it. A project that has it keeps getting it, whether or not the parameter is given again:
+# the sync workflow does not give it. Without the parameter, the script installs nothing else of the
+# scan, because a workflow uses the project's CI time.
 $scanScript = '.github/scripts/Invoke-CredentialScan.ps1'
 $scanScriptPath = Join-Path -Path $projectRoot -ChildPath $scanScript
 $hasScanScript = $false
@@ -330,8 +330,8 @@ $attributionSource = 'standards/attribution/template.md'
 if ($projectOwner -match $ownerPattern) {
     $profileFolder = Join-Path -Path $standardsRoot -ChildPath 'standards/attribution/profiles'
     $ownerProfile = @(
-        # A standards copy without profiles gives the template. A profile folder that cannot be
-        # listed ends the script, so that a project does not get the template in place of its
+        # A standards copy without profiles gives the template. A profile folder that the script
+        # cannot list ends the script, so that a project does not get the template in place of its
         # owner's details without a word. -Filter would hide that failure on PowerShell 7.
         if (Test-Path -LiteralPath $profileFolder -PathType Container) {
             Get-ChildItem -LiteralPath $profileFolder -File -ErrorAction Stop |
@@ -346,9 +346,9 @@ Write-Verbose "Attribution file source: $attributionSource"
 $plan.Add(@{ Source = $attributionSource; Destination = '.github/powershell-attribution.md'; Owner = 'Seed' })
 
 # Each planned path, found without regard to case and mapped to itself. A relative path is a key
-# that comes from a listing of the project, so it is compared by its characters and not by the
-# rules of a language (STY-24): a file whose name only looks like a planned one is not planned.
-# $testKnownFile decides for a path that differs from a planned one by case.
+# that comes from a listing of the project, so the dictionary compares it by its characters and not
+# by the rules of a language (STY-24): a file whose name only looks like a planned one is not
+# planned. $testKnownFile decides for a path that differs from a planned one by case.
 $plannedDestinations = [System.Collections.Generic.Dictionary[string, string]]::new(
     [System.StringComparer]::OrdinalIgnoreCase)
 foreach ($entry in $plan) {
@@ -462,14 +462,14 @@ $legacyPaths = @(
     }
 )
 
-# Says whether an entry of a folder is the item that a name asks for, where the name is spelled
-# as the standards spell it. The two are compared by their characters, and not by the rules of a
-# language, which take a name with a soft hyphen in it for the name without (STY-24). An entry
-# that differs from the name by case alone is that item only where the file system says so: the
-# name as it is spelled exists in the folder, and no entry of the folder is spelled that way. An
+# Says whether an entry of a folder is the item that a name asks for, where the name is spelled as
+# the standards spell it. The script block compares the two by their characters, and not by the
+# rules of a language, which take a name with a soft hyphen in it for the name without (STY-24). An
+# entry that differs from the name by case alone is that item only where the file system says so:
+# the name as it is spelled exists in the folder, and no entry of the folder is spelled that way. An
 # entry that is spelled that way is an item of its own, and the two are then two items. This asks
-# the folder itself, since the platform does not say it: a Linux process can work on a file
-# system that ignores case, and a macOS volume can tell names apart by it.
+# the folder itself, since the platform does not say it: a Linux process can work on a file system
+# that ignores case, and a macOS volume can tell names apart by it.
 $testSpelling = {
     param(
         [string]$Folder,
@@ -523,14 +523,14 @@ $testKnownFile = {
 }
 
 # Lists the files that a pattern such as 'folder/powershell-*/SKILL.md' names, one folder at a time.
-# A folder that does not exist gives no files. A folder that cannot be listed ends the script,
+# A folder that does not exist gives no files. A folder that the script cannot list ends the script,
 # where Get-ChildItem with the pattern as its -Path, or with -Filter, gives no files and no error
-# (STY-52). Hidden files are left out, as a wildcard path leaves them out, so a file that someone
-# hid is not removed. A folder that the pattern names in full is found hidden or not, which is how
-# .github and .claude are reached on Linux and macOS, where a leading dot hides an item. The
-# asterisk is the only wildcard. A name is matched by its characters and not with -like, so a
-# folder whose name only looks like one of the pattern is not entered, and $testSpelling decides
-# for a name that differs from the pattern by case.
+# (STY-52). The listing omits hidden files, as a wildcard path omits them, so the script does not
+# remove a file that someone hid. The listing finds a folder that the pattern names in full, hidden
+# or not, which is how it reaches .github and .claude on Linux and macOS, where a leading dot hides
+# an item. The asterisk is the only wildcard. The listing matches a name by its characters and not
+# with -like, so it does not enter a folder whose name only looks like one of the pattern, and
+# $testSpelling decides for a name that differs from the pattern by case.
 $findPatternFile = {
     param(
         [string]$Root,

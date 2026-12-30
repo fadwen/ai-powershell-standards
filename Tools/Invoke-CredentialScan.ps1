@@ -267,7 +267,7 @@ if ($LASTEXITCODE -ne 0 -or $shallow -ne 'false') {
     throw "The clone does not have the whole history, so the scan would read a part of it. $advice"
 }
 
-# A path that the caller names must exist. A default is used only when the file is there.
+# A path that the caller names must exist. The script uses a default only when the file is there.
 $resolveOptionalFile = {
     param([string]$GivenPath, [string]$DefaultName, [string]$Label)
 
@@ -302,8 +302,8 @@ if ($Scanner -eq 'gitleaks' -and $ignoreFile) {
     }
 }
 
-# The major version is compared before anything that belongs to one major version is read, so a
-# project that still names another one gets this error first, and all of what changes with it.
+# The script compares the major version before it reads anything that belongs to one major version,
+# so a project that still names another one gets this error first, and all of what changes with it.
 $scannerVersion = if ($Version) { $Version } else { $definition.Version }
 if (-not $ScannerPath -and $scannerVersion.Split('.')[0] -ne $definition.Version.Split('.')[0]) {
     $known = "This script is written for $Scanner $($definition.Version.Split('.')[0]).x"
@@ -420,14 +420,14 @@ try {
     }
     Write-Verbose "Scanner: $executable"
 
-    # Runs the scanner in a folder and returns its exit code and its output as text. The output
-    # of trufflehog holds every value it found, so it is never written anywhere by this script.
+    # Runs the scanner in a folder and returns its exit code and its output as text. The output of
+    # trufflehog holds every value it found, so this script never writes it anywhere.
     $invokeScanner = {
         param([string]$WorkingDirectory, [string[]]$Arguments)
 
         # betterleaks takes a configuration, an ignore file, a key for its fingerprints, and the
         # switches for validation from environment variables, and gitleaks takes a configuration
-        # from one when it is given none. A value that is left out that way is in no count of
+        # from one when it is given none. A value that a scanner omits that way is in no count of
         # this script, so the scanner runs without the variables that start with its name.
         $savedVariables = @{}
         if ($isLeaksFamily) {
@@ -459,7 +459,7 @@ try {
         param([string[]]$Lines)
 
         $messages = if ($isLeaksFamily) {
-            # With --redact the output of these two holds no value. Color codes are removed.
+            # With --redact the output of these two holds no value. The script removes color codes.
             $Lines | ForEach-Object { $_ -replace "`e\[[0-9;]*m", '' } | Where-Object { $_.Trim() }
         } else {
             foreach ($line in $Lines) {
@@ -470,7 +470,8 @@ try {
                 try {
                     $entry = $line | ConvertFrom-Json -ErrorAction Stop
                 } catch [System.ArgumentException] {
-                    # Not a JSON line after all, so it cannot be a finding. It is left out all the same.
+                    # Not a JSON line after all, so it cannot be a finding. The script omits it all
+                    # the same.
                     continue
                 }
                 if ($entry.PSObject.Properties['level'] -and $entry.level -eq 'error') {
@@ -494,8 +495,8 @@ try {
         }
     }
 
-    # trufflehog reads the .git folder as files unless it is left out, and would report there what
-    # the history scan already reports. The paths that the project leaves out are added.
+    # trufflehog reads the .git folder as files unless the exclude file omits it, and would report
+    # there what the history scan already reports. The script adds the paths that the project omits.
     $excludeFile = $null
     if (-not $isLeaksFamily) {
         $excludeLines = @(
@@ -524,7 +525,7 @@ try {
         $reportPath = Join-Path -Path $workPath -ChildPath "report-$([guid]::NewGuid().ToString('N')).json"
         if ($isBetterleaks) {
             # The file scan reads a .git folder as files, and would report there what the history
-            # scan reports. No option leaves a path out, so the scan is given every item of the
+            # scan reports. No option omits a path, so the script gives the scan every item of the
             # folder but that one.
             $targets = @($Target)
             if ($Source -eq 'Files') {
@@ -535,8 +536,8 @@ try {
                 )
             }
             # --exit-code 3 tells a finding from a failure: the scanner ends with 1 when it cannot
-            # run. --redact keeps every value out of the report and the output. A merge commit
-            # is read only with --include merges.
+            # run. --redact keeps every value out of the report and the output. The scanner reads a
+            # merge commit only with --include merges.
             $arguments = @(
                 if ($Source -eq 'History') {
                     'git', $Target
@@ -552,7 +553,7 @@ try {
                 '--log-level', 'error'
                 '--validate=false'
                 '--analyze=false'
-                # A line with an allow marker is reported as any other line.
+                # The scanner then reports a line with an allow marker as any other line.
                 '--no-allow-signatures'
                 '--output', $reportPath
                 if ($ConfigurationPath) {
@@ -599,8 +600,8 @@ try {
             }
 
             # The scanner applies the ignore file itself, so exit code 3 means that a finding is
-            # left. A report that holds none then was not read, and the scan must not pass for
-            # that.
+            # left. When the report then holds none, the script did not read it, and the scan must
+            # not pass for that.
             if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
                 $failure = 'The scanner ended with the exit code for a finding, and its report has none.'
             }
@@ -617,7 +618,7 @@ try {
                 '--log-level', 'error'
                 '--report-format', 'json'
                 '--report-path', $reportPath
-                # A line with an allow marker is reported as any other line.
+                # The scanner then reports a line with an allow marker as any other line.
                 '--ignore-gitleaks-allow'
                 if ($ConfigurationPath) {
                     '--config', $ConfigurationPath
@@ -645,14 +646,14 @@ try {
             }
 
             # The scanner applies the ignore file itself, so exit code 3 means that a finding is
-            # left. A report that holds none then was not written or not read, and the scan must
-            # not pass for that.
+            # left. When the report then holds none, the scanner did not write it or the script did
+            # not read it, and the scan must not pass for that.
             if (-not $failure -and $run.ExitCode -eq 3 -and $findings.Count -eq 0) {
                 $failure = 'The scanner ended with the exit code for a finding, and its report has none.'
             }
         } else {
             # --fail gives exit code 183 for a finding. --fail-on-scan-errors gives 1 for a source
-            # that cannot be read, which is exit code 0 without it.
+            # that the scanner cannot read, which is exit code 0 without it.
             $arguments = @(
                 if ($Source -eq 'History') {
                     'git', $Target
@@ -662,7 +663,7 @@ try {
                 '--exclude-paths', $excludeFile
                 '--no-update'
                 '--no-verification'
-                # A line with an ignore marker is reported as any other line.
+                # The scanner then reports a line with an ignore marker as any other line.
                 '--no-ignore-tag'
                 '--json'
                 '--fail'
@@ -708,7 +709,7 @@ try {
                 }
 
                 # This script applies the ignore list, so exit code 183 with no finding in the
-                # output means that the output was not read.
+                # output means that the script did not read the output.
                 if ($run.ExitCode -eq 183 -and $readCount -eq 0) {
                     $failure = 'The scanner ended with the exit code for a finding, and its output has none.'
                 }
@@ -720,12 +721,11 @@ try {
 
     # --- The probe -----------------------------------------------------------------------------
 
-    # The values are put together from parts, so that no file of the repository holds one, this
-    # script included.
-    # There are four values of each form, because a scanner leaves out a random value now and
-    # then: trufflehog 3.100.1 did not report 2 to 7 of 1,500 values of the first form and 1 to 4
-    # of 1,500 of the second, in four runs. A rule that reports one of its four values has shown
-    # that it works.
+    # The script puts the values together from parts, so that no file of the repository holds one,
+    # this script included. There are four values of each form, because a scanner omits a random
+    # value now and then: trufflehog 3.100.1 did not report 2 to 7 of 1,500 values of the first form
+    # and 1 to 4 of 1,500 of the second, in four runs. A rule that reports one of its four values
+    # has shown that it works.
     $probePath = Join-Path -Path $workPath -ChildPath 'probe'
     $null = New-Item -Path $probePath -ItemType Directory -Force
     $probeLines = foreach ($index in 1..4) {
@@ -760,14 +760,13 @@ try {
     $configuredOut = [System.Collections.Generic.List[object]]::new()
     $ignoredTotal = 0
 
-    # What a configuration of betterleaks or gitleaks leaves out is measured and not read from its
-    # text: the same setting can be written as a quoted key, a dotted key, an inline table, or a
-    # table header with spaces, each scanner has settings that the other does not know, and a
-    # filter of betterleaks is an expression. A
-    # second scan without the configuration reports what the built-in rules find, and a place
-    # that only that scan reports is one that the configuration leaves out. A file whose every
-    # line is a title, the [extend] header, or useDefault = true leaves nothing out, so a
-    # project with such a file is not scanned twice.
+    # The script measures what a configuration of betterleaks or gitleaks omits, and does not read
+    # that from the text of the configuration: the same setting can be written as a quoted key, a
+    # dotted key, an inline table, or a table header with spaces, each scanner has settings that the
+    # other does not know, and a filter of betterleaks is an expression. A second scan without the
+    # configuration reports what the built-in rules find, and a place that only that scan reports is
+    # one that the configuration omits. A file whose every line is a title, the [extend] header, or
+    # useDefault = true omits nothing, so the script does not scan a project with such a file twice.
     #
     # The second scan names a configuration of its own, which holds the built-in rules and
     # nothing else. Without --config, gitleaks reads .gitleaks.toml from the folder that it
@@ -814,11 +813,11 @@ try {
         }
     }
 
-    # --- What the project leaves out -----------------------------------------------------------
+    # --- What the project omits ----------------------------------------------------------------
 
     # The ignore file and the configuration come from the commit that is scanned, so a change can
-    # leave out the finding that it adds. Every run that completes says how much is left out, so
-    # that a list that grows shows in the log of the run.
+    # omit the finding that it adds. Every run that completes says how much is omitted, so that a
+    # list that grows shows in the log of the run.
     $leftOut = [System.Collections.Generic.List[string]]::new()
     $countEntries = {
         param([string]$Path)
@@ -867,9 +866,9 @@ try {
     Remove-Item -LiteralPath $workPath -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# A run that left nothing out writes the line too. Without it the log of a passing run is empty,
-# and a reader cannot tell a scan that left nothing out from a step that did nothing. After a
-# failed scan the count misses what that scan would have reported, so no count is written, and the
+# A run that omitted nothing writes the line too. Without it the log of a passing run is empty, and
+# a reader cannot tell a scan that omitted nothing from a step that did nothing. After a failed
+# scan the count misses what that scan would have reported, so the script writes no count, and the
 # error that follows says why.
 if ($problems.Count -eq 0) {
     $summary = if ($leftOut.Count -gt 0) { $leftOut -join '; ' } else { 'nothing' }
@@ -891,8 +890,8 @@ if ($problems.Count -gt 0) {
     throw ($problems -join "`n")
 }
 
-# Every exit code of a scanner was acted on above. A scan that passes can still have ended with a
-# scanner that reported something: a finding that the ignore list names, or a place that only the
+# The code above acted on every exit code of a scanner. A scan that passes can still have ended with
+# a scanner that reported something: a finding that the ignore list names, or a place that only the
 # scan with the built-in rules reports. A job step ends with the exit code that the last program
 # left, so a step that runs this script would fail without a message.
 $global:LASTEXITCODE = 0

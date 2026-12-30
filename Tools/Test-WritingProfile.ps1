@@ -102,8 +102,9 @@ $ruleIds = @{
 }
 $profilePath = 'Documentation/Writing/writing-profile.md'
 
-# These files are generated, or are the output of PlatyPS. A pattern is compared with the path from
-# the root, with forward slashes. The case has to agree, because a tool always writes the same name.
+# These files are generated, or are the output of PlatyPS. The script compares a pattern with the
+# path from the root, with forward slashes. The case has to agree, because a tool always writes the
+# same name.
 $notRead = @(
     '^\.github/(skills/|copilot-instructions\.md$|instructions/powershell-[^/]+\.instructions\.md$)'
     '^AGENTS\.md$'
@@ -140,9 +141,9 @@ $britishStems = @(
 
 $singleLine = [System.Text.RegularExpressions.RegexOptions]::Singleline
 $ignoreCase = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
-# Each pattern is made once, because the script applies it to each block of text. The rule IDs at the
-# start of a bullet or a note are its label and not a part of a sentence. A sentence can end inside
-# the quotation marks, and its end must stay visible.
+# The script makes each pattern once, because it applies it to each block of text. The rule IDs at
+# the start of a bullet or a note are its label and not a part of a sentence. A sentence can end
+# inside the quotation marks, and its end must stay visible.
 $hiddenText = @(
     @{ Pattern = [regex]::new('(`+)(?!`).+?(?<!`)\1(?!`)', $singleLine); Replacement = 'CODE' }
     @{ Pattern = [regex]::new('<!--.*?-->', $singleLine); Replacement = '' }
@@ -181,10 +182,10 @@ $newFinding = {
 $wordStart = '(?<![\w$./\\])(?<!(?<!\w)-)'
 # The script reads a comment that has one of these keywords at the start of a line as comment-based
 # help. Get-Help is narrower: it finds no help in such a comment when, for example, another comment
-# is directly above it (DOC-04). Text that someone wrote as help is thus read as help, also where a
-# mistake hides it from Get-Help. A comment that is not help, but names a keyword at the start of a
-# line, is thus read as help too. Its text after .EXAMPLE counts as code and its text after .LINK
-# as names, and the script does not read them.
+# is directly above it (DOC-04). The script thus reads as help a text that someone wrote as help,
+# also where a mistake hides it from Get-Help. The script thus also reads as help a comment that is
+# not help, but names a keyword at the start of a line. The text of such a comment after .EXAMPLE
+# counts as code and its text after .LINK as names, and the script does not read them.
 #
 # A keyword of $helpKeywordsWithValue has its value on its own line: the name of a parameter, a
 # file, a command, a category, or a session. A link section has a name or an address on each of its

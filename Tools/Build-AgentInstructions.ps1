@@ -281,8 +281,8 @@ $newClaudeImport = {
     $lines -join "`n"
 }
 
-# Relative path of each generated file, mapped to its content. The keys are compared by their
-# characters and not by the rules of a language (STY-24).
+# Relative path of each generated file, mapped to its content. The dictionary compares the keys by
+# their characters and not by the rules of a language (STY-24).
 $generated = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
 $ruleTextById = @{}
 
@@ -387,14 +387,14 @@ $managedPatterns = @(
     '.claude/rules/powershell-*.md'
 ) + ($skillFolders | ForEach-Object { "$_/powershell-*/SKILL.md" })
 
-# Says whether an entry of a folder is the item that a name asks for, where the name is spelled
-# as the standards spell it. The two are compared by their characters, and not by the rules of a
-# language, which take a name with a soft hyphen in it for the name without (STY-24). An entry
-# that differs from the name by case alone is that item only where the file system says so: the
-# name as it is spelled exists in the folder, and no entry of the folder is spelled that way. An
+# Says whether an entry of a folder is the item that a name asks for, where the name is spelled as
+# the standards spell it. The script block compares the two by their characters, and not by the
+# rules of a language, which take a name with a soft hyphen in it for the name without (STY-24). An
+# entry that differs from the name by case alone is that item only where the file system says so:
+# the name as it is spelled exists in the folder, and no entry of the folder is spelled that way. An
 # entry that is spelled that way is an item of its own, and the two are then two items. This asks
-# the folder itself, since the platform does not say it: a Linux process can work on a file
-# system that ignores case, and a macOS volume can tell names apart by it.
+# the folder itself, since the platform does not say it: a Linux process can work on a file system
+# that ignores case, and a macOS volume can tell names apart by it.
 $testSpelling = {
     param(
         [string]$Folder,
@@ -448,14 +448,14 @@ $testKnownFile = {
 }
 
 # Lists the files that a pattern such as 'folder/powershell-*/SKILL.md' names, one folder at a time.
-# A folder that does not exist gives no files. A folder that cannot be listed ends the script,
+# A folder that does not exist gives no files. A folder that the script cannot list ends the script,
 # where Get-ChildItem with the pattern as its -Path, or with -Filter, gives no files and no error
-# (STY-52). Hidden files are left out, as a wildcard path leaves them out, so a file that someone
-# hid is not removed. A folder that the pattern names in full is found hidden or not, which is how
-# .github and .claude are reached on Linux and macOS, where a leading dot hides an item. The
-# asterisk is the only wildcard. A name is matched by its characters and not with -like, so a
-# folder whose name only looks like one of the pattern is not entered, and $testSpelling decides
-# for a name that differs from the pattern by case.
+# (STY-52). The listing omits hidden files, as a wildcard path omits them, so the script does not
+# remove a file that someone hid. The listing finds a folder that the pattern names in full, hidden
+# or not, which is how it reaches .github and .claude on Linux and macOS, where a leading dot hides
+# an item. The asterisk is the only wildcard. The listing matches a name by its characters and not
+# with -like, so it does not enter a folder whose name only looks like one of the pattern, and
+# $testSpelling decides for a name that differs from the pattern by case.
 $findPatternFile = {
     param(
         [string]$Root,
