@@ -186,7 +186,7 @@ repository:
 ## Report
 
 When PSFramework did not load and the user asked you to continue, name each check that did not run.
-Say plainly that the script is untested for that reason. Omit the line of the log file. Say these
+Say plainly which part of the code is untested for that reason. Omit the line of the log file. Say these
 things:
 
 - Which mode applied, and what step 2 found.
