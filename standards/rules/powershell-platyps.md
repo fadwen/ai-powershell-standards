@@ -33,6 +33,7 @@ comment-based help instead. See `.github/instructions/powershell-help.instructio
   - The documented commands differ from the exported commands.
   - The documented parameters of a command differ from its real parameters.
   - `Test-MarkdownCommandHelp` reports a problem.
+  - The project commits `en-US/`, and the committed help file differs from a build of the Markdown.
 - **PLT-10** Every module generates its command help with Microsoft.PowerShell.PlatyPS and ships
   the compiled help in its package.
 - **PLT-11** Give each command at least three examples that progress from simple to advanced. Give
@@ -342,7 +343,8 @@ When you pass globs on the command line, a `.markdownlintignore` file has no eff
 
 Stale compiled help is worse than no help. With `.EXTERNALHELP`, users always see the stale text,
 and `Get-Help` does not fall back to anything correct. Thus CI fails when the committed Markdown no
-longer agrees with the module (PLT-09).
+longer agrees with the module (PLT-09). When the project commits `en-US/`, CI also fails when the
+committed help file no longer agrees with the Markdown.
 
 ```powershell
 #Requires -Modules @{ ModuleName = 'Microsoft.PowerShell.PlatyPS'; ModuleVersion = '1.0.4' }
@@ -395,6 +397,57 @@ parameter that only the Markdown has. "Updating after the module changes" shows 
 
 `Compare-CommandHelp` is not suitable for this check. It writes a line for every property that it
 inspects, so it returns output even when the two sides are identical.
+
+The two checks above read the Markdown and the module. They do not read `en-US/`. After a change to
+the Markdown alone, both pass, and `Get-Help` still shows the text of the earlier build. When the
+project commits `en-US/`, compare the committed file with a new build:
+
+```powershell
+$committedPath = Convert-Path -LiteralPath ./en-US/ModuleName-Help.xml
+$temporaryName = [System.IO.Path]::GetRandomFileName()
+$buildRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath $temporaryName
+
+try {
+    # The build is inside try, so that a build that fails leaves no folder behind (ERR-22).
+    $null = Measure-PlatyPSMarkdown -Path ./docs/ModuleName/*.md |
+        Where-Object Filetype -Match 'CommandHelp' |
+        Import-MarkdownCommandHelp -Path { $_.FilePath } |
+        Export-MamlCommandHelp -OutputFolder $buildRoot -Force
+
+    $builtPath = Join-Path -Path $buildRoot -ChildPath 'ModuleName/ModuleName-Help.xml'
+    # The build writes the line endings of the platform, and git can check the committed file out
+    # with others (STY-34).
+    $built = [System.IO.File]::ReadAllText($builtPath).Replace("`r`n", "`n")
+    $committed = [System.IO.File]::ReadAllText($committedPath).Replace("`r`n", "`n")
+} finally {
+    if (Test-Path -LiteralPath $buildRoot) {
+        Remove-Item -LiteralPath $buildRoot -Recurse -Force
+    }
+}
+
+# An ordinal comparison fails for each difference. -cne takes some different texts as equal (STY-24).
+if (-not [string]::Equals($built, $committed, [System.StringComparison]::Ordinal)) {
+    throw 'The compiled help in en-US differs from a build of the Markdown. Build the help and commit it.'
+}
+```
+
+This was measured with Microsoft.PowerShell.PlatyPS 1.0.4 on Windows, with PowerShell 7.7.1,
+PowerShell 7.6.11, and Windows PowerShell 5.1:
+
+- Two builds of the same Markdown gave the same bytes on each version, so the comparison does not
+  fail by itself.
+- The builds on PowerShell 7.6.11 and on PowerShell 7.7.1 were the same.
+- The build on Windows PowerShell 5.1 had the attributes of some elements in another order. Run the
+  comparison on the edition of PowerShell that built the committed file.
+- The build had CRLF line endings, and the committed file had LF. Without the two `Replace()` calls,
+  the comparison failed for a current file.
+- After one new sentence in the description of a command, the comparison failed.
+- A build that failed left no folder behind.
+
+The comparison also ran on GitHub's hosted runners for Linux, macOS, and Windows, with PowerShell
+7.6.11. The committed file was built on Windows. On Linux and macOS, the build had LF line endings.
+On each of the three systems, the build was the committed file after the two `Replace()` calls, and
+the comparison passed.
 
 ### Migrating documentation written with platyPS 0.14
 

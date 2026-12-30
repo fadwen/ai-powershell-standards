@@ -295,6 +295,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   checkout itself, such as a folder of clones, they omit nothing. Both use the new
   `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a clone, or a submodule by its `.git`
   item.
+- PLT-09 has a fourth case: the project commits `en-US/`, and the committed help file differs from
+  a build of the Markdown. The note "The CI drift gate" has a sample that makes the comparison. The
+  two checks that the note already had read the Markdown and the module only, so stale compiled
+  help passed them.
 - The `powershell-logging` skill says how a script without a manifest declares PSFramework, with a
   `#requires -Modules` line. In the script and in a test, the agent reads the state of the
   `filesystem` provider before it disables the provider. Step 1, step 6, and the section "Report"
