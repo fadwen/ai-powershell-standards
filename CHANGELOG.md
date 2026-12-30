@@ -261,8 +261,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - The assertion guide for Pester no longer gives `Should-BeString` as an exact comparison of the
-  text of a file. Each string assertion of Pester passes for two texts that differ only by a soft
-  hyphen, also with `-CaseSensitive`. The guide and a new row in the notes of the Pester rules say
+  text of a file. `Should-Be` and `Should-BeString` pass for two texts that differ only by a soft
+  hyphen, the second also with `-CaseSensitive`. The guide and a new row in the notes of the Pester rules say
   to add an ordinal comparison for exact text (STY-24). The measurements are under TST-11 in the
   evidence file for the Pester rules.
 - The sample of STY-34 compares the text of a file with `[string]::Equals()` and `Ordinal`. It used

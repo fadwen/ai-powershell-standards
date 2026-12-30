@@ -133,10 +133,14 @@ $path | Should-BeLikeString '*.json'
 `Should-Be`, `Should-BeString`, and `Should-BeLikeString` ignore case. `Should-BeString` and
 `Should-BeLikeString` take `-CaseSensitive`.
 
-Each string assertion compares by the rules of a language, also with `-CaseSensitive` (STY-24). Such
-a comparison ignores some characters, for example a soft hyphen. It also takes a composed and a
-decomposed accented letter as equal. `Should-BeEquivalent`, `Should-BeCollection`, and
-`Should -BeExactly` compare strings the same way. The measurements are under TST-11 in
+`Should-Be`, `Should-BeString`, `Should-NotBe`, and `Should-NotBeString` compare by the rules of a
+language, also with `-CaseSensitive` (STY-24). Such a comparison ignores some characters, for
+example a soft hyphen. It also takes a composed and a decomposed accented letter as equal.
+`Should-BeEquivalent`, `Should-BeCollection`, and `Should -BeExactly` compare strings the same way.
+
+`Should-BeLikeString` compares that way on PowerShell 7, and not on Windows PowerShell 5.1.
+`Should-MatchString` does not compare that way: with an escaped pattern, it failed for such texts on
+each version. The measurements are under TST-11 in
 `.github/instructions/powershell-evidence/powershell-pester.md`.
 
 When the actual value was read from a file, use `-NormalizeLineEnding`. The switch treats `` `n ``

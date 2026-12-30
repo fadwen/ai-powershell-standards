@@ -50,15 +50,16 @@ assertion in this table passed for both pairs on the three versions:
 | `Should-BeCollection` on the lines of the two texts | Passed |
 | `Should -BeExactly` | Passed |
 
-`Should-BeLikeString -CaseSensitive` passed for both pairs on PowerShell 7.6.11 and 7.7.1, and
-failed for both on Windows PowerShell 5.1. `Should-NotBeString -CaseSensitive` failed for both pairs
-on the three versions: it took the two texts as the same.
+`Should-BeLikeString`, with and without `-CaseSensitive`, passed for both pairs on PowerShell 7.6.11
+and 7.7.1, and failed for both on Windows PowerShell 5.1. `Should-NotBe` and `Should-NotBeString`,
+the second with and without `-CaseSensitive`, failed for both pairs on the three versions: each took
+the two texts as the same.
+
+`Should-MatchString ('^' + [regex]::Escape($expected) + '$')`, with and without `-CaseSensitive`,
+failed for both pairs and passed for two equal texts, on the three versions.
 
 `[string]::Equals($actual, $expected, [System.StringComparison]::Ordinal) | Should-BeTrue` failed
 for both pairs and passed for two equal texts, on the three versions.
-
-In the table of the rule file, the row for `Should-BeCollection` with `-IgnoreOrder` is the
-measurement under TST-14.
 
 ## TST-14
 

@@ -643,8 +643,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
         It 'Installs the empty template when the project has no origin remote' {
             $files = @(& $installScript -ProjectPath $projectPath)
 
-            & $readAttribution | Should-BeString $templateText
             $installedText = & $readAttribution
+            $installedText | Should-BeString $templateText
             [string]::Equals($installedText, $templateText, [System.StringComparison]::Ordinal) | Should-BeTrue
             & $selectResult -Files $files -Path $attributionName -Status 'Installed' | Should-BeCollection -Count 1
         }
@@ -657,8 +657,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             $null = & $installScript -ProjectPath $projectPath
 
-            & $readAttribution | Should-BeString $profileText
             $installedText = & $readAttribution
+            $installedText | Should-BeString $profileText
             [string]::Equals($installedText, $profileText, [System.StringComparison]::Ordinal) | Should-BeTrue
         }
 
@@ -667,8 +667,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             $null = & $installScript -ProjectPath $projectPath
 
-            & $readAttribution | Should-BeString $templateText
             $installedText = & $readAttribution
+            $installedText | Should-BeString $templateText
             [string]::Equals($installedText, $templateText, [System.StringComparison]::Ordinal) | Should-BeTrue
         }
 
@@ -680,8 +680,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             $null = & $copiedScript -ProjectPath $projectPath -Owner 'fadwen'
 
-            & $readAttribution | Should-Be $templateText
             $installedText = & $readAttribution
+            $installedText | Should-Be $templateText
             [string]::Equals($installedText, $templateText, [System.StringComparison]::Ordinal) | Should-BeTrue
         }
 
@@ -708,8 +708,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             $null = & $installScript -ProjectPath $projectPath -Owner 'fadwen'
 
-            & $readAttribution | Should-BeString $profileText
             $installedText = & $readAttribution
+            $installedText | Should-BeString $profileText
             [string]::Equals($installedText, $profileText, [System.StringComparison]::Ordinal) | Should-BeTrue
         }
 
