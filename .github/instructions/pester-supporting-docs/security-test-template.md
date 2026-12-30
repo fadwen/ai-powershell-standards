@@ -730,8 +730,8 @@ To make cases from a list of patterns, use the `.ForEach()` method. The Windows 
 addresses show it. When a case needs a description beside its value, write the hashtables directly,
 as the injection cases do. Do not build cases with `ForEach-Object`.
 
-Do not add `-AllowNullOrEmptyForEach` in a security test file either. An empty list of attacks must
-stop the run.
+Do not add `-AllowNullOrEmptyForEach` in a security test file either (TST-30). An empty list of
+attacks must stop the run.
 
 This code shows how many tests a file has, and does not run them:
 

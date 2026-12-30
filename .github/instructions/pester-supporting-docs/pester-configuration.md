@@ -53,8 +53,8 @@ the scripts are the same in either folder.
         PassThru = $true
         SkipRun = $false
 
-        # An empty -ForEach fails discovery. Keep this on, and opt out for one test with
-        # -AllowNullOrEmptyForEach where an empty set is expected.
+        # An empty -ForEach fails discovery. Keep this on. TST-30 says where a block can have
+        # -AllowNullOrEmptyForEach.
         FailOnNullOrEmptyForEach = $true
 
         # None, Run, Container, or Block

@@ -91,8 +91,10 @@ specific topics are listed at the end.
 
 ### Test data
 
-- **TST-30** Pass cases with `-ForEach` as hashtables. The list MUST NOT be empty or `$null`. A key
-  MUST NOT have the name of an automatic variable, such as `Input` or `Args`.
+- **TST-30** Pass cases with `-ForEach` as hashtables. The list MUST NOT be empty or `$null`. The
+  exception is a block for which an empty list is a correct result. Pass `-AllowNullOrEmptyForEach`
+  on that block. A security test MUST NOT have that switch. A key MUST NOT have the name of an
+  automatic variable, such as `Input` or `Args`.
 - **TST-31** Tests MUST NOT depend on each other, on execution order, on the real network, or on the
   current time. When time matters, mock `Get-Date`. Restore anything that the test changes.
 
@@ -384,9 +386,9 @@ When a test asserts that a module function throws, pass `-ErrorAction Stop` insi
 
 A test for a fix is written when the code is already correct, so the test only passes at first. When
 such a test cannot fail, the usual cause is a mock, a preference, or an argument on the call. The
-guarded path then does not run. For example, a test named for a function that disables strict mode
-passed with that line removed. Pester runs a test file without strict mode unless the file sets it.
-With `Set-StrictMode -Version Latest` in the `BeforeAll` of the test file, the same run failed.
+guarded path then does not run. For example, Pester runs a test file without strict mode unless its
+`BeforeAll` sets it. A test for a function that disables strict mode then passes with that line
+removed.
 
 ```powershell
 $sourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Public/Get-Total.ps1'
@@ -480,9 +482,6 @@ Context 'Error Handling' {
 Under `Stop`, the call throws, so there is no return value to assert. The assertions are on the
 mocks and on the state that the function keeps. They include that the next item was not started.
 
-For a function that reports the error before it calls `Remove-PartialAccount`, only the test under
-`Stop` fails. A test that makes the call with `-ErrorAction SilentlyContinue` passes.
-
 The one test that passes `SilentlyContinue` on purpose asserts what a caller who asked for silence
 receives. A comment in the form of DOC-22 records that above the statement that makes the call. A
 test under `Continue` is beside that test:
@@ -537,7 +536,8 @@ Describe 'ConvertTo-UpperText' -Tag 'Unit', 'Public' {
 ```
 
 Each key becomes a variable inside the `It` block. A `-ForEach` value that is empty or `$null` fails
-discovery in Pester 6.
+discovery in Pester 6. With `-AllowNullOrEmptyForEach` on a block, an empty list makes no test, and
+the result stays `Passed`. A security test must fail there instead.
 
 ### The CI gate (TST-40, TST-42)
 
@@ -584,10 +584,9 @@ the script checks for `$null` first.
 `CoveragePercent` is the share of commands that ran, not of lines. A line that contains several
 commands counts once for each of them.
 
-Every entry of `CodeCoverage.Path` must name something that exists. With
-`'./Public/*.ps1', './Classes/*.ps1'` and no `Classes` folder, Pester 6.3.0 writes an error that
-names the path. It then analyzes 0 commands in 0 files and reports 0 percent, and the result is
-still `Passed`. A project without a coverage gate can miss it.
+Every entry of `CodeCoverage.Path` must name something that exists. When one entry names nothing,
+Pester 6.3.0 writes an error that names the path and reports 0 percent for the whole run. The result
+is still `Passed`, so a project without a coverage gate can miss it.
 
 ### Pester 6 specifics
 

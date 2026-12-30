@@ -110,7 +110,7 @@ match.
 
 ## TST-40
 
-With `'./Public/*.ps1'` alone as the coverage path, Pester analyzed 1 command in 1 file. With
+With `'./Public/*.ps1'` alone as the coverage path, Pester 6.3.0 analyzed 1 command in 1 file. With
 `'./Classes/*.ps1'` added and no `Classes` folder, it wrote the error
 `Could not resolve coverage path`, analyzed 0 commands in 0 files, and reported 0 percent. The
 result was `Passed` in both runs.

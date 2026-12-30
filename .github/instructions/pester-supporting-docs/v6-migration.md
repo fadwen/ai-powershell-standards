@@ -45,9 +45,9 @@ Items 1 to 3 fail immediately on Pester 6. The other items change behavior, and 
 2. Remove `It -Pending`, `Set-ItResult -Pending`, and `-Focus`. Use `-Skip`, or
    `Set-ItResult -Skipped` or `-Inconclusive`. To run a selection of tests, use tags or a filter.
 3. Check every `-ForEach` and `-TestCases` list that can be empty. An empty or `$null` list now
-   fails discovery of the file (TST-30). Where an empty list is correct, pass
-   `-AllowNullOrEmptyForEach` on that block or test. In each other case, correct the code that
-   builds the list, so that the list cannot be empty.
+   fails discovery of the file (TST-30). Where an empty list is a correct result, TST-30 permits
+   `-AllowNullOrEmptyForEach` on that block. In each other case, correct the code that builds the
+   list, so that the list cannot be empty.
 4. Give every mock that has a `-ParameterFilter` a default mock beside it. A call that matches no
    filter no longer reaches the real command. The call throws.
 5. Make every test file self-contained (TST-02). Discovery and run now happen file by file.
@@ -156,7 +156,7 @@ Mock -CommandName Get-Thing -ParameterFilter { $Name -eq 'alpha' } -MockWith { '
 In Pester 5.9.1, the run omitted a test with an empty `-ForEach` list and passed. In Pester 6, the
 file fails discovery with `was given an empty array for -ForEach`, or with
 `was given $null for -ForEach`. The option is `Run.FailOnNullOrEmptyForEach`, and
-`-AllowNullOrEmptyForEach` disables it for one block or test. See
+`-AllowNullOrEmptyForEach` disables it for one block (TST-30). See
 [Test Data Management Guide](./test-data-guide.md#data-built-in-the-wrong-block).
 
 ## Test and Block Name Expansion
