@@ -103,6 +103,7 @@ $oldText = ''
 if (-not $isNew) {
     $oldText = [System.IO.File]::ReadAllText($fullBaselinePath).Replace("`r`n", "`n")
 }
-if ($text -cne $oldText -and $PSCmdlet.ShouldProcess($fullBaselinePath, 'Write the baseline')) {
+$isChanged = -not [string]::Equals($text, $oldText, [System.StringComparison]::Ordinal)
+if ($isChanged -and $PSCmdlet.ShouldProcess($fullBaselinePath, 'Write the baseline')) {
     [System.IO.File]::WriteAllText($fullBaselinePath, $text, [System.Text.UTF8Encoding]::new($false))
 }

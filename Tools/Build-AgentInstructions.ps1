@@ -536,7 +536,7 @@ foreach ($relativePath in $generated.Keys) {
     }
 
     $status = 'Current'
-    if ($actual -cne $expected) {
+    if (-not [string]::Equals($actual, $expected, [System.StringComparison]::Ordinal)) {
         if ($Check) {
             $status = 'OutOfDate'
             $problemCount++

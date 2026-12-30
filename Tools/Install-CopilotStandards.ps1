@@ -370,7 +370,8 @@ foreach ($entry in $plan) {
         $destinationText = [System.IO.File]::ReadAllText($destinationPath).Replace("`r`n", "`n")
         $installedByThisScript = & $testInstalledText -Text $destinationText
 
-        if ($entry.Owner -eq 'Seed' -or $destinationText -ceq $sourceText) {
+        $isSameText = [string]::Equals($destinationText, $sourceText, [System.StringComparison]::Ordinal)
+        if ($entry.Owner -eq 'Seed' -or $isSameText) {
             $status = 'Unchanged'
         } elseif ($entry.Owner -eq 'Standards' -or $installedByThisScript -or $Force) {
             $status = 'Updated'

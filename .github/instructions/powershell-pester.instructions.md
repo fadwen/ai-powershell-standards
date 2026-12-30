@@ -400,7 +400,7 @@ $latin1 = [System.Text.Encoding]::GetEncoding(28591)
 try {
     $original = $latin1.GetString($originalBytes)
     $mutated = $original.Replace('Set-StrictMode -Off', '')
-    if ($mutated -ceq $original) {
+    if ([string]::Equals($mutated, $original, [System.StringComparison]::Ordinal)) {
         throw 'The mutation changed nothing.'
     }
 

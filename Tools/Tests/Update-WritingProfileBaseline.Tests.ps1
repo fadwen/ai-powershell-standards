@@ -35,6 +35,19 @@ Describe 'Update-WritingProfileBaseline.ps1' -Tag 'Unit', 'Tools' {
         @(& $profileScript -RepositoryRoot $root).Count | Should-Be 0
     }
 
+    It 'Writes the baseline again when the file differs only by a soft hyphen' {
+        # -cne takes the two texts as equal (STY-24), so the comparison has to be ordinal.
+        & $updateScript -RepositoryRoot $root
+        $text = [System.IO.File]::ReadAllText($baselinePath)
+        $editedText = $text.Insert($text.IndexOf('number of findings') + 1, [string][char]0xAD)
+        [System.IO.File]::WriteAllText($baselinePath, $editedText, [System.Text.UTF8Encoding]::new($false))
+
+        & $updateScript -RepositoryRoot $root
+
+        [string]::Equals([System.IO.File]::ReadAllText($baselinePath), $text, [System.StringComparison]::Ordinal) |
+            Should-BeTrue
+    }
+
     It 'Lowers a count, and removes a count that is zero and a file that is gone' {
         & $updateScript -RepositoryRoot $root
         Set-Content -LiteralPath $readmePath -Value 'Behaviour.' -Encoding utf8

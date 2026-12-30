@@ -1178,6 +1178,19 @@ Describe 'Build-AgentInstructions.ps1' -Tag 'Unit' {
             Should-Throw -ExceptionMessage '*do not match their sources*'
     }
 
+    It 'Fails the check when a generated file differs only by a soft hyphen' {
+        # -cne takes the two texts as equal (STY-24), so the comparison has to be ordinal.
+        $null = & $buildScript -RepositoryRoot $fixtureRoot
+        $corePath = Join-Path -Path $fixtureRoot -ChildPath '.github/copilot-instructions.md'
+        $coreText = [System.IO.File]::ReadAllText($corePath)
+        $coreText.Length | Should-BeGreaterThan 3
+        $editedText = $coreText.Insert($coreText.Length - 3, [string][char]0xAD)
+        [System.IO.File]::WriteAllText($corePath, $editedText, [System.Text.UTF8Encoding]::new($false))
+
+        { & $buildScript -RepositoryRoot $fixtureRoot -Check } |
+            Should-Throw -ExceptionMessage '*do not match their sources*'
+    }
+
     It 'Removes a generated file that the sources no longer produce' {
         $null = & $buildScript -RepositoryRoot $fixtureRoot
         $stalePath = Join-Path -Path $fixtureRoot -ChildPath '.claude/rules/powershell-retired.md'
