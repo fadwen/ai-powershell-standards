@@ -48,7 +48,7 @@ BeforeAll {
         try {
             & $checkScript -Path $PinPath | ForEach-Object -Process { $updates.Add($_) }
         } catch {
-            # The test asserts the error, so it is kept here and not passed on.
+            # The test asserts the error, so the script block keeps it here and does not pass it on.
             $problem = $_
         }
 

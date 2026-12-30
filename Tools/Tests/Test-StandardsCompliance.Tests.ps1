@@ -937,8 +937,8 @@ BeforeAll {
     $eventLogCode = 'Get-EventLog -LogName Application -Newest 1'
 
     # Returns the code of a function that breaks ERR-11 in its catch block and nothing else. The
-    # lines given are written directly above the statement that breaks the rule, and the suffix
-    # at the end of that statement's line.
+    # script block writes the given lines directly above the statement that breaks the rule, and the
+    # suffix at the end of that statement's line.
     $newExceptionCode = {
         param([string[]]$LinesAbove = @(), [string]$Suffix = '')
         $before = @(
@@ -1011,9 +1011,9 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
             @($findings | Where-Object { $_.RuleId -eq 'STY-06' }).Count | Should-Be 0
         }
 
-        # Each case is a tree of files under one folder, and the file of the tree that is checked.
-        # <text> stands for a string literal with a character that is not ASCII. Each file is
-        # written without a byte order mark. A .git item marks the root of a repository.
+        # Each case is a tree of files under one folder, and the file of the tree that the test
+        # checks. <text> stands for a string literal with a character that is not ASCII. The test
+        # writes each file without a byte order mark. A .git item marks the root of a repository.
         It 'Reports STY-36 for a file without a byte order mark when <Reason>' -ForEach @(
             @{
                 Reason = 'the manifest above declares PowerShellVersion 5.1'
@@ -1223,7 +1223,7 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
             $findings = @(& $complianceScript -Path (Join-Path -Path $root -ChildPath $File) -PassThru)
 
             @($findings | Where-Object { $_.RuleId -eq 'STY-36' }).Count | Should-Be 0
-            # The string literal is still permitted, and the file was read.
+            # The string literal is still permitted, and the script read the file.
             @($findings | Where-Object { $_.RuleId -eq 'STY-06' }).Count | Should-Be 0
         }
 
@@ -1917,8 +1917,9 @@ Describe 'The repository''s own PowerShell files' -Tag 'Integration' {
     ) {
         $folderPath = Join-Path -Path $repositoryRoot -ChildPath $Folder
 
-        # Test-QualityGates.ps1 breaks the rules on purpose, to give the quality gates something to catch.
-        # A recorded exception is listed with the severity Information and is not a failure (DOC-22).
+        # Test-QualityGates.ps1 breaks the rules on purpose, to give the quality gates something to
+        # catch. The script lists a recorded exception with the severity Information, and it is not
+        # a failure (DOC-22).
         $findings = @(& $complianceScript -Path $folderPath -PassThru |
                 Where-Object { (Split-Path -Path $_.File -Leaf) -ne 'Test-QualityGates.ps1' } |
                 Where-Object -Property Severity -NE -Value 'Information')
