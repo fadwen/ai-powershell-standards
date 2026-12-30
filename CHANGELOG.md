@@ -295,6 +295,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   checkout itself, such as a folder of clones, they omit nothing. Both use the new
   `Tools/Get-NestedCheckout.ps1`, which finds a worktree, a clone, or a submodule by its `.git`
   item.
+- The `powershell-logging` skill says how a script without a manifest declares PSFramework, with a
+  `#requires -Modules` line. In the script and in a test, the agent reads the state of the
+  `filesystem` provider before it disables the provider. Step 1, step 6, and the section "Report"
+  now agree about a failed import. The agent continues only when the user asks, and it names the
+  checks that it could not run.
+- The section "The tests" of the `powershell-logging` skill names the stand-in for
+  `Write-PSFMessage`. With it, a test that dot-sources the function file runs without the module.
+  The tests of a module that requires PSFramework do not.
 - The core rules and the `powershell-logging` skill pass `-Recurse` to PSScriptAnalyzer for a
   folder, as the review skills do. The note "PSScriptAnalyzer settings" of the CI rules says what
   the switch is for. Without it, the files in subfolders were not read.
