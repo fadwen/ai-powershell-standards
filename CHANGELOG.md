@@ -80,6 +80,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The STY-24 note no longer retells what `-Unique` did on each command, to keep the style rules
+  within their size budget. The evidence file for the style rules has it. No rule ID and no
+  requirement changed.
 - The FUN-28 note says in three groups what the listed parameters do with a name from data. That
   keeps the function rules within their size budget. The evidence file for the function rules has
   the result of each call. No rule ID and no other requirement changed.
@@ -257,6 +260,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The sample of STY-34 compares the text of a file with `[string]::Equals()` and `Ordinal`. It used
+  `-ceq`, which takes two texts as equal when they differ only by a soft hyphen (STY-24). The
+  sample of TST-18 compares the changed text the same way.
+- `Tools/Build-AgentInstructions.ps1 -Check` reports a generated file that differs from its source
+  only by such a character. `Tools/Install-CopilotStandards.ps1` updates an installed file that
+  differs that way, and `Tools/Update-WritingProfileBaseline.ps1` writes the baseline again. Each
+  compared with `-ceq` or `-cne` and found no difference.
 - The credential scan says what git wrote when git gives it no folder to scan. Its error said "is
   not inside a git repository" also for a repository without a work tree, and for a repository that
   git refuses for its owner. The help of `Tools/Install-CopilotStandards.ps1` says that `-Force`

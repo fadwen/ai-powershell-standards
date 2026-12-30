@@ -71,6 +71,15 @@ same text with a null character in that place was equal too. With a zero-width s
 equal on PowerShell 7 and different on Windows PowerShell 5.1. `[string]::Equals()` with
 `OrdinalIgnoreCase` answered "different" for each of the three.
 
+`-ceq` and `-cne` pass over the same characters. Two texts of two lines, one with a soft hyphen in a
+word of the second line, were equal for `-ceq` on all three versions. `[string]::Equals()` with
+`Ordinal` answered "different". The sample of STY-34 thus compares the text of a file ordinally.
+
+`-Unique` does not mean the same on every command. For `a` and `A`, `Select-Object -Unique` and
+`Get-Unique` returned both, and `Sort-Object -Unique` and `Group-Object` returned one, on all three
+versions. `Sort-Object -Unique` returned the one that came first in the input on PowerShell 7, and
+the one that came last on Windows PowerShell 5.1. That was so for `a`, `A` and for `A`, `a`.
+
 The cache of MOD-21 was held in a `@{}`. On Windows PowerShell 5.1, a key with a soft hyphen in it
 received the result that was cached for the key without one. On PowerShell 7.6.11, it received its
 own result. `Get-PagedResponse` (SEC-09) compares the host of a next link with an ordinal

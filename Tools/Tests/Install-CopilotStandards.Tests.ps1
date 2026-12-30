@@ -145,6 +145,23 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $changed[0].Status | Should-Be 'Updated'
         }
 
+        It 'Updates an installed file that differs only by a soft hyphen' {
+            # -ceq takes the two texts as equal (STY-24), so the comparison has to be ordinal.
+            $null = & $installScript -ProjectPath $projectPath
+            $agentsPath = & $getProjectFile -RelativePath 'AGENTS.md'
+            $agentsText = [System.IO.File]::ReadAllText($agentsPath)
+            $editedText = $agentsText.Insert($agentsText.Length - 3, [string][char]0xAD)
+            [System.IO.File]::WriteAllText($agentsPath, $editedText, [System.Text.UTF8Encoding]::new($false))
+
+            $changed = @(& $installScript -ProjectPath $projectPath |
+                    Where-Object -Property Status -NE -Value 'Unchanged')
+
+            $changed | Should-BeCollection -Count 1
+            $changed[0].Path | Should-Be 'AGENTS.md'
+            $changed[0].Status | Should-Be 'Updated'
+            [System.IO.File]::ReadAllText($agentsPath).Contains([string][char]0xAD) | Should-BeFalse
+        }
+
         It 'Fails when the project folder does not exist' {
             $missingPath = Join-Path -Path $projectPath -ChildPath 'absent'
 

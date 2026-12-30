@@ -292,9 +292,8 @@ parameter and the comparison in the body agree. The other looks up a name among 
 source, such as the `Link` header of a reply. Whoever can send a similar name there can send the
 name itself.
 
-For `a` and `A`, `Select-Object -Unique` and `Get-Unique` returned both, and `Sort-Object -Unique`
-and `Group-Object` returned one. An identifier is the same only when its characters are. The
-language rules thus give a wrong answer for it, and a different one on each version for a hashtable:
+An identifier is the same only when its characters are. The language rules thus give a wrong answer
+for it, and a different one on each version for a hashtable:
 
 ```powershell
 $sizeByName = [System.Collections.Generic.Dictionary[string, long]]::new(
@@ -350,12 +349,13 @@ were measured on PowerShell 7.6 and Windows PowerShell 5.1:
 - `Get-Content` without `-Raw` returns the lines without their endings, which hides the difference.
 
 A comparison that passes on a developer's computer therefore fails on a CI runner, or the reverse.
-Normalize both sides. When the file itself is compared, normalize what is written as well:
+Normalize both sides. Compare them ordinally (STY-24). When the file itself is compared,
+normalize what is written as well:
 
 ```powershell
 $expected = $expectedText.Replace("`r`n", "`n")
 $actual = [System.IO.File]::ReadAllText($fullPath).Replace("`r`n", "`n")
-$isSame = $actual -ceq $expected
+$isSame = [string]::Equals($actual, $expected, [System.StringComparison]::Ordinal)
 
 $json = ($settings | ConvertTo-Json -Depth 5).Replace("`r`n", "`n") + "`n"
 [System.IO.File]::WriteAllText($fullPath, $json, [System.Text.UTF8Encoding]::new($false))
