@@ -19,8 +19,12 @@ the rules, a workflow for pull requests, and a workflow for publishing.
    - The operating systems.
 
    Make the list of jobs from that. Do not add a version or an operating system that the project does
-   not declare.
-3. Add the pull request workflow from the CI rules. The workflow does these things:
+   not declare. When the project declares no operating system, use `ubuntu-latest`, as the workflow of
+   the CI rules does. When the code is Windows-only, use `windows-latest`.
+3. Add the pull request workflow from the CI rules. Besides pull requests, the CI pipeline runs on
+   pushes to the main branch and on a nightly schedule (CIC-17). The pull request workflow of the
+   rules has only the first trigger, so add the other two. The workflow with several jobs shows
+   them. The workflow does these things:
    - It installs PSScriptAnalyzer and Pester at fixed versions.
    - It runs PSScriptAnalyzer, and fails when there is a finding. For a folder, the call passes
      `-Recurse`. Without it, PSScriptAnalyzer reads only the files directly in that folder. `-Path`
@@ -38,13 +42,26 @@ the rules, a workflow for pull requests, and a workflow for publishing.
    - In the minimal gate, the test path and the coverage paths.
    - In the runner, the coverage paths of `PesterConfiguration.psd1`, and `$testRoot` when the tests are
      not in `Tests`.
-5. When the repository has no `PSScriptAnalyzerSettings.psd1`, offer to add the one in the CI rules.
+5. When you use the runner, add these things:
+   - Beside the runner, in the same folder: `TestRunnerHelpers.ps1`, with each function that the
+     runner calls. `Test-TestEnvironment`, `Get-TroubleshootingHint`, and `New-TestReport` are in the
+     guide of step 4. `Merge-Hashtable`, `Get-PesterConfiguration`, and `Test-PesterConfiguration`
+     are in `.github/instructions/pester-supporting-docs/pester-configuration.md`.
+   - Beside the runner: `PesterConfiguration.psd1` from the second guide. A file for one
+     environment, such as `PesterConfiguration.CI.psd1`, is optional.
+   - In the test folder: a `TestData` folder. The runner throws when the folder is missing. Git does
+     not keep an empty folder, so put a file in it.
+
+   The runner writes its summary and the commands for the CI system with `Write-Host`. It has a
+   suppression for that finding of PSScriptAnalyzer. Keep the suppression and its justification
+   (DOC-23).
+6. When the repository has no `PSScriptAnalyzerSettings.psd1`, offer to add the one in the CI rules.
    First say that the file can cause many layout findings in the existing code.
-6. When the repository has no `.gitattributes` file, add one that contains `* text=auto eol=lf`
+7. When the repository has no `.gitattributes` file, add one that contains `* text=auto eol=lf`
    (CIC-11). The tests then see the same line endings on each runner.
-7. When the module ships compiled help, add the help checks from
+8. When the module ships compiled help, add the help checks from
    `.github/instructions/powershell-platyps.instructions.md`.
-8. Check the syntax of the workflow file. When you can, run the gate script locally.
+9. Check the syntax of the workflow file. When you can, run the gate script locally.
 
 ## Report
 

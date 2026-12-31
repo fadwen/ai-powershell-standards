@@ -257,6 +257,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The evidence files for the style rules and the function rules follow the writing profile. They
   had 18 sentences of more than 25 words. Each version, each condition, and each result is the
   same. The baseline of the prose check is now empty.
+- The `powershell-ci-pipeline` skill names what the runner of the test guide needs beside it: the
+  helper file, the settings file, and a `Tests/TestData` folder. It adds the push trigger and the
+  nightly trigger of CIC-17, and it uses `ubuntu-latest` when a project declares no operating system.
+  The runner has a suppression of `PSAvoidUsingWriteHost` with a justification. Without it, a gate
+  that fails for each finding of PSScriptAnalyzer failed for the runner itself. The minimal gate
+  of the test rules and the gate script of the CI guide list the uncovered commands with
+  `Write-Warning`, for the same reason.
 
 ### Fixed
 

@@ -481,7 +481,7 @@ $coverage = [math]::Round($result.CodeCoverage.CoveragePercent, 2)
 $target = $result.CodeCoverage.CoveragePercentTarget
 if ($coverage -lt $target) {
     foreach ($file in $result.CodeCoverage.CommandsMissed | Group-Object -Property File) {
-        Write-Host "  $($file.Name): $($file.Count) uncovered command(s)"
+        Write-Warning "$($file.Name): $($file.Count) uncovered command(s)"
     }
     throw "Code coverage is $coverage percent. The minimum is $target."
 }
