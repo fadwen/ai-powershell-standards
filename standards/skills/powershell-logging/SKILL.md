@@ -96,10 +96,12 @@ messages go.
 - Discard the warning of the `Error` level with `3>$null` on that call. The caller then gets the failure
   once, as an error. Without `3>$null`, the caller also gets a warning, which
   `-ErrorAction SilentlyContinue` does not silence.
-- Put the item that the code works on in `-Target`. Pass its name or ID, and not the whole object. Pass
-  a path as the caller gave it, and do not resolve it first. A full path under a profile contains the
-  user name. Put a category in `-Tag`. Secrets and personal data MUST NOT go into the message, the target, the tags, or
-  `-Data` (SEC-06).
+- Put the item that the code works on in `-Target`. Pass its name or ID, and not the whole object.
+  Pass a path as the caller gave it, and do not resolve it first. The log then has only the text of
+  the caller. A resolved path adds the user name for a path under a profile, also when the caller
+  gave a relative path.
+- Put a category in `-Tag`. Secrets and personal data MUST NOT go into the message, the target, the
+  tags, or `-Data` (SEC-06).
 - Do not pass `-ErrorRecord` for a failure. Name the type of the exception in the message instead. The
   caller still gets the whole error from `$PSCmdlet.WriteError($_)`.
 

@@ -225,8 +225,10 @@ When the scan found a real credential, say so first. Then say these things:
 
 - Which scanner the user chose.
 - Which files you added or changed.
-- That the files of step 5 decide what the scan reports, and that a pull request runs its own copies of
-  them. Say also what the user decided about a review for changes to those files.
+- That the files of step 5 decide what the scan reports, and that a pull request runs its own copies
+  of them. Say that a change can thus omit the finding that it adds. Say also what the user decided
+  about a review for changes to those files. For a project with one maintainer, say that the
+  warning below is the check to read.
 - Each finding of the first run, with its place. Say what was done about it: revoked, changed, or
   omitted. Give the reason.
 - The "Omitted from this scan" warning of the last run, as a quote. It shows the user how much the scan
