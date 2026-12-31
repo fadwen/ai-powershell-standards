@@ -68,18 +68,27 @@ A result decides something in each of these cases:
 
 ## Report
 
-List the findings with the most serious first. Give these things for each one:
+Give these things for each finding:
 
 - The file and the line.
-- The rule ID, or the word "defect".
+- The rule ID, the word "defect", or both. For a finding of PSScriptAnalyzer that no rule of the
+  standards covers, give the name of its rule.
 - What is wrong.
 - The corrected code.
 
-Put each finding in one of two groups:
+A defect is code that gives a wrong result, or a failure path that nothing handles. A test that
+fails is a defect.
 
-- The first group has each defect, and each finding of a rule that says MUST or MUST NOT.
-- The second group has the findings of each other rule. There, mark a rule that says SHOULD or SHOULD
-  NOT. A project can depart from such a rule for a reason that it states.
+Put each finding in one of two groups, under these headings. In each group, list the most serious
+finding first.
+
+- "Defects and MUST statements" has each defect, and each finding of a statement that says MUST or
+  MUST NOT. A finding of a rule that is also a defect is in this group.
+- "Other findings" has each other finding. There, mark a finding of a statement that says SHOULD or
+  SHOULD NOT. A project can depart from such a statement for a reason that it states.
+
+A rule can have more than one statement. The group follows the statement that the code breaks, not
+the other statements of the rule.
 
 List the recorded exceptions with their reasons, apart from the findings.
 

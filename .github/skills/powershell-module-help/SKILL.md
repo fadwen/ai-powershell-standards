@@ -37,21 +37,29 @@ has the rules, and each command that the steps below use.
      as `## ALIASES`.
    - Put the command of each example in a fenced `powershell` block.
    - Describe only what the command does.
-6. Run the checks in the PlatyPS rules: the structure, the remaining placeholders, the relative
-   links, and the drift checks of PLT-09. Read also the headings under `## INPUTS` and `## OUTPUTS`.
-   Each one is the full name of a type and nothing else.
+6. Run the checks in the PlatyPS rules: the structure, the remaining placeholders, and the relative
+   links. Run the two drift checks that read the Markdown and the module: the documented commands
+   and the documented parameters (PLT-09).
+
+   Read also the headings under `## INPUTS` and `## OUTPUTS`. Each one is the full name of a type
+   and nothing else. When a heading has other text, keep the type name. Put the text under the
+   heading. Remove a second heading for the same type. The heading `None` is correct for a command
+   that takes no pipeline input or returns nothing.
 7. Build the compiled help with `Export-MamlCommandHelp`. Copy it into the culture folder of the
-   module. Import the module in a new session, or with `-Force`. A session that already read the
-   help of the module shows the help of the earlier build. Then check with `Get-Help <Command> -Full`
-   that the text and the examples appear. Before a release, repeat the check with the packaged
-   module on a case-sensitive file system (PLT-14).
+   module. When the project commits `en-US/`, compare the committed help file with a build of the
+   Markdown after the copy (PLT-09).
+
+   Import the module in a new session, or with `-Force`. A session that already read the help of
+   the module shows the help of the earlier build. Then check with `Get-Help <Command> -Full` that
+   the text and the examples appear. Before a release, repeat the check with the packaged module on
+   a case-sensitive file system (PLT-14).
 
 ## Report
 
 List these things:
 
 - The Markdown files that you created or changed.
-- The result of each check of step 6.
+- The result of each check of step 6, and of the comparison of step 7.
 - What `Get-Help` showed.
 
 Name each command whose description or examples you could not write from the code alone. Ask the user

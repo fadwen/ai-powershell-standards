@@ -31,9 +31,9 @@ Unless they are already loaded, read these files before you write a file:
    - Generate the GUID once with `New-Guid`. Paste the result.
    - Set `PowerShellVersion` and `CompatiblePSEditions` for the target.
    - List the exported functions by name.
-   - Use the author whom the user names. Otherwise, when the project has
-     `.github/powershell-attribution.md`, take `Author`, `CompanyName`, and the copyright holder from
-     it (DOC-18, MOD-03). A line of that file that has no value gives nothing.
+   - For `Author`, `CompanyName`, and the copyright holder, use each value that the user gives. Take
+     each other value from `.github/powershell-attribution.md`, when the project has that file
+     (DOC-18). When its `Copyright holder` line is empty, name the author as the holder (MOD-03).
    - Take the project links from the user or the repository.
    - Omit what you do not know.
 4. Write the root module exactly as the module rules show it. It has these parts, in this order:
@@ -44,7 +44,7 @@ Unless they are already loaded, read these files before you write a file:
 5. Add the first function with the `powershell-new-function` skill, or follow its steps.
 6. Import the module in a new session with `Import-Module ./ModuleName.psd1 -Force`. Check that
    `Get-Command -Module ModuleName` lists exactly the exported functions. Run the tests. Then run each
-   new test against the fault (TST-18), as the last step of the `powershell-new-function` skill says.
+   new test against the fault (TST-18), as step 8 of the `powershell-new-function` skill says.
 7. Add a `README.md` that follows `.github/instructions/powershell-readme.instructions.md`.
 
 ## Report
@@ -60,8 +60,9 @@ Unless the user asked for them, do not add dependencies or CI workflows. Mention
 steps instead.
 
 Git does not keep an empty folder. Thus a clone has no `Private/` until that folder has a file. Say
-that a coverage path must not name such a folder. Pester then reports 0 percent for the whole run
-(TST-40).
+that a coverage path must not name `Private/` before then. If it does, the run passes on the
+computer that has the empty folder. In a clone, Pester writes an error and reports 0 percent for the
+whole run (TST-40).
 
 Every module generates its command help with PlatyPS (PLT-10). Do that with the
 `powershell-module-help` skill, or say that it is not done yet.
