@@ -73,9 +73,10 @@ and in CI. The script takes the type of test and the environment. It does these 
 - It writes the reports.
 - It applies the gate.
 
-The script writes its summary with `Write-Host`, in color (ERR-31). It thus has a suppression of
-`PSAvoidUsingWriteHost` with a justification (DOC-23). Without the suppression, a gate that fails for
-each finding of PSScriptAnalyzer fails for the script.
+The script writes its summary with `Write-Host`, in color (ERR-31). It writes the commands for the CI
+system that way too. It thus has a suppression of `PSAvoidUsingWriteHost` with a justification
+(DOC-23). Without the suppression, a gate that fails for each finding of PSScriptAnalyzer fails for
+the script.
 
 Keep the script, its helper file, and the settings files in the `Tests` folder.
 [Pester Test Structure Guide](./test-structure-guide.md#test-directory-layout) shows the layout. A
@@ -158,7 +159,8 @@ None, or the Pester result object when PassThru is given.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
     'PSAvoidUsingWriteHost', '',
     Justification = 'The summary is for a person at a console and for the log of a CI run, and its
-    colors tell the passed, failed, and skipped tests apart. Nothing reads this output as data.')]
+    colors tell the passed, failed, and skipped tests apart. The CI system reads its commands from
+    that log. No caller reads this output from the pipeline.')]
 [CmdletBinding()]
 param(
     [ValidateSet('Unit', 'Integration', 'Performance', 'Security', 'All')]

@@ -44,7 +44,7 @@ Unless they are already loaded, read these files before you write a file:
 5. Add the first function with the `powershell-new-function` skill, or follow its steps.
 6. Import the module in a new session with `Import-Module ./ModuleName.psd1 -Force`. Check that
    `Get-Command -Module ModuleName` lists exactly the exported functions. Run the tests. Then run each
-   new test against the fault (TST-18), as the last step of the `powershell-new-function` skill says.
+   new test against the fault (TST-18), as step 8 of the `powershell-new-function` skill says.
 7. Add a `README.md` that follows `.github/instructions/powershell-readme.instructions.md`.
 
 ## Report
