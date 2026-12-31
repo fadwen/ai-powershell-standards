@@ -302,6 +302,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The `powershell-security-review` skill has a table that gives the tier of a finding whose tier
   the rules do not give. The tier follows from what a person gets from the problem and from what
   that person needs first. Two reviews of the same code thus give the same tier.
+- The custom assertion guide for Pester names its exception to FUN-21: a function that calls
+  `New-ShouldAssertion` has no `process` block. Its first sample has the suppression of
+  `PSUseProcessBlockForPipelineCommand` with a justification. The samples no longer assign a
+  parameter (STY-16).
 
 ### Fixed
 
