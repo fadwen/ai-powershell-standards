@@ -198,7 +198,7 @@ Describe 'Get-ThingSummary' -Tag 'Unit', 'Public' {
         $summary = @(Get-ThingSummary -Thing $things)
 
         $summary | Should-BeCollection -Count 1
-        $summary[0].Count | Should-Be $thingCount -Because "the input held $thingCount things"
+        $summary[0].Count | Should-Be $thingCount -Because "the input had $thingCount things"
     }
 }
 ```

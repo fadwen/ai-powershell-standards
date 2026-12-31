@@ -28,8 +28,8 @@ An earlier measurement counted the files of one real module. The package of the 
 
 ## MOD-11
 
-The sample ran on a module under a folder whose name holds a space, and on one under a folder whose
-name holds an apostrophe:
+The sample ran on a module under a folder whose name has a space, and on one under a folder whose
+name has an apostrophe:
 
 | Command and module | Exit code | Returned |
 | --- | --- | --- |

@@ -31,11 +31,11 @@ These rules apply to every `.ps1` and `.psm1` file.
   names what is missing.
 - **SEC-06** Code MUST NOT write secrets or personal data to any stream, log, error message, or
   file. This includes a dump of `$PSBoundParameters` or of a whole input object. A file that exists
-  to hold a secret is a credential store (SEC-54, SEC-55).
+  to keep a secret is a credential store (SEC-54, SEC-55).
 - **SEC-07** Code MUST NOT decrypt a `SecureString` to plain text unless it is absolutely necessary.
   When it is, decrypt only during the method call that needs the value:
   `$connection.SetCredential($Credential.GetNetworkCredential())`.
-- **SEC-08** Hold sensitive data in a `SecureString`. A script that a person runs interactively
+- **SEC-08** Keep sensitive data in a `SecureString`. A script that a person runs interactively
   reads it with `Read-Host -AsSecureString`. A function or an unattended script does not prompt
   (SEC-05).
 - **SEC-09** A web request that has a credential MUST pass `-MaximumRedirection 0`, so that a
@@ -132,7 +132,7 @@ These rules apply to every `.ps1` and `.psm1` file.
 - **SEC-54** Code that keeps a secret for later use MUST store it in one of these places:
 
   - A secret vault (SEC-53).
-  - A file that holds the secret encrypted, and that only the current user has access to. Set the
+  - A file that has the secret encrypted, and that only the current user has access to. Set the
     permissions before you write the secret.
 
   The help of the command says what the command stores and where.
@@ -568,7 +568,7 @@ function Test-PathInRoot {
     } catch {
         # A path that cannot be resolved, or a part of it that cannot be read, is not known to
         # be inside the root. The answer is then no, and the error says why. A terminating error
-        # would end only an if statement that holds the call, and that caller would go on.
+        # would end only an if statement that contains the call, and that caller would go on.
         $isInside = $false
         $PSCmdlet.WriteError($_)
     }
@@ -790,10 +790,10 @@ The help of `Set-Secret` says that a metadata value must be a string, an integer
 It also says that the call fails when the vault does not support metadata.
 
 **SEC-54, SEC-55.** SEC-06 is about a secret that leaks into output. Some commands write a file on
-purpose, because the command exists to hold the secret. Such a file is a credential store, and these
+purpose, because the command exists to keep the secret. Such a file is a credential store, and these
 two rules say what it needs. A review reports the file under them and not under SEC-06. A review
 still reports a file that is not protected, or a command whose help does not say what the file
-holds.
+contains.
 
 A vault entry needs nothing more from SEC-54 than SEC-53 asks. A file needs both halves, the
 permissions and the encryption. SEC-52 applies to a credential in a file as it does to one in a
@@ -893,9 +893,9 @@ On Windows, Linux, and macOS, a file made with `Set-Content` alone is open to mo
 user. The function leaves the one entry or the mode `600`. `Export-Clixml`, `Set-Content`, and
 `[System.IO.File]::WriteAllText()` into the file afterwards keep that entry or mode.
 
-`Export-Clixml` of a `PSCredential` holds the password encrypted on Windows only. It uses the Data
+`Export-Clixml` of a `PSCredential` has the password encrypted on Windows only. It uses the Data
 Protection API there, so only the same user on the same computer can read the file back. A file made
-on one computer does not open on another. On Linux and macOS, the file holds the password as the
+on one computer does not open on another. On Linux and macOS, the file has the password as the
 hexadecimal digits of its UTF-16 characters, which is encoded and not encrypted. Such a file does
 not meet SEC-54 there, whatever its permissions. Use a secret vault.
 

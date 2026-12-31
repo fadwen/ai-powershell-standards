@@ -87,13 +87,13 @@ repository make one where the runner allows it, and a symbolic link to a folder 
 
 The next measurement was for paths that the function cannot look at. One was a junction whose
 attributes the caller may not read, in a folder that the caller may not list. The other was a path
-that holds a null character. For each, the function answered `$false` and wrote one error, and with
+that has a null character. For each, the function answered `$false` and wrote one error, and with
 `-ErrorAction SilentlyContinue` it answered `$false` alone. To a caller that made the call inside
 `try`, the function without the outer `try` gave no answer. The `catch` of the caller received the
 error.
 
 The guard was measured with the denied junction and a file behind it. The caller had no `try`. It
-held the call in `if (-not (Test-PathInRoot ...)) { return }` and then read the file. Three forms of
+made the call in `if (-not (Test-PathInRoot ...)) { return }` and then read the file. Three forms of
 the function were compared:
 
 - A: the sample, which answers `$false` and writes the error.
@@ -163,9 +163,9 @@ On Windows, a path of 40,000 characters failed with an error when `Get-Content` 
 
 ## SEC-17
 
-`dir.`, and `file.txt` with a space after it, hold no character of `GetInvalidFileNameChars()`.
+`dir.`, and `file.txt` with a space after it, contain no character of `GetInvalidFileNameChars()`.
 `[System.IO.Path]::GetFullPath()` returned the paths of `dir` and `file.txt` for them. For `NUL`
-under a folder it returned the device `\\.\NUL`. `a:b` holds an invalid character on Windows.
+under a folder it returned the device `\\.\NUL`. `a:b` contains an invalid character on Windows.
 
 Microsoft's page "Naming Files, Paths, and Namespaces" lists `COM` and `LPT` with a superscript one,
 two, or three among the reserved names. It says that Windows reads the superscript digits as digits.
@@ -195,12 +195,12 @@ file and on a file that was already there. The content of that file stayed as it
 `Export-Clixml`, `Set-Content`, and `[System.IO.File]::WriteAllText()` into the file afterwards kept
 the one entry.
 
-The file that `Export-Clixml` wrote for a `PSCredential` held neither the password nor its encoding,
+The file that `Export-Clixml` wrote for a `PSCredential` had neither the password nor its encoding,
 and `Import-Clixml` by the same user returned it.
 
 On Linux and macOS, the function was measured with PowerShell 7.6. A file made with `Set-Content`
 alone was open to more than the current user. The function left the mode `600`, and the three
-writers kept it. The file that `Export-Clixml` wrote held the password as the hexadecimal digits of
+writers kept it. The file that `Export-Clixml` wrote had the password as the hexadecimal digits of
 its UTF-16 characters. Microsoft's help for the cmdlet says so as well.
 
 The tests of the function in the standards repository repeat these measurements on each system.

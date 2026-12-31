@@ -481,7 +481,7 @@ jobs:
           }
           $global:LASTEXITCODE = 0
 
-      # The folder holds the test results and the metrics file of the run, for trending.
+      # The folder has the test results and the metrics file of the run, for trending.
       - name: Upload performance results
         if: always()
         uses: actions/upload-artifact@v7

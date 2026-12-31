@@ -91,7 +91,7 @@ change. Do not reformat code that the task does not otherwise touch.
   path separators by hand.
 - **STY-31** Locate files relative to `$PSScriptRoot`, never relative to the current location. Pass
   only absolute paths to .NET methods.
-- **STY-32** Use `-LiteralPath` whenever the path names one specific item, and always for a path held
+- **STY-32** Use `-LiteralPath` whenever the path names one specific item, and always for a path
   in a variable. `-Path` is for wildcard patterns.
 - **STY-33** State the encoding whenever code writes text to a file.
 - **STY-34** Before you compare text that came from a file, a here-string, or a serializer,
@@ -383,7 +383,7 @@ results were measured on both versions:
 
 - The check leaves no file behind when the file did not exist.
 - It leaves the content of an existing file unchanged.
-- It fails for a missing folder, a read-only file, and a file that another process holds open.
+- It fails for a missing folder, a read-only file, and a file that another process has open.
 
 **STY-40, STY-41.** Direct assignment is the fastest form on every version:
 
@@ -419,7 +419,7 @@ object must be an element, use `foreach` with `Add()`, or `AddRange()`.
 
 **STY-42.** A command can return nothing, one object, or many. Under strict mode, `.Count` on a
 single object and an index past the end are errors. Apply `@()` to the call, not to a variable that
-can hold `$null`: `@($null).Count` is 1.
+can be `$null`: `@($null).Count` is 1.
 
 ```powershell
 $logFiles = @(Get-ChildItem -LiteralPath $logDirectory -File |
@@ -465,7 +465,7 @@ once for an object.
 **STY-44, STY-45.** For 200,000 objects in memory, a `foreach` statement with `if` was at least five
 times faster than `Where-Object` in its comparison form. That form was faster than a script block. A
 pipeline of `Where-Object` and `ForEach-Object` took at least eight times as long as one `foreach`
-statement. The pipeline is the right choice when the data streams from its source and is never held
+statement. The pipeline is the right choice when the data streams from its source and is never kept
 whole in memory.
 
 The comparison form of `Where-Object` is for a property name that the code writes. A name that
@@ -499,10 +499,10 @@ second an `UnauthorizedAccessException`. The code can then distinguish the three
 $canRemove = $false
 try {
     # The listing goes as deep as the removal below, and each item is compared by its path
-    # inside the folder. $createdPaths holds those paths for what this code made, written with
+    # inside the folder. $createdPaths has those paths for what this code made, written with
     # the path separator of the platform. They go into a set that compares with Ordinal
     # (STY-24): a name that only looks like one of them, or differs from it in case, counts as
-    # foreign, and the folder is kept. The set is made here, so that one path held as a string
+    # foreign, and the folder is kept. The set is made here, so that one path given as a string
     # is one whole path too. The root gets exactly one separator at its end, because
     # Convert-Path keeps one that the caller wrote.
     $ownPaths = [System.Collections.Generic.HashSet[string]]::new(
@@ -516,7 +516,7 @@ try {
     # The folder is already gone, which is the state this code wants.
     Write-Verbose "Nothing to remove: '$folderPath' does not exist."
 } catch {
-    # The listing failed, so the folder is not known to hold only what this code made.
+    # The listing failed, so the folder is not known to have only what this code made.
     $PSCmdlet.WriteError($_)
 }
 
