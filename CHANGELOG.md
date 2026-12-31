@@ -276,6 +276,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The report of the `powershell-review` skill has a group for each finding. A defect and a finding of
   a rule that has neither MUST nor SHOULD had none. The report of the `powershell-security-review`
   skill gives the reason for the tier of a finding whose tier the rules do not give.
+- The `powershell-performance-review` skill starts with the cause that takes the most time. It says
+  how to measure code that is too slow to run with the real input. It says that a hashtable does not
+  compare its keys as `-eq` does, and that an index with a `$null` key is an error.
 
 ### Fixed
 
