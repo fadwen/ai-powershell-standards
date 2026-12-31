@@ -80,8 +80,8 @@ comments. Help for the commands that a module exports comes from Markdown.
   the scalability. It states no performance figure that was not measured (DOC-05).
 - **DOC-18** When the project has `.github/powershell-attribution.md`, take the author details from
   it. They are the `AUTHOR:` lines of `.NOTES` in new help, and the manifest keys of MOD-03. Use
-  each line that has a value, with its label, in the order of the file. Omit a line without a value.
-  You MUST NOT complete it from anywhere else. Do not change existing help only to add the details.
+  each line for which the user, or else the file, gives a value, with its label, in the order of the
+  file. Omit each other line. You MUST NOT complete it from anywhere else. Do not change existing help only to add the details.
 
 ### Comments
 

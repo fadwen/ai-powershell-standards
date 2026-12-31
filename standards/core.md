@@ -2,7 +2,7 @@
 
 When you write or review PowerShell in this repository, use these rules. **MUST** and **MUST NOT**
 are requirements. **SHOULD** and **SHOULD NOT** are the default: depart from them only for a reason
-that you state. **MAY** is a permission.
+that you state. **MAY** is a permission. A rule with none of these words is a requirement.
 
 ## How to apply the rules
 

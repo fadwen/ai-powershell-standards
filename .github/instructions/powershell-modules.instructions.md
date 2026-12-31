@@ -141,12 +141,12 @@ literal text `$(New-Guid)`, and PowerShell rejects the manifest.
 ```
 
 The GUID above is a placeholder, so run `New-Guid` once. Then paste its output into the manifest.
-Every module needs its own GUID, which never changes afterwards. Set `Author`, `CompanyName`,
-`Copyright`, the URIs, and `Tags` from what the user or the repository provides. Do not invent them.
-Write the copyright year as a literal: `'(c) $(Get-Date -Format yyyy) ...'` stays that literal text
-too.
+Every module needs its own GUID, which never changes. Set `Author`, `CompanyName`, `Copyright`, the
+URIs, and `Tags` from what the user or the repository provides. Do not invent them. Write the
+copyright year as a literal: `'(c) $(Get-Date -Format yyyy) ...'` stays that literal text too.
 
-When the project has `.github/powershell-attribution.md` (DOC-18), take these values from it:
+When the project has `.github/powershell-attribution.md` (DOC-18), take these values from the user,
+or else from it:
 
 - `Author` is its `Author` line.
 - `CompanyName` is its `Company` line. When that line is empty, omit the key.
