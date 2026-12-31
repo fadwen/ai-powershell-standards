@@ -75,7 +75,12 @@ List the findings with the most serious first. Give these things for each one:
 - What is wrong.
 - The corrected code.
 
-Separate the requirements (MUST) from the recommendations (SHOULD). List the recorded exceptions with
-their reasons, apart from the findings.
+Put each finding in one of two groups:
+
+- The first group has each defect, and each finding of a rule that says MUST or MUST NOT.
+- The second group has the findings of each other rule. There, mark a rule that says SHOULD or SHOULD
+  NOT. A project can depart from such a rule for a reason that it states.
+
+List the recorded exceptions with their reasons, apart from the findings.
 
 State what you ran and what you did not check. When nothing is wrong, say so. Do not invent findings.

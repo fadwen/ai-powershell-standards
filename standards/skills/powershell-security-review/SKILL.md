@@ -102,6 +102,10 @@ List the findings with the most serious first. Give these things for each one:
 - How a person could exploit the problem, or what it exposes.
 - The corrected code.
 
+The rules give the tier of some findings: the table of patterns under SEC-40, and SEC-41. For each
+other finding, you choose the tier. Give the reason for it in one sentence. Say what a person gets
+from the problem, and what that person needs first.
+
 State the overall risk, which is the highest tier that you found (SEC-42). Say which inputs you traced
 and which you did not.
 

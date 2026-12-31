@@ -273,6 +273,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   that has no file yet. The `powershell-module-help` skill names the second
   form of placeholder that PlatyPS writes. Its checks now include the drift checks of PLT-09 and the
   headings under `## INPUTS` and `## OUTPUTS`.
+- The report of the `powershell-review` skill has a group for each finding. A defect and a finding of
+  a rule that has neither MUST nor SHOULD had none. The report of the `powershell-security-review`
+  skill gives the reason for the tier of a finding whose tier the rules do not give.
 
 ### Fixed
 
