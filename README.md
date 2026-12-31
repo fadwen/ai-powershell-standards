@@ -75,7 +75,7 @@ git clone https://github.com/fadwen/ai-powershell-standards.git
 ```
 
 The command installs the files for all three agents, and writes one row for each file. For the
-command above, it writes 77 rows in a project that has none of the files. The parameters below
+command above, it writes 80 rows in a project that has none of the files. The parameters below
 change that number. `-Agent` installs fewer files, and each `-Include` parameter adds its own files.
 This is the start and the end of the table:
 
