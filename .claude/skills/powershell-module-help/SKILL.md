@@ -32,11 +32,14 @@ has the rules, and each command that the steps below use.
 
    Do not edit the syntax blocks or the parameter metadata by hand (PLT-03).
 5. Write the content:
-   - Replace each `{{ Fill in ... }}` placeholder.
+   - Replace each placeholder in double braces, such as `{{ Fill in the Description }}` and
+     `{{Insert list of aliases}}` (PLT-06). In place of that, you can remove an optional section, such
+     as `## ALIASES`.
    - Put the command of each example in a fenced `powershell` block.
    - Describe only what the command does.
-6. Run the checks in the PlatyPS rules: the structure, the remaining placeholders, and the relative
-   links.
+6. Run the checks in the PlatyPS rules: the structure, the remaining placeholders, the relative
+   links, and the drift checks of PLT-09. Read also the headings under `## INPUTS` and `## OUTPUTS`.
+   Each one is the full name of a type and nothing else.
 7. Build the compiled help with `Export-MamlCommandHelp`. Copy it into the culture folder of the
    module. Import the module in a new session, or with `-Force`. A session that already read the
    help of the module shows the help of the earlier build. Then check with `Get-Help <Command> -Full`

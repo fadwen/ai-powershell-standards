@@ -268,6 +268,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Markdown, and the changelog of a module that has them. It says that a function that returns
   nothing has no `[OutputType()]`. TST-18 and both skills say that the fault for a test of a limit or
   of a default is a changed line.
+- The `powershell-new-module` skill asks if the module is the root of the repository. An author whom
+  the user names takes precedence over the attribution file. A coverage path does not name a folder
+  that has no file yet. The `powershell-module-help` skill names the second
+  form of placeholder that PlatyPS writes. Its checks now include the drift checks of PLT-09 and the
+  headings under `## INPUTS` and `## OUTPUTS`.
 
 ### Fixed
 
