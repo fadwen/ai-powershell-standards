@@ -57,8 +57,8 @@ specific topics are listed at the end.
   error does not fail the test.
 - **TST-17** To assert a non-terminating error, call the command with `-ErrorAction Continue` and
   merge the error stream (`2>&1`). Then count the `ErrorRecord` objects.
-- **TST-18** Before you commit a new test, run it once against the fault. Remove the guarded line,
-  or restore the old code. Make sure that the test fails for the reason that its name gives. You
+- **TST-18** Before you commit a new test, run it once against the fault. Remove or change the guarded
+  line, or restore the old code. Make sure that the test fails for the reason that its name gives. You
   MUST do this for these tests:
 
   - A test that guards a fix or a rule.

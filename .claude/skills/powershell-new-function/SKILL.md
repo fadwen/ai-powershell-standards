@@ -27,7 +27,8 @@ Unless they are already loaded, read these files before you write code:
    - Outside a module, put the file where the user asked.
 4. Write the function in the shape of the function template. It has these parts:
    - The help, as the first thing in the body.
-   - `[CmdletBinding()]` and `[OutputType()]`.
+   - `[CmdletBinding()]` and `[OutputType()]`. A function that returns nothing has no
+     `[OutputType()]`, as `Remove-StaleReport` under FUN-30 shows. Its `.OUTPUTS` says `None`.
    - Parameters that have a type and validation.
    - A `process` block for pipeline input.
    - `try` and `$PSCmdlet.ThrowTerminatingError()`, for a failure that ends the function.
@@ -51,11 +52,17 @@ Unless they are already loaded, read these files before you write code:
 7. Run PSScriptAnalyzer on the new files. When `./PSScriptAnalyzerSettings.psd1` exists, pass it with
    `-Settings`. Run the tests. Fix what PSScriptAnalyzer and the tests report.
 8. Run each new test against the fault (TST-18). Do these steps for each test:
-   1. In the function, remove the line that the test guards.
+   1. In the function, remove the line that the test guards. For a test of a limit or of a default,
+      change the value instead.
    2. Run the test. Check that it fails for the reason that its name gives.
    3. Restore the function.
 
    When a test still passes against the fault, correct the test.
+9. When the function joins a module or a project that already has these, add the function to them:
+   - The README, where it lists or shows the commands (RDM-03).
+   - The help Markdown under `docs/`, for an exported function. Use the `powershell-module-help`
+     skill. CI fails for an exported command that has no help Markdown (PLT-09).
+   - `CHANGELOG.md`, under `## [Unreleased]` (PRQ-31).
 
 ## Report
 

@@ -262,6 +262,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   nightly trigger of CIC-17, and it uses `ubuntu-latest` when a project declares no operating system.
   The runner has a suppression of `PSAvoidUsingWriteHost` with a justification. Without it, a gate
   that fails for each finding of PSScriptAnalyzer failed for the runner itself.
+- The `powershell-write-tests` skill runs PSScriptAnalyzer on the test files. It says what to do with
+  `PSUseDeclaredVarsMoreThanAssignments`, which reports a variable that one block assigns and another
+  block reads. The `powershell-new-function` skill adds a new function to the README, the help
+  Markdown, and the changelog of a module that has them. It says that a function that returns
+  nothing has no `[OutputType()]`. TST-18 and both skills say that the fault for a test of a limit or
+  of a default is a changed line.
 
 ### Fixed
 
