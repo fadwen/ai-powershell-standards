@@ -276,6 +276,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   says to replace each placeholder in double braces, and names one that does not start with
   `Fill in`. Its checks now include the drift checks of PLT-09 and the headings under `## INPUTS`
   and `## OUTPUTS`.
+- The report of the `powershell-review` skill has a group and a heading for each finding. The group
+  follows the statement that the code breaks. A defect, a finding of a statement that has neither
+  MUST nor SHOULD, and a finding of PSScriptAnalyzer that no rule covers had no group. The report of
+  the `powershell-security-review` skill gives the reason for the tier of a finding whose tier the
+  rules do not give.
 
 ### Fixed
 
