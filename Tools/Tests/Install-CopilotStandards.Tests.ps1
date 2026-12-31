@@ -643,7 +643,9 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
         It 'Installs the empty template when the project has no origin remote' {
             $files = @(& $installScript -ProjectPath $projectPath)
 
-            & $readAttribution | Should-BeString $templateText
+            $installedText = & $readAttribution
+            $installedText | Should-BeString $templateText
+            [string]::Equals($installedText, $templateText, [System.StringComparison]::Ordinal) | Should-BeTrue
             & $selectResult -Files $files -Path $attributionName -Status 'Installed' | Should-BeCollection -Count 1
         }
 
@@ -655,7 +657,9 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             $null = & $installScript -ProjectPath $projectPath
 
-            & $readAttribution | Should-BeString $profileText
+            $installedText = & $readAttribution
+            $installedText | Should-BeString $profileText
+            [string]::Equals($installedText, $profileText, [System.StringComparison]::Ordinal) | Should-BeTrue
         }
 
         It 'Installs the empty template for an owner without a profile' -Skip:(-not $hasGit) {
@@ -663,7 +667,9 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             $null = & $installScript -ProjectPath $projectPath
 
-            & $readAttribution | Should-BeString $templateText
+            $installedText = & $readAttribution
+            $installedText | Should-BeString $templateText
+            [string]::Equals($installedText, $templateText, [System.StringComparison]::Ordinal) | Should-BeTrue
         }
 
         It 'Gives the template when the standards have no folder of profiles' {
@@ -674,7 +680,9 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             $null = & $copiedScript -ProjectPath $projectPath -Owner 'fadwen'
 
-            & $readAttribution | Should-Be $templateText
+            $installedText = & $readAttribution
+            $installedText | Should-Be $templateText
+            [string]::Equals($installedText, $templateText, [System.StringComparison]::Ordinal) | Should-BeTrue
         }
 
         It 'Fails when the folder of profiles cannot be listed' {
@@ -700,7 +708,9 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             $null = & $installScript -ProjectPath $projectPath -Owner 'fadwen'
 
-            & $readAttribution | Should-BeString $profileText
+            $installedText = & $readAttribution
+            $installedText | Should-BeString $profileText
+            [string]::Equals($installedText, $profileText, [System.StringComparison]::Ordinal) | Should-BeTrue
         }
 
         It 'Rejects an owner that is not a GitHub name' {
@@ -946,6 +956,7 @@ Describe 'The listing of a pattern in the Tools scripts' -Tag 'Unit' {
 
         $blocks | Should-BeCollection -Count 2
         $blocks[0] | Should-BeString $blocks[1]
+        [string]::Equals($blocks[0], $blocks[1], [System.StringComparison]::Ordinal) | Should-BeTrue
     }
 }
 
