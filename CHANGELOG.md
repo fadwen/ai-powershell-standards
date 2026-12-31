@@ -281,6 +281,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   MUST nor SHOULD, and a finding of PSScriptAnalyzer that no rule covers had no group. The report of
   the `powershell-security-review` skill gives the reason for the tier of a finding whose tier the
   rules do not give.
+- The `powershell-performance-review` skill starts with the cause that takes the most time. It says
+  how to measure code that is too slow to run with the real input. It says that a hashtable does not
+  find every key that `-eq` finds, and that an index with a `$null` key is an error.
 
 ### Fixed
 
