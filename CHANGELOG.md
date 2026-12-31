@@ -261,7 +261,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   helper file, the settings file, and a `Tests/TestData` folder. It adds the push trigger and the
   nightly trigger of CIC-17, and it uses `ubuntu-latest` when a project declares no operating system.
   The runner has a suppression of `PSAvoidUsingWriteHost` with a justification. Without it, a gate
-  that fails for each finding of PSScriptAnalyzer failed for the runner itself.
+  that fails for each finding of PSScriptAnalyzer failed for the runner itself. The minimal gate
+  of the test rules and the gate script of the CI guide list the uncovered commands with
+  `Write-Warning`, for the same reason.
 
 ### Fixed
 

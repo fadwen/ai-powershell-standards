@@ -42,18 +42,19 @@ the rules, a workflow for pull requests, and a workflow for publishing.
    - In the minimal gate, the test path and the coverage paths.
    - In the runner, the coverage paths of `PesterConfiguration.psd1`, and `$testRoot` when the tests are
      not in `Tests`.
-5. When you use the runner, put these things beside it, in the same folder:
-   - `TestRunnerHelpers.ps1`, with each function that the runner calls. `Test-TestEnvironment`,
-     `Get-TroubleshootingHint`, and `New-TestReport` are in the guide of step 4. `Merge-Hashtable`,
-     `Get-PesterConfiguration`, and `Test-PesterConfiguration` are in
-     `.github/instructions/pester-supporting-docs/pester-configuration.md`.
-   - `PesterConfiguration.psd1` from the second guide. A file for one environment, such as
-     `PesterConfiguration.CI.psd1`, is optional.
-   - A `TestData` folder in the test folder. The runner throws when the folder is missing. Git does
+5. When you use the runner, add these things:
+   - Beside the runner, in the same folder: `TestRunnerHelpers.ps1`, with each function that the
+     runner calls. `Test-TestEnvironment`, `Get-TroubleshootingHint`, and `New-TestReport` are in the
+     guide of step 4. `Merge-Hashtable`, `Get-PesterConfiguration`, and `Test-PesterConfiguration`
+     are in `.github/instructions/pester-supporting-docs/pester-configuration.md`.
+   - Beside the runner: `PesterConfiguration.psd1` from the second guide. A file for one
+     environment, such as `PesterConfiguration.CI.psd1`, is optional.
+   - In the test folder: a `TestData` folder. The runner throws when the folder is missing. Git does
      not keep an empty folder, so put a file in it.
 
-   The runner writes its summary with `Write-Host`, and it has a suppression for that finding of
-   PSScriptAnalyzer. Keep the suppression and its justification (DOC-23).
+   The runner writes its summary and the commands for the CI system with `Write-Host`. It has a
+   suppression for that finding of PSScriptAnalyzer. Keep the suppression and its justification
+   (DOC-23).
 6. When the repository has no `PSScriptAnalyzerSettings.psd1`, offer to add the one in the CI rules.
    First say that the file can cause many layout findings in the existing code.
 7. When the repository has no `.gitattributes` file, add one that contains `* text=auto eol=lf`
