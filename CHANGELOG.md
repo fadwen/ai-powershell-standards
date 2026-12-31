@@ -464,6 +464,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
     rules say the same.
   - `powershell-new-function` lists pipeline input and both outcomes of a `Test-` function among
     the tests (TST-44, TST-41). `powershell-write-tests` names the same two rules.
+- The `powershell-credential-scan` skill ran the installer without `-Agent`, so the run wrote the
+  files of all three agents. In a project that uses fewer agents, a request for a scan thus added
+  files that the project did not ask for. The skill now passes the agents of the project.
 
 ## [2.1.0] - 2026-12-22
 

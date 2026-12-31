@@ -47,13 +47,20 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
    | How to omit one finding | The SHA-256 of the value in `.betterleaksignore`, which omits the value in every place | Fingerprint of the place in `.gitleaksignore` | Fingerprint of the place in `.trufflehogignore`, which the scan script reads |
 
 3. Install the scan with the installer of the standards repository. Use a clone of that repository at the
-   reference that the sync workflow of the project names (`STANDARDS_REPO` and `STANDARDS_REF`). When the
-   project has no sync workflow, use `main`. Pass the path of the project and the scanner that the user
-   chose, here gitleaks:
+   reference that the sync workflow of the project names (`STANDARDS_REPO` and `STANDARDS_REF`). Take
+   the agents of the project from `STANDARDS_AGENTS` in that workflow. When the project has no sync
+   workflow, use `main`, and ask the user which agents the project uses.
+
+   Pass the path of the project, the agents, and the scanner that the user chose. Here, the agents
+   are Copilot and Claude Code, and the scanner is gitleaks:
 
    ```powershell
-   ./Tools/Install-CopilotStandards.ps1 -ProjectPath '../MyModule' -IncludeCredentialScan gitleaks
+   $agents = 'Copilot', 'ClaudeCode'
+   ./Tools/Install-CopilotStandards.ps1 -ProjectPath '../MyModule' -Agent $agents -IncludeCredentialScan gitleaks
    ```
+
+   Without `-Agent`, the installer writes the files of all three agents. With fewer agents than the
+   earlier installation had, it removes the files of the others.
 
    The installer writes these files:
    - `.github/scripts/Invoke-CredentialScan.ps1`. This script belongs to the standards, and later
