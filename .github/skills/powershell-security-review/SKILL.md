@@ -96,15 +96,25 @@ A result decides something in each of these cases:
 
 List the findings with the most serious first. Give these things for each one:
 
-- Its tier: Critical, High, Medium, or Low. When you chose the tier, also the reason for it, in one
-  sentence.
+- Its tier: Critical, High, Medium, or Low. When the tier comes from the table below, also the reason for
+  it, in one sentence.
 - The file and the line.
 - The rule ID.
 - How a person could exploit the problem, or what it exposes.
 - The corrected code.
 
 The rules give the tier of some findings: the table of patterns under SEC-40, and SEC-41. For each
-other finding, you choose the tier.
+other finding, take the tier from this table. The row is what a person gets from the problem. The
+column is what that person needs first.
+
+| What a person gets | Needs nothing | Needs an account | Needs access to the computer |
+| --- | --- | --- | --- |
+| A secret, or the execution of a command | Critical | High | Medium |
+| The data of another person, or a change to that data | High | Medium | Medium |
+| Information about the system only | Medium | Low | Low |
+
+When a finding fits two rows, use the row that gives the higher tier. In the reason, name the row
+and the column.
 
 State the overall risk, which is the highest tier that you found (SEC-42). Say which inputs you traced
 and which you did not.

@@ -299,6 +299,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   same.
 - TST-30: a block that has `-AllowNullOrEmptyForEach` has a comment above it that says why its list
   can be empty. The unit test template shows such a comment.
+- The `powershell-security-review` skill has a table that gives the tier of a finding whose tier
+  the rules do not give. The tier follows from what a person gets from the problem and from what
+  that person needs first. Two reviews of the same code thus give the same tier.
 
 ### Fixed
 
