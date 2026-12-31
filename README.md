@@ -234,6 +234,7 @@ for example `/powershell-new-function`.
 | `powershell-module-help` | Module help written as Markdown and built with Microsoft.PowerShell.PlatyPS |
 | `powershell-logging` | Log files for a module or script with PSFramework, or one standard form for the logging it already has |
 | `powershell-credential-scan` | A credential scan in CI with betterleaks, gitleaks, or trufflehog, and its first findings read one by one |
+| `powershell-writing` | The text of a project in short, plain sentences: help, a README, a changelog, an error message, or a pull request |
 
 ## Keep a project up to date
 

@@ -104,6 +104,7 @@
         'powershell-module-help'
         'powershell-logging'
         'powershell-credential-scan'
+        'powershell-writing'
     )
 
     # Files that ship unchanged because rule files refer to them.
