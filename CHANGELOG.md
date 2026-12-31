@@ -270,6 +270,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Markdown, and the changelog of a module that has them. It says that a function that returns
   nothing has no `[OutputType()]`. TST-18 says to remove or change the guarded line. Both skills say
   that the fault for a test of a limit or of a default is a changed value.
+- The `powershell-new-module` skill asks if the module is the root of the repository. An author, a
+  company, or a copyright holder that the user gives takes precedence over the attribution file. A
+  coverage path does not name a folder that has no file yet. The `powershell-module-help` skill
+  says to replace each placeholder in double braces, and names one that does not start with
+  `Fill in`. Its checks now include the drift checks of PLT-09 and the headings under `## INPUTS`
+  and `## OUTPUTS`.
 
 ### Fixed
 
