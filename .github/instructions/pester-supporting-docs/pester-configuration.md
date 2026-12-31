@@ -724,7 +724,7 @@ $target = $result.CodeCoverage.CoveragePercentTarget
 if ($coverage -lt $target) {
     $uncovered = $result.CodeCoverage.CommandsMissed | Group-Object -Property File
     foreach ($file in $uncovered) {
-        Write-Host ('  {0}: {1} uncovered command(s)' -f $file.Name, $file.Count)
+        Write-Warning ('{0}: {1} uncovered command(s)' -f $file.Name, $file.Count)
     }
     throw "Code coverage is $coverage percent. The target is $target."
 }
