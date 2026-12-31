@@ -430,7 +430,7 @@ Make the run on a PowerShell version that the project's CI runs. A test that can
 version that no job runs guards nothing there. When the guarded behavior differs between the
 versions that the project declares, make the run on each of them.
 
-Read the output of the run. The test must fail, and with a message that the missing line explains. A
+Read the output of the run. The test must fail, and with a message that the fault explains. A
 run that fails for another reason, or that runs no test, shows nothing about the test. The exit code
 does not show this: the `pwsh -Command` call ends with exit code 0 after a failed test. `-Command`
 ends with the success of its last statement, and `Invoke-Pester` returns without an error.
