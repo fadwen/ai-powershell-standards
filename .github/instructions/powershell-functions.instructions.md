@@ -351,7 +351,7 @@ function Get-SizeSummary {
 ```
 
 Without the `end` block, `10, 20, 30 | Get-SizeSummary` returns three summaries of one item each.
-This is the one case where a function holds its input. FUN-11 still applies to its results. When the
+This is the one case where a function keeps its input. FUN-11 still applies to its results. When the
 type of the parameter is `[object]`, decide what one element that arrives alone means. Write that
 decision into the function.
 
@@ -374,7 +374,7 @@ function ConvertTo-Outcome {
     )
 
     begin {
-        # Elements piped in one at a time are held here and folded together in end
+        # Elements piped in one at a time are kept here and folded together in end
         $loose = [System.Collections.Generic.List[object]]::new()
     }
 

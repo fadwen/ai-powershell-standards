@@ -15,7 +15,7 @@ Unless it is already loaded, read `.github/instructions/powershell-security.inst
    - Secrets and credentials: SEC-01 to SEC-08. When the code uses a secret vault, also check SEC-50 to
      SEC-53. Search for literals that look like passwords, tokens, keys, and connection strings. Search
      the comments, the defaults, and the test data as well.
-   - A file that the code writes on purpose to hold a secret: SEC-54 and SEC-55. Do not report it under
+   - A file that the code writes on purpose to keep a secret: SEC-54 and SEC-55. Do not report it under
      SEC-06.
    - Web requests that have a credential: SEC-09. Look for a request that does not pass
      `-MaximumRedirection 0`. Look also for `-FollowRelLink` and `-PreserveAuthorizationOnRedirect`.

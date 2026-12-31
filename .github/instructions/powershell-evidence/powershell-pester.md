@@ -18,7 +18,7 @@ One suite of 111 files spent 21 seconds of an 80-second run on `Import-Module -F
 about 190 ms warm and 800 ms cold, and importing a module that is already loaded cost about 9 ms.
 These times were not measured again with strict mode off and on.
 
-Three guards were compared with four tests of one module, in a folder whose name holds a space. The
+Three guards were compared with four tests of one module, in a folder whose name has a space. The
 first guard tests the name of the module, and the second looks for the source among the loaded
 copies. The third is that of the sample. The tests called the exported command, called a private
 function inside `InModuleScope`, mocked a command with `-ModuleName`, and ran code inside the
@@ -89,13 +89,13 @@ two types. A function had the same result in the test file and in a module:
 | An advanced function, called inside the `try` of another one that has a bare `throw` | `MethodInvocationException` |
 
 With Pester 6.2.0, `MethodInvocationException` passed in each of these cases. The error record that
-`Should-Throw` returned held the wrapper in each case, with both versions of Pester.
+`Should-Throw` returned had the wrapper in each case, with both versions of Pester.
 
 Each row of the table of assertions in the rule file gave the result that the table states.
 
 ## TST-18
 
-The sample ran with the files under a folder whose name holds an apostrophe and a space. The source
+The sample ran with the files under a folder whose name has an apostrophe and a space. The source
 file was saved as UTF-8 with a byte order mark. The child was the same version of PowerShell as the
 caller.
 

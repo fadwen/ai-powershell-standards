@@ -89,7 +89,7 @@ in this list.
 - **STY-21** Use single quotes for a string that needs no expansion and contains no single quote. In
   an expandable string, write `$($object.Property)` for member access. When a colon or a name
   character follows the variable, write `${name}`.
-- **STY-32** Use `-LiteralPath` whenever the path names one specific item, and always for a path held
+- **STY-32** Use `-LiteralPath` whenever the path names one specific item, and always for a path
   in a variable. `-Path` is for wildcard patterns.
 - **STY-40** To build a collection, assign the output of a loop or pipeline to a variable. You MUST
   NOT extend an array with `+=` inside a loop.
@@ -166,7 +166,7 @@ in this list.
   names what is missing.
 - **SEC-06** Code MUST NOT write secrets or personal data to any stream, log, error message, or
   file. This includes a dump of `$PSBoundParameters` or of a whole input object. A file that exists
-  to hold a secret is a credential store (SEC-54, SEC-55).
+  to keep a secret is a credential store (SEC-54, SEC-55).
 - **SEC-10** Code MUST NOT build a command from strings: no `Invoke-Expression`, and no
   `[scriptblock]::Create()` on text that includes input. Pass arguments with splatting, or as an
   array for a native executable.

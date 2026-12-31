@@ -13,11 +13,11 @@ PowerShell 5.1. For a justification made of two strings joined with `+`, the ana
 error `All the arguments of the Suppress Message Attribute should be string constants`. It also
 reported the finding that the attribute was meant to suppress. One string literal that is continued
 on the next line suppressed the finding, in a file with LF and in one with CRLF line endings. Its
-text then holds the line break and the indentation of the second line, and
+text then has the line break and the indentation of the second line, and
 `Invoke-ScriptAnalyzer -SuppressedOnly` shows it that way.
 
 A single-quoted here-string as the justification suppressed the finding too, on the same three
-versions, and its text holds no indentation.
+versions, and its text has no indentation.
 
 ## STY-22
 
@@ -66,7 +66,7 @@ Windows PowerShell 5.1:
 | A key of a `Dictionary` or `HashSet` with `OrdinalIgnoreCase` | Two keys | One key |
 
 The language rules also pass over characters. On all three versions, `'.ps' + [char]0xAD + '1'`,
-which holds a soft hyphen, was equal to `'.ps1'` for `-eq`, for `-in`, and in a `switch` clause. The
+which has a soft hyphen, was equal to `'.ps1'` for `-eq`, for `-in`, and in a `switch` clause. The
 same text with a null character in that place was equal too. With a zero-width space, U+200B, it was
 equal on PowerShell 7 and different on Windows PowerShell 5.1. `[string]::Equals()` with
 `OrdinalIgnoreCase` answered "different" for each of the three.
@@ -80,7 +80,7 @@ word of the second line, were equal for `-ceq` on all three versions. `[string]:
 versions. `Sort-Object -Unique` returned the one that came first in the input on PowerShell 7, and
 the one that came last on Windows PowerShell 5.1. That was so for `a`, `A` and for `A`, `a`.
 
-The cache of MOD-21 was held in a `@{}`. On Windows PowerShell 5.1, a key with a soft hyphen in it
+The cache of MOD-21 was in a `@{}`. On Windows PowerShell 5.1, a key with a soft hyphen in it
 received the result that was cached for the key without one. On PowerShell 7.6.11, it received its
 own result. `Get-PagedResponse` (SEC-09) compares the host of a next link with an ordinal
 comparison, and requests no link whose host differs in any character. No host was found there that
@@ -169,7 +169,7 @@ on Windows PowerShell 5.1.
 
 This was measured on Windows with PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1.
 With `-ErrorAction SilentlyContinue`, `Get-ChildItem` returned nothing for a folder that does not
-exist. It also returned nothing for a folder that holds a file and that the user may not read. No
+exist. It also returned nothing for a folder that contains a file and that the user may not read. No
 error was shown for either.
 
 The other ways of discarding the error gave the same two empty answers on the three versions:
@@ -189,19 +189,19 @@ PowerShell 7.6.11 wrote the message of the cast in German.
 
 The sample was run on the same three versions. It did these things:
 
-- It removed a folder that held only its own file and its own subfolder.
-- It kept a folder that held another file.
-- It kept a folder whose own subfolder held another file.
+- It removed a folder that contained only its own file and its own subfolder.
+- It kept a folder that contained another file.
+- It kept a folder whose own subfolder contained another file.
 - It kept the unreadable folder and a folder with an unreadable subfolder, and wrote one error for
   each.
 - It wrote no error for the missing folder.
-- It kept a folder that held a file whose name differs from the name of its own file by a soft
+- It kept a folder that contained a file whose name differs from the name of its own file by a soft
   hyphen.
 
 With `-notin` in place of the set, that folder was removed on all three versions (STY-24). The paths
 of what the code made were given as a set, as an array, and as one string, with the same results.
-With `.Contains()` called on what the caller holds, one string is searched for the name. A folder
-that held only `other.txt` was then removed for the string `another.txt`. A folder path that ended
+With `.Contains()` called on what the caller has, one string is searched for the name. A folder
+that had only `other.txt` was then removed for the string `another.txt`. A folder path that ended
 in `\` or in `/` gave the same result as one without it.
 
 This was measured on Windows with the same three versions, for the folder that the user may not

@@ -48,7 +48,7 @@ The test had `[ordered]@{}` in place of the dictionary of the first sample. The 
 four on PowerShell 7. On Windows PowerShell 5.1 it had only the second of each pair, with no error.
 With the comparer, it had all four on the three versions.
 
-For an input whose `Tags` property holds a `List[string]`, the `Tags` of the copy was the same list.
+For an input whose `Tags` property has a `List[string]`, the `Tags` of the copy was the same list.
 With `$copy['Tags'] = [System.Collections.Generic.List[string]]::new([string[]]$item.Tags)`, an
 added tag left the caller's list as it was.
 
@@ -62,7 +62,7 @@ four on PowerShell 7 and two on Windows PowerShell 5.1.
 ## FUN-28
 
 Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, for rows with the
-properties `Price[USD]`, `PriceU`, and `PriceS`, where `$name` holds `Price[USD]`:
+properties `Price[USD]`, `PriceU`, and `PriceS`, where `$name` is `Price[USD]`:
 
 | Call | Result |
 | --- | --- |
@@ -108,7 +108,7 @@ with the same three properties and on the same three versions:
 
 | Call with the escaped name | Result | Error outside strict mode | Error under strict mode |
 | --- | --- | --- | --- |
-| `Select-Object -Property` | A property whose name holds the backticks, without a value | None | None |
+| `Select-Object -Property` | A property whose name contains the backticks, without a value | None | None |
 | `Select-Object -Property * -ExcludeProperty` | Drops `Price[USD]` and keeps the other columns | None | None |
 | `Select-Object -ExpandProperty` | Nothing | `ExpandPropertyNotFound` for each row | The same |
 | `Measure-Object -Sum -Property` | Nothing | None on PowerShell 7, `GenericMeasurePropertyNotFound` on 5.1 | `GenericMeasurePropertyNotFound` |
@@ -118,7 +118,7 @@ with the same three properties and on the same three versions:
 | `Compare-Object -Property` | No difference, for two sets that differ in the column | None | None |
 | `ForEach-Object -MemberName` | An empty value for each row | None | `PropertyOrMethodNotFound` for each row |
 | Each of the four `Format-` commands with `-Property Id -GroupBy` | No groups and no heading | None | None |
-| `Format-Table -Property` | A column whose name holds the backticks, without a value | None | None |
+| `Format-Table -Property` | A column whose name contains the backticks, without a value | None | None |
 | `Format-List -Property`, `Format-Wide -Property` | Nothing | None | None |
 | `Format-Custom -Property` | Each object without properties | None | None |
 | `ConvertTo-Html -Fragment -Property` | An empty table | None | None |
