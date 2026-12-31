@@ -27,7 +27,8 @@ Unless they are already loaded, read these files before you write code:
    - Outside a module, put the file where the user asked.
 4. Write the function in the shape of the function template. It has these parts:
    - The help, as the first thing in the body.
-   - `[CmdletBinding()]` and `[OutputType()]`.
+   - `[CmdletBinding()]` and `[OutputType()]`. A function that returns nothing has no
+     `[OutputType()]`, as `Remove-StaleReport` under FUN-30 shows. Its `.OUTPUTS` says `None`.
    - Parameters that have a type and validation.
    - A `process` block for pipeline input.
    - `try` and `$PSCmdlet.ThrowTerminatingError()`, for a failure that ends the function.
@@ -49,13 +50,22 @@ Unless they are already loaded, read these files before you write code:
    `-ErrorAction Stop` (TST-41). Never call the function under test with `SilentlyContinue` or
    `Ignore` (TST-19).
 7. Run PSScriptAnalyzer on the new files. When `./PSScriptAnalyzerSettings.psd1` exists, pass it with
-   `-Settings`. Run the tests. Fix what PSScriptAnalyzer and the tests report.
+   `-Settings`. Run the tests. Fix what PSScriptAnalyzer and the tests report. For a finding in the
+   test file, the section "Findings of PSScriptAnalyzer in a test file" of the
+   `powershell-write-tests` skill says what to do.
 8. Run each new test against the fault (TST-18). Do these steps for each test:
-   1. In the function, remove the line that the test guards.
+   1. In the function, remove the line that the test guards. For a test of a limit or of a default,
+      change the value instead.
    2. Run the test. Check that it fails for the reason that its name gives.
    3. Restore the function.
 
    When a test still passes against the fault, correct the test.
+9. When the function joins a module or a project that already has these, add the function to them:
+   - The README, where it lists or shows the commands (RDM-03). For an example that you add, add a
+     test that runs it as written (TST-45). Then run the tests again.
+   - The help Markdown under `docs/`, for an exported function. Use the `powershell-module-help`
+     skill. CI fails for an exported command that has no help Markdown (PLT-09).
+   - `CHANGELOG.md`, under `## [Unreleased]` (PRQ-31).
 
 ## Report
 
@@ -63,7 +73,7 @@ Say these things:
 
 - Which files you created or changed.
 - Which PowerShell version you targeted, and why.
-- What you ran, and what it reported.
+- What you ran, and what it reported. Name each finding of PSScriptAnalyzer that is false.
 - What you could not verify.
 - For each new test, which code change made it fail, or that it did not run against the fault.
 

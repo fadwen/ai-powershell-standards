@@ -264,6 +264,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   that fails for each finding of PSScriptAnalyzer failed for the runner itself. The minimal gate
   of the test rules and the gate script of the CI guide list the uncovered commands with
   `Write-Warning`, for the same reason.
+- The `powershell-write-tests` skill runs PSScriptAnalyzer on the test files. It says what to do with
+  `PSUseDeclaredVarsMoreThanAssignments`, which reports a variable that one block assigns and another
+  block reads. The `powershell-new-function` skill adds a new function to the README, the help
+  Markdown, and the changelog of a module that has them. It says that a function that returns
+  nothing has no `[OutputType()]`. TST-18 says to remove or change the guarded line. Both skills say
+  that the fault for a test of a limit or of a default is a changed value.
 
 ### Fixed
 

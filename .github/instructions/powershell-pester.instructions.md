@@ -57,8 +57,8 @@ specific topics are listed at the end.
   error does not fail the test.
 - **TST-17** To assert a non-terminating error, call the command with `-ErrorAction Continue` and
   merge the error stream (`2>&1`). Then count the `ErrorRecord` objects.
-- **TST-18** Before you commit a new test, run it once against the fault. Remove the guarded line,
-  or restore the old code. Make sure that the test fails for the reason that its name gives. You
+- **TST-18** Before you commit a new test, run it once against the fault. Remove or change the guarded
+  line, or restore the old code. Make sure that the test fails for the reason that its name gives. You
   MUST do this for these tests:
 
   - A test that guards a fix or a rule.
@@ -430,7 +430,7 @@ Make the run on a PowerShell version that the project's CI runs. A test that can
 version that no job runs guards nothing there. When the guarded behavior differs between the
 versions that the project declares, make the run on each of them.
 
-Read the output of the run. The test must fail, and with a message that the missing line explains. A
+Read the output of the run. The test must fail, and with a message that the fault explains. A
 run that fails for another reason, or that runs no test, shows nothing about the test. The exit code
 does not show this: the `pwsh -Command` call ends with exit code 0 after a failed test. `-Command`
 ends with the success of its last statement, and `Invoke-Pester` returns without an error.
