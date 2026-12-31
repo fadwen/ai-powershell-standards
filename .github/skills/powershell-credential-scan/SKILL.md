@@ -9,6 +9,11 @@ A credential that was committed stays in the repository after the commit that re
 adds a scan of the history and the files to the CI of the project (CIC-23). The user chooses the
 scanner. The skill also says what to do with the findings of the first run.
 
+The installer of the standards installs the scan (step 3). It also writes the other files that the
+standards own: the rules, the guides, the evidence files, and the skills. In a project that has an
+earlier version of the standards, the run is thus also an update of them. Tell the user before you run
+the installer.
+
 Unless they are already loaded, read these files first:
 
 - `.github/copilot-instructions.md`, or `AGENTS.md` when the repository has no such file
@@ -125,6 +130,12 @@ The fingerprint is the line that the ignore file takes:
   every file, in every commit, and under every rule. Thus add it to `.betterleaksignore` only for a
   value that is a credential nowhere.
 
+First decide if the value is a real credential. Its form does not show that: a real key and a random
+value in a test look the same. A value is a placeholder only when its place shows that. There, a test
+or a sample makes the value, and nothing sends it to a real service. Do not send the value to a service
+to find out. When you are not sure, ask the user, and treat the finding as a real credential until the
+user answers.
+
 What to do depends on what the finding is:
 
 - **A real credential.** Tell the user at once, and say these things:
@@ -214,6 +225,10 @@ When the scan found a real credential, say so first. Then say these things:
 
 - Which scanner the user chose.
 - Which files you added or changed.
+- That the files of step 5 decide what the scan reports, and that a pull request runs its own copies
+  of them. Say that a change can thus omit the finding that it adds. Say also what the user decided
+  about a review for changes to those files. For a project with one maintainer, say that the
+  warning below is the check to read.
 - Each finding of the first run, with its place. Say what was done about it: revoked, changed, or
   omitted. Give the reason.
 - The "Omitted from this scan" warning of the last run, as a quote. It shows the user how much the scan

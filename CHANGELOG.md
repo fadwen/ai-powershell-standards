@@ -284,6 +284,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The `powershell-performance-review` skill starts with the cause that takes the most time. It says
   how to measure code that is too slow to run with the real input. It says that a hashtable does not
   find every key that `-eq` finds, and that an index with a `$null` key is an error.
+- The `powershell-credential-scan` skill says how to decide if a finding is a real credential, and to
+  ask the user in case of doubt. It says that the installer also updates the other files of the
+  standards. Its report repeats what the skill tells the user about the files that decide what the
+  scan reports.
+- The `powershell-logging` skill says that a message loses the text of an exception on purpose.
+  `-Target` takes a path as the caller gave it. Its report names each status message that the
+  console no longer shows.
 
 ### Fixed
 

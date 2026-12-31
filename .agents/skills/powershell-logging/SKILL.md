@@ -67,6 +67,10 @@ PowerShell 7.6.11, and Windows PowerShell 5.1.
 
 For each message that you change, keep its meaning. Move the message to the level in the table below.
 
+The one exception is a message that has the text of an exception. Replace that text with the type of the
+exception, as the next section says. The log loses that detail on purpose (SEC-06). The caller still
+gets it in the error.
+
 ## The code that does the work
 
 A module or a function only writes messages. It MUST NOT enable, change, or disable a logging provider.
@@ -92,9 +96,12 @@ messages go.
 - Discard the warning of the `Error` level with `3>$null` on that call. The caller then gets the failure
   once, as an error. Without `3>$null`, the caller also gets a warning, which
   `-ErrorAction SilentlyContinue` does not silence.
-- Put the item that the code works on in `-Target`. Pass its name or ID, and not the whole object. Put a
-  category in `-Tag`. Secrets and personal data MUST NOT go into the message, the target, the tags, or
-  `-Data` (SEC-06).
+- Put the item that the code works on in `-Target`. Pass its name or ID, and not the whole object.
+  Pass a path as the caller gave it, and do not resolve it first. The log then has only the text of
+  the caller. A resolved path adds the user name for a path under a profile, also when the caller
+  gave a relative path.
+- Put a category in `-Tag`. Secrets and personal data MUST NOT go into the message, the target, the
+  tags, or `-Data` (SEC-06).
 - Do not pass `-ErrorRecord` for a failure. Name the type of the exception in the message instead. The
   caller still gets the whole error from `$PSCmdlet.WriteError($_)`.
 
@@ -368,6 +375,8 @@ things:
 - Which mode applied, and what step 2 found.
 - Which files you changed.
 - Which logging you replaced or removed.
+- Each status message that moved from `Write-Host` to the level `Verbose`. The console no longer shows
+  such a message unless the caller passes `-Verbose`.
 - Where the log files go.
 - The results of PSScriptAnalyzer and the tests.
 - One line of the log file that the script wrote, as a quote.
