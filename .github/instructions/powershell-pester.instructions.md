@@ -81,7 +81,7 @@ target Pester 6.3.0, which runs on PowerShell 7 and Windows PowerShell 5.1.
   inside `InModuleScope`.
 - **TST-22** Assert calls with `Should-Invoke -Times <n> -Exactly`. A count with `-ParameterFilter`
   says nothing about the calls that do not match. Where no other call is permitted, count with
-  `-ExclusiveFilter`. `Assert-MockCalled` was removed in Pester 6.
+  `-ExclusiveFilter`.
 - **TST-23** When setup code depends on a mock, define the mock in an enclosing `BeforeAll`. Assert
   a call that was made in `BeforeAll` with `Should-Invoke -Scope Context`.
 - **TST-24** Keep mocks isolated between tests. Each `Context` declares the mocks that its tests
@@ -273,9 +273,9 @@ to `$LASTEXITCODE` without the scope creates a local variable that the code unde
 and `Remove-Module` in every `AfterAll` reloads the module once for each file. The contract test,
 which asserts what a newly imported module looks like, is the one file that passes `-Force`.
 
-Two consequences follow. The next file sees the state that one file leaves in module scope. The
-shuffled run in TST-46 exists to find a test that depends on it. An interactive session also keeps
-the code that it loaded. Thus, after you change the module, import it once with `-Force`. You can
+The next file sees the state that one file leaves in module scope. The shuffled run in TST-46 exists
+to find a test that depends on it. An interactive session also keeps the code that it loaded. Thus,
+after you change the module, import it once with `-Force`. You can
 also run the tests in a new process, as CI does.
 
 The guard checks two things: that one copy is loaded, and that its `ModuleBase`, the folder that it
@@ -585,7 +585,8 @@ commands counts once for each of them.
 
 Every entry of `CodeCoverage.Path` must name something that exists. When one entry names nothing,
 Pester 6.3.0 writes an error that names the path and reports 0 percent for the whole run. The result
-is still `Passed`, so a project without a coverage gate can miss it.
+is still `Passed`, so a project without a coverage gate can miss it. Under `Stop`, `Invoke-Pester`
+returns nothing instead.
 
 ### Pester 6 specifics
 

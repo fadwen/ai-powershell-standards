@@ -929,7 +929,9 @@ answer. Such a job is thus a run in which no test ran. When the project wants su
 compare `TotalCount` with `NotRunCount`. That comparison fails only when no test was selected.
 
 The gate counts the tests that passed or failed, and fails when there is none. It thus also fails
-when Pester discovered nothing:
+when Pester discovered nothing. The runner sets the error preference `Stop`. Under it,
+`Invoke-Pester` also returns nothing when a coverage path names nothing. The error
+`Could not resolve coverage path` above the message of the gate then has the cause:
 
 ```powershell
 if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {

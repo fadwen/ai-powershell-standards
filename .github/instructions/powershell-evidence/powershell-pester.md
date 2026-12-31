@@ -138,7 +138,13 @@ match.
 With `'./Public/*.ps1'` alone as the coverage path, Pester 6.3.0 analyzed 1 command in 1 file. With
 `'./Classes/*.ps1'` added and no `Classes` folder, it wrote the error
 `Could not resolve coverage path`, analyzed 0 commands in 0 files, and reported 0 percent. The
-result was `Passed` in both runs.
+result was `Passed` in both runs. The error preference of these runs was `Continue`.
+
+With `$ErrorActionPreference = 'Stop'` and a coverage path that names a missing folder,
+`Invoke-Pester` returned no result object and threw nothing. This was measured with Pester 6.3.0 on
+PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1. A gate script then fails with
+`Pester ran no tests.`, and the error above that message has the cause. A script of a CI pipeline
+sets `Stop` (CIC-05), and so does a GitHub Actions step with `shell: pwsh`.
 
 For a folder without test files, Pester wrote an error and returned nothing.
 
