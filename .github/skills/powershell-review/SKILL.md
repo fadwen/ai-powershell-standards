@@ -86,11 +86,10 @@ finding first.
   statement that says MUST or MUST NOT, or an instruction that has none of the keywords of the core.
   A finding of a rule that is also a defect is in this group.
 - "Other findings" has each other finding. There, mark a finding of a statement that says SHOULD or
-  SHOULD NOT. A project can depart from such a statement for a reason that it states. An instruction
-  that starts with "Prefer" is such a statement too.
+  SHOULD NOT. A project can depart from such a statement for a reason that it states.
 
-A statement that explains or permits, as "`+=` is fine" does in STY-22, is not an instruction. It has
-no finding of its own.
+A statement that explains or permits, as "`+=` is fine" does in STY-22, is not an instruction. It
+has no finding of its own.
 
 A rule can have more than one statement. The group follows the statement that the code breaks, not
 the other statements of the rule.
