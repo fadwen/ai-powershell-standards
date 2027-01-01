@@ -305,6 +305,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - TST-30: a block that has `-AllowNullOrEmptyForEach` has a comment above it that says why its list
   can be empty. The unit test template shows such a comment. The integration test template, the test
   data guide, and the migration guide name the comment where they name the switch.
+- The `powershell-security-review` skill has a table that gives the tier of a finding whose tier
+  the rules do not give. The tier follows from what a person gets from the problem and from what
+  that person needs first. The skill defines each column, and gives the tier of a finding that
+  fits no row. Two reviews of the same code thus give the same tier.
 
 ### Fixed
 
