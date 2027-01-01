@@ -1096,7 +1096,7 @@ foreach ($file in $files) {
         }
         if ($start - $blankBefore -gt 1 -and $blankBefore -ne 2) {
             $message = "Put two blank lines before the function $($function.Name)."
-            $issues.Add(@('STY-07', 'Warning', $start, $message, 'Standards'))
+            $issues.Add(@('STY-07', 'Error', $start, $message, 'Standards'))
         }
 
         $end = $function.Extent.EndLineNumber
@@ -1107,14 +1107,14 @@ foreach ($file in $files) {
         $followedByCode = $next -le $sourceLines.Count -and -not $functionStarts.ContainsKey($next)
         if ($followedByCode -and $next - $end - 1 -ne 2) {
             $message = "Put two blank lines after the function $($function.Name)."
-            $issues.Add(@('STY-07', 'Warning', $end, $message, 'Standards'))
+            $issues.Add(@('STY-07', 'Error', $end, $message, 'Standards'))
         }
 
         for ($number = $function.Extent.StartLineNumber + 1; $number -lt $end; $number++) {
             $isRun = (& $isBlank -Number $number) -and (& $isBlank -Number ($number + 1))
             if ($isRun -and -not $stringLines.Contains($number) -and -not $stringLines.Contains($number + 1)) {
                 $message = "Use at most one blank line between statements inside $($function.Name)."
-                $issues.Add(@('STY-07', 'Warning', $number, $message, 'Standards'))
+                $issues.Add(@('STY-07', 'Error', $number, $message, 'Standards'))
                 break
             }
         }
