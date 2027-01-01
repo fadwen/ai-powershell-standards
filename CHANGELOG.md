@@ -291,6 +291,20 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The `powershell-logging` skill says that a message loses the text of an exception on purpose.
   `-Target` takes a path as the caller gave it. Its report names each status message that the
   console no longer shows.
+- An instruction that has none of the words MUST, SHOULD, and MAY is a requirement, and the core
+  says so. The report of the `powershell-review` skill puts a finding of such an instruction in its
+  first group. The heading of that group is now "Defects and requirements". STY-43, STY-44, and
+  STY-45 said "prefer" and now say SHOULD, so each of them stays a default.
+- `Tools/Test-StandardsCompliance.ps1` reports each finding of a requirement with the severity
+  Error. That changes STY-07, and each finding of PSScriptAnalyzer that has the ID of a requirement.
+  The check thus fails for a finding of STY-05, STY-14, or STY-15 that PSScriptAnalyzer reports with
+  Information, which it passed before.
+- DOC-18: a value that the user gives for the author, the company, or the copyright holder comes
+  before the value of the attribution file. The note on the manifest in the module rules says the
+  same.
+- TST-30: a block that has `-AllowNullOrEmptyForEach` has a comment above it that says why its list
+  can be empty. The unit test template shows such a comment. The integration test template, the test
+  data guide, and the migration guide name the comment where they name the switch.
 
 ### Fixed
 

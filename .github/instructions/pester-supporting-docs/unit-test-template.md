@@ -305,6 +305,7 @@ defect: the code that builds the cases returned nothing, and TST-30 requires a l
 empty. When an empty list is a correct result, TST-30 permits this switch on the block:
 
 ```powershell
+# A project can configure no endpoint, and there is then nothing to reach.
 It 'Reaches <Endpoint>' -ForEach $configuredEndpoints -AllowNullOrEmptyForEach {
     Test-Endpoint -Uri $Endpoint | Should-BeTrue
 }

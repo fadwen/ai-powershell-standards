@@ -26,8 +26,8 @@ These rules apply to `.psm1` and `.psd1` files and to the function files that a 
   contain a wildcard. `CmdletsToExport`, `VariablesToExport`, and `AliasesToExport` are `@()` unless
   the module really exports such an item.
 - **MOD-03** A manifest contains only literal values. `GUID` is a real GUID that you generate once
-  with `New-Guid`. `ModuleVersion` follows semantic versioning. When the `Copyright holder` line of
-  the attribution file is empty, name the author as the holder (an exception to DOC-18).
+  with `New-Guid`. `ModuleVersion` follows semantic versioning. When the user and the attribution
+  file give no `Copyright holder`, name the author as the holder (an exception to DOC-18).
 - **MOD-04** `RequiredModules` lists only modules that the code calls. You MUST NOT add a dependency
   for a feature that the module does not use.
 - **MOD-05** The root module does these steps:
@@ -141,16 +141,16 @@ literal text `$(New-Guid)`, and PowerShell rejects the manifest.
 ```
 
 The GUID above is a placeholder, so run `New-Guid` once. Then paste its output into the manifest.
-Every module needs its own GUID, which never changes afterwards. Set `Author`, `CompanyName`,
-`Copyright`, the URIs, and `Tags` from what the user or the repository provides. Do not invent them.
-Write the copyright year as a literal: `'(c) $(Get-Date -Format yyyy) ...'` stays that literal text
-too.
+Every module needs its own GUID, which never changes. Set `Author`, `CompanyName`, `Copyright`, the
+URIs, and `Tags` from what the user or the repository provides. Do not invent them. Write the
+copyright year as a literal: `'(c) $(Get-Date -Format yyyy) ...'` stays that literal text too.
 
-When the project has `.github/powershell-attribution.md` (DOC-18), take these values from it:
+When the project has `.github/powershell-attribution.md` (DOC-18), take these values from the user,
+or else from it:
 
 - `Author` is its `Author` line.
-- `CompanyName` is its `Company` line. When that line is empty, omit the key.
-- The holder in `Copyright` is its `Copyright holder` line. For an empty line, see MOD-03.
+- `CompanyName` is its `Company` line. Without a value, omit the key.
+- The holder in `Copyright` is its `Copyright holder` line. Without a value, see MOD-03.
 
 When the project publishes no updatable help, omit `HelpInfoURI`. `Update-Help` reports an error for
 a `HelpInfoURI` that has no `HelpInfo.xml` behind it. Compiled help in `en-US/` does not need the

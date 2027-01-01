@@ -1,8 +1,7 @@
 # PowerShell testing with Pester
 
 These rules apply to test files (`*.Tests.ps1`) and to the helper scripts in a `Tests` folder. They
-target Pester 6.3.0, which runs on PowerShell 7 and Windows PowerShell 5.1. Longer guides for
-specific topics are listed at the end.
+target Pester 6.3.0, which runs on PowerShell 7 and Windows PowerShell 5.1.
 
 ## Rules
 
@@ -85,8 +84,8 @@ specific topics are listed at the end.
 
 - **TST-30** Pass cases with `-ForEach` as hashtables. The list MUST NOT be empty or `$null`. The
   exception is a block for which an empty list is a correct result. Pass `-AllowNullOrEmptyForEach`
-  on that block. A security test MUST NOT have that switch. A key MUST NOT have the name of an
-  automatic variable, such as `Input` or `Args`.
+  on that block, and say why in a comment above it. A security test MUST NOT have that switch. A key
+  MUST NOT have the name of an automatic variable, such as `Input` or `Args`.
 - **TST-31** Tests MUST NOT depend on each other, on execution order, on the real network, or on the
   current time. When time matters, mock `Get-Date`. Restore anything that the test changes.
 
@@ -258,8 +257,8 @@ Each statement was measured on Pester 6.3.0.
 | `{ throw 'a b c' } \| Should-Throw -ExceptionMessage '*b*'` | Passes. |
 | `$text \| Should-BeString $expected -CaseSensitive` | Passes when only a soft hyphen differs. Also compare exact text ordinally (STY-24). |
 
-In CI, install Pester at a fixed version (CIC-02). An install without a fixed version can change
-what a test means (TST-14).
+In CI, install Pester at a fixed version (CIC-02). Another version can change what a test
+means (TST-14).
 
 For a typed array, pass the value with `-Actual` so that the pipeline does not unroll it:
 
@@ -502,9 +501,9 @@ is still `Passed`, so a project without a coverage gate can miss it.
 ### Pester 6 specifics
 
 - From Pester 6.2, a second `BeforeAll`, `BeforeEach`, `AfterAll`, or `AfterEach` in one block is
-  permitted. Pester 6.1 reports it as an error. Setup blocks run in the order in which they are
-  written, and teardown blocks in reverse. Thus group setup by what it sets up. Do not merge
-  unrelated work into one block.
+  permitted. Pester 6.1 reports it as an error. Setup blocks run in the written order, and
+  teardown blocks in reverse. Thus group setup by what it sets up. Do not merge unrelated work into
+  one block.
 - Pester 6.3.0 marks `Run.Parallel`, `Mock.Global`, and shared setup in `Pester.BeforeContainer.ps1`
   files as experimental (TST-48). TST-02 keeps each test file self-contained. When many test files
   repeat the same setup, propose a `Pester.BeforeContainer.ps1` file to the user.
@@ -523,8 +522,8 @@ is still `Passed`, so a project without a coverage gate can miss it.
 
 ### Further reading
 
-These guides are reference material. They are not loaded automatically. Open the one that matches
-the task. They are in `.github/instructions/pester-supporting-docs/`.
+These guides are reference material in `.github/instructions/pester-supporting-docs/`. They are not
+loaded automatically. Open the one that matches the task.
 
 | Topic | File |
 | --- | --- |

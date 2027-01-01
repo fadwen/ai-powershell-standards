@@ -78,10 +78,11 @@ comments. Help for the commands that a module exports comes from Markdown.
   documentation of the command, and Microsoft documentation.
 - **DOC-17** When they were measured, help documents the typical execution time, the memory use, and
   the scalability. It states no performance figure that was not measured (DOC-05).
-- **DOC-18** When the project has `.github/powershell-attribution.md`, take the author details from
-  it. They are the `AUTHOR:` lines of `.NOTES` in new help, and the manifest keys of MOD-03. Use
-  each line that has a value, with its label, in the order of the file. Omit a line without a value.
-  You MUST NOT complete it from anywhere else. Do not change existing help only to add the details.
+- **DOC-18** When the project has `.github/powershell-attribution.md`, its lines are the author
+  details: the `AUTHOR:` lines of `.NOTES` in new help, and the manifest keys of MOD-03. Use each
+  line for which the user, or else the file, gives a value, with its label, in the order of the
+  file. Omit each other line. You MUST NOT take a value from another source. Do not change existing
+  help only to add the details.
 
 ### Comments
 
@@ -275,8 +276,8 @@ between them. It listed each `.LINK` as one related link.
 - LinkedIn: https://www.linkedin.com/in/alex-example
 ```
 
-New help then ends its `.NOTES` with the lines that have a value. `Company` is empty, so the sample
-omits it. `Copyright holder` belongs to the manifest only:
+New help then ends its `.NOTES` with each line for which the user, or else the file, gives a value.
+`Company` is empty, so the sample omits it. `Copyright holder` belongs to the manifest only:
 
 ```powershell
 <#
@@ -294,7 +295,7 @@ AUTHOR:
 On PowerShell 7.6 and Windows PowerShell 5.1, `Get-Help -Full` showed the `AUTHOR:` block as
 written, after the other notes.
 
-The standards installer creates the file when it is missing and never changes it afterwards. When
+The standards installer creates the file when it is missing and never changes it. When
 the standards repository has a profile of the project's GitHub owner, the installer starts from that
 profile. Otherwise, it starts from an empty template.
 

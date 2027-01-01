@@ -136,7 +136,7 @@ One helper can thus take every command of the module with it.
 | `Get-Command -ExcludeModule` | Omits commands from the named modules |
 | `Get-Clipboard -Delimiter` | Splits clipboard text while reading it |
 | `Register-ArgumentCompleter -NativeFallback` | One completer for native commands that have none |
-| `.PSForEach()`, `.PSWhere()` | Aliases for the `.ForEach()` and `.Where()` intrinsic methods. Prefer them when `.ForEach()` or `.Where()` collides with a method of the object's own type, as `.ForEach()` does on a `List[T]`. |
+| `.PSForEach()`, `.PSWhere()` | Aliases for the `.ForEach()` and `.Where()` intrinsic methods. You SHOULD use them when `.ForEach()` or `.Where()` collides with a method of the object's own type, as `.ForEach()` does on a `List[T]`. |
 | Redirection to a variable | `Get-Item -LiteralPath $path 2>&1 > variable:itemResult` |
 | `PipelineStopToken` on `Cmdlet` | For binary cmdlets: a `CancellationToken` that is signaled when the pipeline stops |
 
