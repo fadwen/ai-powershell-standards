@@ -276,8 +276,8 @@ between them. It listed each `.LINK` as one related link.
 - LinkedIn: https://www.linkedin.com/in/alex-example
 ```
 
-New help then ends its `.NOTES` with the lines that have a value, the user's first. `Company` is empty, so the sample
-omits it. `Copyright holder` belongs to the manifest only:
+New help then ends its `.NOTES` with each line for which the user, or else the file, gives a value.
+`Company` is empty, so the sample omits it. `Copyright holder` belongs to the manifest only:
 
 ```powershell
 <#
