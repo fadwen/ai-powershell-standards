@@ -18,8 +18,8 @@ These rules apply to `.psm1` and `.psd1` files and to the function files that a 
   contain a wildcard. `CmdletsToExport`, `VariablesToExport`, and `AliasesToExport` are `@()` unless
   the module really exports such an item.
 - **MOD-03** A manifest contains only literal values. `GUID` is a real GUID that you generate once
-  with `New-Guid`. `ModuleVersion` follows semantic versioning. When the user and the
-  attribution file give no `Copyright holder`, name the author as the holder (an exception to DOC-18).
+  with `New-Guid`. `ModuleVersion` follows semantic versioning. When the user and the attribution
+  file give no `Copyright holder`, name the author as the holder (an exception to DOC-18).
 - **MOD-04** `RequiredModules` lists only modules that the code calls. You MUST NOT add a dependency
   for a feature that the module does not use.
 - **MOD-05** The root module does these steps:
