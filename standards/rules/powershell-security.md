@@ -445,9 +445,7 @@ function Test-PathInRoot {
 
 `Root` is a full path, and it can be the root of a drive, written `R:\`. The function refuses a
 `Root` that is not a full path, such as `.`, `R:`, or `\`: it answers `$false` and writes an error.
-It does the same for a `ChildPath` such as `R:a.txt` or `\a.txt`. The function returns `$false` for
-`..\secret.txt`, for an absolute path outside the root, and for a sibling folder whose name starts
-with the root's name.
+It does the same for a `ChildPath` such as `R:a.txt` or `\a.txt`.
 
 The comparison of the two texts is not enough. On Windows, a junction inside the root can point to a
 folder outside it. The comparison alone answers that a path through it is inside the root. With the

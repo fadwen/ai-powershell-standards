@@ -1164,6 +1164,68 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
                 Should-Throw -ExceptionMessage '*IncludeCredentialScan*'
         }
     }
+
+    Context 'The files that an update replaces' {
+        It 'Replaces exactly the files that have a mark of the note of PRQ-33' {
+            $rulePath = Join-Path -Path $repositoryRoot -ChildPath 'standards/rules/powershell-pull-requests.md'
+            $ruleText = [System.IO.File]::ReadAllText($rulePath).Replace("`r`n", "`n")
+            $note = [regex]::Match($ruleText, '(?s)\n\*\*PRQ-33\.\*\*(.*?)\n\*\*PRQ-').Groups[1].Value
+            $note = $note -replace '\s+', ' '
+            $notice = 'Generated from'
+            $namePrefix = 'powershell-'
+            $guideFolder = '.github/instructions/pester-supporting-docs/'
+            $attributionFile = '.github/powershell-attribution.md'
+            $ordinal = [System.StringComparison]::Ordinal
+
+            # The note has each mark and each exception that this test goes by, as its whole text.
+            # A part of a mark that the note loses, such as the folder in the path, thus fails here.
+            $statements = @(
+                'An update replaces an installed file that has one of these marks:'
+                "- A `"$notice`" notice."
+                "- A name, or a folder in its path, that starts with ``$namePrefix``."
+                "- A path under ``$guideFolder``."
+                "No update replaces ``$attributionFile``, or a file of the credential scan without a notice."
+            )
+            foreach ($statement in $statements) {
+                $note.Contains($statement, $ordinal) | Should-BeTrue -Because "the note says '$statement'"
+            }
+
+            $install = @{
+                ProjectPath = $projectPath
+                IncludeAnalyzerSettings = $true
+                IncludeSyncWorkflow = $true
+                IncludeCredentialScan = 'betterleaks'
+            }
+            $installed = @(& $installScript @install)
+            $marked = @(
+                foreach ($file in $installed) {
+                    $filePath = & $getProjectFile -RelativePath $file.Path
+                    $hasNotice = [System.IO.File]::ReadAllText($filePath).Contains($notice, $ordinal)
+                    $namedParts = @($file.Path -split '/' |
+                            Where-Object { $_.StartsWith($namePrefix, $ordinal) })
+                    $hasName = $namedParts.Count -gt 0
+                    $isGuide = $file.Path.StartsWith($guideFolder, $ordinal)
+                    if (($hasNotice -or $hasName -or $isGuide) -and $file.Path -cne $attributionFile) {
+                        $file.Path
+                    }
+                    # For the installer, a file that differs from its source is an earlier version.
+                    Add-Content -LiteralPath $filePath -Value 'Edited in the project.' -Encoding ascii
+                }
+            )
+
+            $replaced = @(& $installScript @install | Where-Object -Property Status -EQ -Value 'Updated' |
+                    ForEach-Object { $_.Path })
+            $kept = @($installed | Where-Object { $_.Path -cnotin $replaced } | ForEach-Object { $_.Path } |
+                    Sort-Object)
+
+            @($replaced | Sort-Object) | Should-BeCollection @($marked | Sort-Object)
+            $kept | Should-BeCollection @(
+                '.betterleaks.toml'
+                '.github/powershell-attribution.md'
+                '.github/workflows/credential-scan.yml'
+            )
+        }
+    }
 }
 
 Describe 'Install-CopilotStandards.ps1 on Windows PowerShell 5.1' -Tag 'Integration' {
