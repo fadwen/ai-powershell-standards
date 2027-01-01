@@ -779,6 +779,87 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
 
             (Get-Content -LiteralPath $workflowPath -Raw).Trim() | Should-BeString 'name: tuned by the project'
         }
+
+        It 'Writes <FileName> with the line that marks it as installed' -ForEach @(
+            @{ FileName = 'PSScriptAnalyzerSettings.psd1' }
+            @{ FileName = '.github/workflows/sync-copilot-standards.yml' }
+        ) {
+            $null = & $installScript -ProjectPath $projectPath -IncludeAnalyzerSettings -IncludeSyncWorkflow
+
+            $firstLine = Get-Content -LiteralPath (& $getProjectFile -RelativePath $FileName) -TotalCount 1
+            $firstLine | Should-BeLikeString '# Generated from ai-powershell-standards.*remove this line.'
+        }
+
+        It 'Replaces <FileName> that it installed when the text in the standards is another one' -ForEach @(
+            @{ FileName = 'PSScriptAnalyzerSettings.psd1' }
+            @{ FileName = '.github/workflows/sync-copilot-standards.yml' }
+        ) {
+            $optional = @{ IncludeAnalyzerSettings = $true; IncludeSyncWorkflow = $true }
+            $null = & $installScript -ProjectPath $projectPath @optional
+            $filePath = & $getProjectFile -RelativePath $FileName
+            # For the script, an installed text that differs from the source is an earlier version.
+            Add-Content -LiteralPath $filePath -Value '# Text of an earlier version.' -Encoding ascii
+
+            $files = @(& $installScript -ProjectPath $projectPath @optional)
+
+            (& $selectResult -Files $files -Path $FileName -Status 'Updated') | Should-BeCollection -Count 1
+            Get-Content -LiteralPath $filePath -Raw | Should-NotMatchString 'earlier version'
+        }
+
+        It 'Keeps <FileName> and warns when the project removed the line' -ForEach @(
+            @{ FileName = 'PSScriptAnalyzerSettings.psd1' }
+            @{ FileName = '.github/workflows/sync-copilot-standards.yml' }
+        ) {
+            $optional = @{ IncludeAnalyzerSettings = $true; IncludeSyncWorkflow = $true }
+            $null = & $installScript -ProjectPath $projectPath @optional
+            $filePath = & $getProjectFile -RelativePath $FileName
+            $ownLines = @(Get-Content -LiteralPath $filePath | Select-Object -Skip 1) + '# Changed by the project.'
+            Set-Content -LiteralPath $filePath -Value $ownLines -Encoding ascii
+
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $files = @(& $installScript -ProjectPath $projectPath @optional @quiet)
+
+            (& $selectResult -Files $files -Path $FileName -Status 'Skipped') | Should-BeCollection -Count 1
+            Get-Content -LiteralPath $filePath -Raw | Should-MatchString 'Changed by the project\.'
+            $expected = "*'$FileName' already exists and does not have the line*Use -Force to replace it."
+            @($warnings | Where-Object { "$_" -like $expected }) | Should-BeCollection -Count 1
+        }
+
+        It 'Replaces analyzer settings that it installed on a later run without the switch' {
+            $null = & $installScript -ProjectPath $projectPath -IncludeAnalyzerSettings
+            $settingsName = 'PSScriptAnalyzerSettings.psd1'
+            $settingsPath = & $getProjectFile -RelativePath $settingsName
+            Add-Content -LiteralPath $settingsPath -Value '# Text of an earlier version.' -Encoding ascii
+
+            $files = @(& $installScript -ProjectPath $projectPath)
+
+            (& $selectResult -Files $files -Path $settingsName -Status 'Updated') | Should-BeCollection -Count 1
+            Get-Content -LiteralPath $settingsPath -Raw | Should-NotMatchString 'earlier version'
+        }
+
+        It 'Keeps an installed sync workflow on a later run without the switch, and warns' {
+            $null = & $installScript -ProjectPath $projectPath -IncludeSyncWorkflow
+            $workflowName = '.github/workflows/sync-copilot-standards.yml'
+            $workflowPath = & $getProjectFile -RelativePath $workflowName
+            Add-Content -LiteralPath $workflowPath -Value '# Text of an earlier version.' -Encoding ascii
+
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $files = @(& $installScript -ProjectPath $projectPath @quiet)
+
+            @($files | Where-Object { $_.Path -eq $workflowName }) | Should-BeCollection -Count 0
+            Get-Content -LiteralPath $workflowPath -Raw | Should-MatchString 'earlier version'
+            $expected = "*'$workflowName' differs from the file of*-IncludeSyncWorkflow to update it."
+            @($warnings | Where-Object { "$_" -like $expected }) | Should-BeCollection -Count 1
+        }
+
+        It 'Writes no warning for a sync workflow that is the current one' {
+            $null = & $installScript -ProjectPath $projectPath -IncludeSyncWorkflow
+
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $null = & $installScript -ProjectPath $projectPath @quiet
+
+            @($warnings).Count | Should-Be 0
+        }
     }
 
     Context 'The credential scan' {
@@ -883,6 +964,24 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $null = & $installScript @install -WarningAction SilentlyContinue
 
             (Get-Content -LiteralPath $filePath -Raw).Trim() | Should-BeString '# tuned by the project'
+        }
+
+        It 'Keeps <FileName> that the project changed, with -Force too, and does not warn' -ForEach @(
+            @{ FileName = '.betterleaks.toml'; Scanner = 'betterleaks' }
+            @{ FileName = '.github/workflows/credential-scan.yml'; Scanner = 'betterleaks' }
+            @{ FileName = '.gitleaks.toml'; Scanner = 'gitleaks' }
+            @{ FileName = '.trufflehog-exclude.txt'; Scanner = 'trufflehog' }
+        ) {
+            $install = @{ ProjectPath = $projectPath; IncludeCredentialScan = $Scanner }
+            $null = & $installScript @install
+            $filePath = & $getProjectFile -RelativePath $FileName
+            Add-Content -LiteralPath $filePath -Value '# Changed by the project.' -Encoding ascii
+
+            $files = @(& $installScript @install -Force -WarningVariable warnings -WarningAction SilentlyContinue)
+
+            (& $selectResult -Files $files -Path $FileName -Status 'Unchanged') | Should-BeCollection -Count 1
+            Get-Content -LiteralPath $filePath -Raw | Should-MatchString 'Changed by the project\.'
+            @($warnings | Where-Object { "$_" -like "*$FileName*" }) | Should-BeCollection -Count 0
         }
 
         It 'Leaves a script of that name that the project wrote itself, and warns' {

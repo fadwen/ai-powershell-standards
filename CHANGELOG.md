@@ -472,6 +472,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   of a CI pipeline sets, `Invoke-Pester` returns nothing, and a gate script fails with
   `Pester ran no tests.`. The test rules, their evidence file, and three guides now give both
   outcomes, and say that the error above that message has the cause.
+- `Install-CopilotStandards.ps1 -Force` replaced a `.github/workflows/credential-scan.yml` that the
+  project changed. The help, the README, and the workflow guide said that the installer never
+  replaces that file. The installer now never replaces it, also not with `-Force`. It treats the
+  file as it treats the configuration of the scanner. The help of `-Force` names each such file.
+- The installer did not update `PSScriptAnalyzerSettings.psd1` or the sync workflow that it
+  installed. It could not tell its own copy from a file of the project. It now writes each
+  with a first line that starts with `# Generated from`, and replaces a copy that has the line. A
+  project that changes its copy removes the line. A copy from an earlier installation has no such
+  line. To get the line, run the installer once with `-Force` and the parameter of the file.
+- A project that has the installed analyzer settings gets each later version of them from the sync.
+  The sync does not change its own workflow file. When that file differs from the current one, the
+  installer writes a warning, and a run with `-IncludeSyncWorkflow` updates the file.
+- The README said that the installer never replaces a file that the project wrote. It replaces such
+  a file with `-Force`, and the README now says so and names the three files that it never
+  replaces. The warning for a file that the installer did not replace no longer says that the
+  installer did not install the file.
 
 ## [2.1.0] - 2026-12-22
 

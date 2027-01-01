@@ -70,5 +70,5 @@ jobs:
             this repository is overwritten by the next run. Propose it in the standards repository
             instead.
 
-            This repository's own `AGENTS.md` and `.github/copilot-instructions.md`
-            are replaced only if an earlier installation wrote them.
+            This repository's own `AGENTS.md`, `.github/copilot-instructions.md`, and
+            `PSScriptAnalyzerSettings.psd1` are replaced only if an earlier installation wrote them.
