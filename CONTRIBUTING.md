@@ -51,6 +51,10 @@ them each file that the agents read.
 - **Test a claim before you write it.** A statement can be about the behavior of PowerShell, Pester,
   or a tool. Run such a statement on PowerShell 7.6 and Windows PowerShell 5.1 first. Say in the
   rule what was measured. Run a statement about PowerShell 7.7 on PowerShell 7.7 as well.
+- **Test the installer on both editions.** `Tools/Install-CopilotStandards.ps1` also supports Windows
+  PowerShell 5.1. After a change to the script or to its tests, run
+  `Tools/Tests/Install-CopilotStandards.Tests.ps1` there too. CI does so in a job of its own, and
+  the gate runs the tests on PowerShell 7 only.
 - **Put a long measurement in an evidence file.** An agent loads a rule file with each matching
   file, so a note there has the conclusion and the cautions. A table of results, or the steps of a
   measurement, goes into an evidence file, under a heading with the rule ID. The evidence file is in

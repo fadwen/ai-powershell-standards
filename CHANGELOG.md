@@ -538,6 +538,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - No test failed when the SEC-12 sample compared a path with a root without its last separator. Such
   a comparison takes the folder `root2` for a part of `root`. A test now has that case, and the case
   of a full path outside the root.
+- Three tests of the installer failed on Windows PowerShell 5.1, which the installer supports. They
+  read `$IsWindows`, or called an overload of `Contains()` that 5.1 does not have. The gate runs on
+  PowerShell 7, so no check showed it. A CI job now runs the tests of the installer on 5.1.
 
 ## [2.1.0] - 2026-12-22
 

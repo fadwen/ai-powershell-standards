@@ -11,7 +11,8 @@ BeforeAll {
     $setListAccess = {
         param([string]$Folder, [switch]$Deny)
 
-        if ($IsWindows) {
+        # Windows PowerShell 5.1, which the installer supports, has no $IsWindows (VER-07).
+        if ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) {
             $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
             $change = if ($Deny) { @('/deny', "${user}:(RD)") } else { @('/remove:d', $user) }
             $null = & icacls $Folder @change
@@ -1176,6 +1177,12 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $guideFolder = '.github/instructions/pester-supporting-docs/'
             $attributionFile = '.github/powershell-attribution.md'
             $ordinal = [System.StringComparison]::Ordinal
+            # Contains() with a comparison is not in Windows PowerShell 5.1, and IndexOf() is.
+            $testText = {
+                param([string]$Text, [string]$Part)
+
+                $Text.IndexOf($Part, $ordinal) -ge 0
+            }
 
             # The note has each mark and each exception that this test goes by, as its whole text.
             # A part of a mark that the note loses, such as the folder in the path, thus fails here.
@@ -1187,7 +1194,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
                 "No update replaces ``$attributionFile``, or a file of the credential scan without a notice."
             )
             foreach ($statement in $statements) {
-                $note.Contains($statement, $ordinal) | Should-BeTrue -Because "the note says '$statement'"
+                & $testText -Text $note -Part $statement |
+                    Should-BeTrue -Because "the note says '$statement'"
             }
 
             $install = @{
@@ -1200,7 +1208,7 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $marked = @(
                 foreach ($file in $installed) {
                     $filePath = & $getProjectFile -RelativePath $file.Path
-                    $hasNotice = [System.IO.File]::ReadAllText($filePath).Contains($notice, $ordinal)
+                    $hasNotice = & $testText -Text ([System.IO.File]::ReadAllText($filePath)) -Part $notice
                     $namedParts = @($file.Path -split '/' |
                             Where-Object { $_.StartsWith($namePrefix, $ordinal) })
                     $hasName = $namedParts.Count -gt 0
