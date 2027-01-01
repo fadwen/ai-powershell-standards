@@ -523,6 +523,18 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   is a worktree whose folder was deleted and that git still lists. The checkout nearest to a file
   decides. Each of these, and a clone or a submodule, is thus read also inside a worktree that is
   left out.
+- The tests of the logging sample passed also when the script did not turn the own log of
+  PSFramework off. They read only the state of the provider after a run. A test now sends
+  that log to a folder of its own and asserts that no message of the script is there. The
+  `powershell-logging` skill describes the test.
+- On Windows PowerShell 5.1, the own log of PSFramework has no file for the messages that the
+  `powershell-logging` skill prescribes. A test of the files thus cannot fail there. The skill now
+  describes an assertion on the state of the provider at each message, which works on each version.
+  The sample has a test for it.
+- The tests of the logging sample wrote messages to the own log of PSFramework, in the profile of
+  the account. A block of tests disabled that log and enabled it again at its end, and the log then
+  wrote what the tests had sent. Each block now calls `Wait-PSFMessage` before it enables the log
+  again. The `powershell-logging` skill says so, and a test guards it.
 
 ## [2.1.0] - 2026-12-22
 

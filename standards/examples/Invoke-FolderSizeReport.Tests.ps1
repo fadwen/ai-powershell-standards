@@ -32,6 +32,18 @@ BeforeAll {
         }
         Get-Content -LiteralPath $logFiles[0].FullName | Where-Object { $_.Trim() }
     }
+
+    # Gives PSFramework's own log the state that a block of tests read before it disabled the log.
+    # A message that was written while the log was off is still in the queue of PSFramework, and
+    # the log writes it when it is enabled again. Wait-PSFMessage empties the queue first.
+    $restoreOwnLog = {
+        param([bool]$WasEnabled)
+
+        Wait-PSFMessage
+        if ($WasEnabled) {
+            Set-PSFLoggingProvider -Name filesystem -Enabled $true -Wait
+        }
+    }
 }
 
 Describe 'Get-FolderSize with the PSFramework module' -Tag 'Integration' -Skip:(-not $frameworkLoads) {
@@ -52,9 +64,7 @@ Describe 'Get-FolderSize with the PSFramework module' -Tag 'Integration' -Skip:(
     }
 
     AfterAll {
-        if ($ownLogWasEnabled) {
-            Set-PSFLoggingProvider -Name filesystem -Enabled $true -Wait
-        }
+        & $restoreOwnLog -WasEnabled $ownLogWasEnabled
     }
 
     It 'Gives the caller nothing for a failure under -ErrorAction SilentlyContinue' {
@@ -98,9 +108,7 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
     }
 
     AfterAll {
-        if ($ownLogWasEnabled) {
-            Set-PSFLoggingProvider -Name filesystem -Enabled $true -Wait
-        }
+        & $restoreOwnLog -WasEnabled $ownLogWasEnabled
     }
 
     Context 'When every folder can be measured' {
@@ -208,6 +216,13 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
     Context 'When PSFramework''s own log is on' {
         BeforeAll {
             $ownLogFolder = Join-Path -Path $TestDrive -ChildPath 'own-log-on'
+            # PSFramework's own log goes to a folder of this test while it is on, so that the test
+            # can read what the script let through, and nothing goes to the profile of the account.
+            $ownLogTarget = Join-Path -Path $TestDrive -ChildPath 'own-log-target'
+            $null = New-Item -Path $ownLogTarget -ItemType Directory
+            $ownLogSetting = 'PSFramework.Logging.FileSystem.LogPath'
+            $savedOwnLogPath = Get-PSFConfigValue -FullName $ownLogSetting
+            Set-PSFConfig -FullName $ownLogSetting -Value $ownLogTarget
             Set-PSFLoggingProvider -Name filesystem -Enabled $true -Wait
             try {
                 $null = & $scriptPath -LiteralPath $reportFolder -LogDirectory $ownLogFolder
@@ -219,10 +234,15 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
                     # The script is meant to fail here. The test is about the state it leaves.
                     $enabledAfterFailure = (Get-PSFLoggingProvider -Name filesystem).Enabled
                 }
+                Wait-PSFMessage
             } finally {
                 # Back to the state that this Describe block keeps while its tests run.
                 Set-PSFLoggingProvider -Name filesystem -Enabled $false -Wait
+                Set-PSFConfig -FullName $ownLogSetting -Value $savedOwnLogPath
             }
+            $ownLogText = @(Get-ChildItem -LiteralPath $ownLogTarget -File -Recurse |
+                    ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
+            $scriptLogText = (& $readLogLine -Folder $ownLogFolder) -join "`n"
         }
 
         It 'Turns it on again after a run' {
@@ -231,6 +251,33 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
 
         It 'Turns it on again after a run that failed' {
             $enabledAfterFailure | Should-BeTrue
+        }
+
+        It 'Keeps the messages of both runs out of it' {
+            # The state after a run is the same whether or not the script turned the log off. Only
+            # what the log received while the script ran shows that it was off.
+            $scriptLogText.Contains('Measuring 1 folder(s).') | Should-BeTrue
+            $scriptLogText.Contains('Could not measure') | Should-BeTrue
+            $ownLogText.Contains('Measuring 1 folder(s).') | Should-BeFalse
+            $ownLogText.Contains('Could not measure') | Should-BeFalse
+        }
+
+        It 'Has it off at each message that the script and its function write' {
+            # The files of the own log do not show this on Windows PowerShell 5.1, which writes none
+            # for these messages. The state at each message shows it on each version.
+            $states = [System.Collections.Generic.List[bool]]::new()
+            Mock -CommandName Write-PSFMessage -MockWith {
+                $states.Add((Get-PSFLoggingProvider -Name filesystem).Enabled)
+            }
+            $stateLogFolder = Join-Path -Path $TestDrive -ChildPath 'state-logs'
+            Set-PSFLoggingProvider -Name filesystem -Enabled $true -Wait
+            try {
+                $null = & $scriptPath -LiteralPath $reportFolder -LogDirectory $stateLogFolder
+            } finally {
+                Set-PSFLoggingProvider -Name filesystem -Enabled $false -Wait
+            }
+
+            $states | Should-BeCollection @($false, $false)
         }
     }
 
@@ -250,6 +297,47 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
             $exitCode | Should-Be 0
             $processRows | Should-BeCollection -Count 2
         }
+    }
+}
+
+Describe 'PSFramework''s own log after a block of tests' -Tag 'Integration' -Skip:(-not $frameworkLoads) {
+    BeforeAll {
+        # The own log goes to a folder of this test, so that the test can read what it received.
+        $ownLogTarget = Join-Path -Path $TestDrive -ChildPath 'own-log-after-tests'
+        $null = New-Item -Path $ownLogTarget -ItemType Directory
+        $ownLogSetting = 'PSFramework.Logging.FileSystem.LogPath'
+        $savedOwnLogPath = Get-PSFConfigValue -FullName $ownLogSetting
+        $ownLogWasEnabled = (Get-PSFLoggingProvider -Name filesystem).Enabled
+        Set-PSFConfig -FullName $ownLogSetting -Value $ownLogTarget
+        try {
+            # What a block of tests does: it disables the log, writes, and restores a log that was on.
+            Set-PSFLoggingProvider -Name filesystem -Enabled $false -Wait
+            Write-PSFMessage -Level Verbose -Message 'Written while the own log was off.'
+            try {
+                $null = Get-Item -LiteralPath (Join-Path -Path $ownLogTarget -ChildPath 'absent') -ErrorAction Stop
+            } catch [System.Management.Automation.ItemNotFoundException] {
+                # Windows PowerShell 5.1 writes only a message with an error record to the own log, so
+                # this message has one. The code of the sample does not pass -ErrorRecord.
+                Write-PSFMessage -Level Error -Message 'Failed while the own log was off.' -ErrorRecord $_ 3>$null
+            }
+            & $restoreOwnLog -WasEnabled $true
+            # The log is on now. It gets the time to write what was left in the queue.
+            Start-Sleep -Seconds 2
+            Wait-PSFMessage
+        } finally {
+            Set-PSFLoggingProvider -Name filesystem -Enabled $false -Wait
+            Set-PSFConfig -FullName $ownLogSetting -Value $savedOwnLogPath
+            if ($ownLogWasEnabled) {
+                Set-PSFLoggingProvider -Name filesystem -Enabled $true -Wait
+            }
+        }
+        $ownLogText = @(Get-ChildItem -LiteralPath $ownLogTarget -File -Recurse |
+                ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
+    }
+
+    It 'Has no message that a test wrote while the log was off' {
+        $ownLogText.Contains('Written while the own log was off.') | Should-BeFalse
+        $ownLogText.Contains('Failed while the own log was off.') | Should-BeFalse
     }
 }
 

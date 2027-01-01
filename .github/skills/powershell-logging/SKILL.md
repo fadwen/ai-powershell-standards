@@ -219,8 +219,9 @@ function Get-FolderSize {
   profile of the account:
   - On PowerShell 7, it writes each message, also one that is not shown. The entry has the computer name,
     the path of the script, and the target.
-  - On PowerShell 7 and on Windows PowerShell 5.1, it writes each error as an XML file. The file has the
-    computer name and the script stack trace (SEC-06).
+  - On PowerShell 7 and on Windows PowerShell 5.1, it writes an XML file for each message that has
+    `-ErrorRecord`. The file has the computer name and the script stack trace (SEC-06). On Windows
+    PowerShell 5.1, it writes nothing for a message without `-ErrorRecord`.
 - Restore the state of the provider. The provider belongs to the whole process, and other code in the
   same session can use it. When the state that you read first was enabled, enable the provider again
   in `finally`. The messages of the run did not reach the provider
@@ -362,9 +363,23 @@ try {
 - In an integration test, run the script with a log folder under `$TestDrive`. Read the file back line by
   line with `ConvertFrom-Json`. Also assert that the `filesystem` provider has the same state after the
   script as before it.
+- That state does not show that the provider was off while the script ran. To show it, set
+  `PSFramework.Logging.FileSystem.LogPath` to a folder under `$TestDrive` with `Set-PSFConfig`. Enable
+  the provider, and run the script. Afterwards, give the setting and the provider their earlier values.
+  The tests of the sample have the whole test.
+- In that test, assert the same messages two times. Each one is in the log file of the script. No
+  file in the folder under `$TestDrive` has one. The test then fails when the script does not disable
+  the provider (TST-18). It can fail on PowerShell 7 only. On Windows PowerShell 5.1, the provider
+  writes no file for the messages of this skill, which have no `-ErrorRecord`.
+- On Windows PowerShell 5.1, assert the state of the provider at each message instead. This works on
+  PowerShell 7 too. Enable the provider. Replace `Write-PSFMessage` with a mock that adds
+  `(Get-PSFLoggingProvider -Name filesystem).Enabled` to a list, and run the script. Assert the number
+  of states, and that each one is `$false`. When a module writes the messages, name the module in a
+  second mock (TST-21).
 - When a test writes a message but does not run the script, read
   `(Get-PSFLoggingProvider -Name filesystem).Enabled` in `BeforeAll`. Then disable the provider. In
-  `AfterAll`, enable the provider again when it was enabled.
+  `AfterAll`, call `Wait-PSFMessage`. Then enable the provider again when it was enabled. Without the
+  call, the provider writes the messages of the tests when it is enabled again.
 
 ## Report
 
