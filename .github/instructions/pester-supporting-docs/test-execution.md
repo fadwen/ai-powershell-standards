@@ -929,7 +929,14 @@ answer. Such a job is thus a run in which no test ran. When the project wants su
 compare `TotalCount` with `NotRunCount`. That comparison fails only when no test was selected.
 
 The gate counts the tests that passed or failed, and fails when there is none. It thus also fails
-when Pester discovered nothing:
+when Pester discovered nothing.
+
+When the session has the error preference `Stop`, `Invoke-Pester` also returns nothing when a
+coverage path names nothing. The error `Could not resolve coverage path` above the message of the
+gate then has the cause. The session has `Stop` when the runner is started with `pwsh -File`, and in
+a GitHub Actions step with `shell: pwsh`. The line of the runner that sets `Stop` is not enough.
+Started from a prompt whose preference is `Continue`, the run reports 0 percent, and the coverage
+check of the runner fails:
 
 ```powershell
 if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {

@@ -476,6 +476,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The `powershell-credential-scan` skill ran the installer without `-Agent`, so the run wrote the
   files of all three agents. In a project that uses fewer agents, a request for a scan thus added
   files that the project did not ask for. The skill now passes the agents of the project.
+- The text on a coverage path that names nothing gave one outcome, 0 percent with the result
+  `Passed`. That is the outcome when the session has the error preference `Continue`. When it has
+  `Stop`, as a step of a CI pipeline has, `Invoke-Pester` returns nothing, and a gate script fails
+  with `Pester ran no tests.`. The test rules, their evidence file, three guides, and the
+  `powershell-new-module` skill now give both outcomes. The texts say that the error above that
+  message has the cause.
 
 ## [2.1.0] - 2026-12-22
 

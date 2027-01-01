@@ -39,7 +39,8 @@ Three facts about Pester 6.3.0 decide what the gate checks:
    - A run whose files contain no tests has the result `Passed`.
    - A run whose filter selects no test, or whose selected tests are all skipped, also has the
      result `Passed`.
-   - A run that finds no test file returns nothing.
+   - A run that finds no test file returns nothing. So does a run with a coverage path that names
+     nothing, when the session has the error preference `Stop`, as a step with `shell: pwsh` has.
 
    The gate thus checks for `$null` and for a run in which no test passed or failed. `TotalCount`
    does not show that, because it also counts the tests that did not run. The measurements are in
@@ -222,6 +223,10 @@ Notes on the script:
 - When no test file exists under the test root, `Invoke-Pester` writes an error and returns nothing.
   The error does not always stop the script, because the preference set in a script does not reach
   the functions of a module. The check for `$null` turns the missing result into a failure.
+- When the session has the error preference `Stop`, `Invoke-Pester` also returns nothing when a
+  coverage path names nothing. A step with `shell: pwsh` has it, and so has a script that sets it
+  and is started with `pwsh -File`. The script then fails with `Pester ran no tests.`, which names
+  the wrong cause. The error `Could not resolve coverage path` above that message has the cause.
 - In a project that declares Windows PowerShell 5.1 support, change the first line to
   `#requires -Version 5.1`. The script uses no feature that a later version added.
 
