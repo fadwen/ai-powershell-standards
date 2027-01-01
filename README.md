@@ -128,8 +128,9 @@ Things to know:
 - The installer never replaces three files, also not with `-Force`: `.github/powershell-attribution.md`,
   the configuration of a credential scanner, and `.github/workflows/credential-scan.yml`.
 - The installer writes `PSScriptAnalyzerSettings.psd1` and the sync workflow with a first line that
-  starts with `# Generated from`. While a copy has that line, a later installation replaces it. To
-  keep a change of your own, remove the line.
+  starts with `# Generated from`. While a copy has that first line, a later installation replaces
+  it. To keep a change of your own, remove the line. The installer keeps the three values under
+  `env` and the schedule of a sync workflow that it replaces.
 - The installer installs the core rules in one file only, so that no agent loads them twice. It
   writes them to `.github/copilot-instructions.md`. GitHub Copilot reads that file, and a Claude
   Code rule imports it. Copilot also reads `AGENTS.md`, so that file is then a short pointer. Codex
