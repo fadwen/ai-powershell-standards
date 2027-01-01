@@ -1040,7 +1040,9 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
                 foreach ($file in $installed) {
                     $filePath = & $getProjectFile -RelativePath $file.Path
                     $hasNotice = [System.IO.File]::ReadAllText($filePath).Contains($notice, $ordinal)
-                    $hasName = @($file.Path -split '/' | Where-Object { $_.StartsWith($namePrefix, $ordinal) }).Count -gt 0
+                    $namedParts = @($file.Path -split '/' |
+                            Where-Object { $_.StartsWith($namePrefix, $ordinal) })
+                    $hasName = $namedParts.Count -gt 0
                     $isGuide = $file.Path.StartsWith($guideFolder, $ordinal)
                     if (($hasNotice -or $hasName -or $isGuide) -and $file.Path -cne $attributionFile) {
                         $file.Path
