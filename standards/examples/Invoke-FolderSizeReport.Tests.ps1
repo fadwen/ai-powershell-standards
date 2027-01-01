@@ -208,6 +208,13 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
     Context 'When PSFramework''s own log is on' {
         BeforeAll {
             $ownLogFolder = Join-Path -Path $TestDrive -ChildPath 'own-log-on'
+            # PSFramework's own log goes to a folder of this test while it is on, so that the test
+            # can read what the script let through, and nothing goes to the profile of the account.
+            $ownLogTarget = Join-Path -Path $TestDrive -ChildPath 'own-log-target'
+            $null = New-Item -Path $ownLogTarget -ItemType Directory
+            $ownLogSetting = 'PSFramework.Logging.FileSystem.LogPath'
+            $savedOwnLogPath = Get-PSFConfigValue -FullName $ownLogSetting
+            Set-PSFConfig -FullName $ownLogSetting -Value $ownLogTarget
             Set-PSFLoggingProvider -Name filesystem -Enabled $true -Wait
             try {
                 $null = & $scriptPath -LiteralPath $reportFolder -LogDirectory $ownLogFolder
@@ -219,10 +226,15 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
                     # The script is meant to fail here. The test is about the state it leaves.
                     $enabledAfterFailure = (Get-PSFLoggingProvider -Name filesystem).Enabled
                 }
+                Wait-PSFMessage
             } finally {
                 # Back to the state that this Describe block keeps while its tests run.
                 Set-PSFLoggingProvider -Name filesystem -Enabled $false -Wait
+                Set-PSFConfig -FullName $ownLogSetting -Value $savedOwnLogPath
             }
+            $ownLogText = @(Get-ChildItem -LiteralPath $ownLogTarget -File -Recurse |
+                    ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
+            $scriptLogText = (& $readLogLine -Folder $ownLogFolder) -join "`n"
         }
 
         It 'Turns it on again after a run' {
@@ -231,6 +243,15 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
 
         It 'Turns it on again after a run that failed' {
             $enabledAfterFailure | Should-BeTrue
+        }
+
+        It 'Keeps the messages of both runs out of it' {
+            # The state after a run is the same whether or not the script turned the log off. Only
+            # what the log received while the script ran shows that it was off.
+            $scriptLogText.Contains('Measuring 1 folder(s).') | Should-BeTrue
+            $scriptLogText.Contains('Could not measure') | Should-BeTrue
+            $ownLogText.Contains('Measuring 1 folder(s).') | Should-BeFalse
+            $ownLogText.Contains('Could not measure') | Should-BeFalse
         }
     }
 

@@ -499,6 +499,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   what a scanner reports below such a worktree, because the history scan reads its branch. The
   "Omitted from this scan" warning names each such folder. A clone or a submodule inside the
   repository stays in the file scan.
+- The tests of the logging sample passed also when the script did not turn the own log of
+  PSFramework off. They read only the state of the provider after a run. A test now sends
+  that log to a folder of its own and asserts that no message of the script is there. The
+  `powershell-logging` skill describes the test.
 
 ## [2.1.0] - 2026-12-22
 

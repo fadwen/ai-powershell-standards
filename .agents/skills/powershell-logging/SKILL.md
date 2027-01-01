@@ -362,6 +362,10 @@ try {
 - In an integration test, run the script with a log folder under `$TestDrive`. Read the file back line by
   line with `ConvertFrom-Json`. Also assert that the `filesystem` provider has the same state after the
   script as before it.
+- That state does not show that the provider was off while the script ran. To show it, set
+  `PSFramework.Logging.FileSystem.LogPath` to a folder under `$TestDrive` with `Set-PSFConfig`. Enable
+  the provider, and run the script. Assert that no file in that folder has a message of the script.
+  Afterwards, give the setting and the provider their earlier values, as the tests of the sample do.
 - When a test writes a message but does not run the script, read
   `(Get-PSFLoggingProvider -Name filesystem).Enabled` in `BeforeAll`. Then disable the provider. In
   `AfterAll`, enable the provider again when it was enabled.
