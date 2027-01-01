@@ -10,6 +10,11 @@ Runs PSScriptAnalyzer with the settings file of the standards. It then applies c
 PSScriptAnalyzer does not cover, and reads the parsed code for them. Each finding has the ID of the
 rule that the code breaks, such as ERR-11. A reader can thus find the rule in the rule files.
 
+A finding of a requirement has the severity Error. That includes a finding of PSScriptAnalyzer that
+has the ID of such a rule, whatever severity PSScriptAnalyzer gives it. A finding of STY-03, which
+says SHOULD NOT, and a finding of PSScriptAnalyzer that has no rule ID keep the severity of
+PSScriptAnalyzer.
+
 The script does not pass on these findings of PSScriptAnalyzer:
 
 - PSMissingModuleManifestField, for a .psd1 file whose one statement is a hashtable without a key.
@@ -179,6 +184,9 @@ $analyzerRulesByRuleId = @{
     'SEC-10' = @('PSAvoidUsingInvokeExpression')
     'VER-06' = @('PSAvoidUsingWMICmdlet')
 }
+# The rules of this map that say SHOULD or SHOULD NOT. Each other one is a requirement, and a
+# finding of it has the severity Error.
+$defaultRuleIds = @('STY-03')
 $ruleIdByAnalyzerRule = @{}
 foreach ($mappedRuleId in $analyzerRulesByRuleId.Keys) {
     foreach ($analyzerRule in $analyzerRulesByRuleId[$mappedRuleId]) {
@@ -482,7 +490,8 @@ foreach ($file in $files) {
             $ruleId = $ruleIdByAnalyzerRule[$ruleName]
         }
         $severity = [string]$record.Severity
-        if ($severity -eq 'ParseError') {
+        $isRequirement = $ruleIdByAnalyzerRule.ContainsKey($ruleName) -and $ruleId -notin $defaultRuleIds
+        if ($severity -eq 'ParseError' -or $isRequirement) {
             $severity = 'Error'
         }
         $line = 0
