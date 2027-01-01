@@ -31,7 +31,7 @@ information:
 | --- | --- |
 | Core rules | A short file that every agent always loads: how to apply the rules, the rules that matter in almost every file, and a function template that is tested code. |
 | Topic rules | Twelve files, each loaded when an agent works on a matching file: style, functions, error handling, security, help, versions, modules, Pester, PlatyPS, CI, README files, and pull requests. |
-| Skills | Ten procedures for common tasks, such as writing a function with its tests or reviewing code. |
+| Skills | Eleven procedures for common tasks, such as writing a function with its tests or reviewing code. |
 | Pester guides | [Thirteen longer reference guides](.github/instructions/pester-supporting-docs/) that the Pester rules refer to. |
 | Evidence | [The measurements behind the notes](.github/instructions/powershell-evidence/) of the rules, for a reader who checks or disputes a statement. No agent loads them automatically. |
 | Templates | A module to copy that has working code and tests, two reference layouts, a workflow that keeps a project's copy of the standards up to date, and the workflow and scanner configurations of the [credential scan](#scan-for-credentials). |
@@ -128,8 +128,9 @@ Things to know:
 - The installer never replaces three files, also not with `-Force`: `.github/powershell-attribution.md`,
   the configuration of a credential scanner, and `.github/workflows/credential-scan.yml`.
 - The installer writes `PSScriptAnalyzerSettings.psd1` and the sync workflow with a first line that
-  starts with `# Generated from`. While a copy has that line, a later installation replaces it. To
-  keep a change of your own, remove the line.
+  starts with `# Generated from`. While a copy has that first line, a later installation replaces
+  it. To keep a change of your own, remove the line. The installer keeps the three values under
+  `env` and the schedule of a sync workflow that it replaces.
 - The installer installs the core rules in one file only, so that no agent loads them twice. It
   writes them to `.github/copilot-instructions.md`. GitHub Copilot reads that file, and a Claude
   Code rule imports it. Copilot also reads `AGENTS.md`, so that file is then a short pointer. Codex
@@ -137,9 +138,10 @@ Things to know:
   `.github/copilot-instructions.md`, `AGENTS.md` contains the core rules.
 - When you change `-Agent`, the installer removes the files that an earlier installation wrote for
   an agent that you no longer list.
-- The installed files are generated. Do not edit them in your project, because the next update
-  replaces them. The attribution file is the exception. See
-  [Author attribution](#author-attribution).
+- The installed files that an update replaces are generated. Do not edit them in your project,
+  because the next update replaces them. The files that belong to the project are the exception.
+  They are the three files that the installer never replaces, and a copy whose first line you
+  removed. For the attribution file, see [Author attribution](#author-attribution).
 
 ### Author attribution
 

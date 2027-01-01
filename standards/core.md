@@ -2,13 +2,13 @@
 
 When you write or review PowerShell in this repository, use these rules. **MUST** and **MUST NOT**
 are requirements. **SHOULD** and **SHOULD NOT** are the default: depart from them only for a reason
-that you state. **MAY** is a permission. A rule with none of these words is a requirement.
+that you state. **MAY** is a permission. Each other instruction is a requirement.
 
 ## How to apply the rules
 
 - Apply them to code that you write or change. Do not reformat or rewrite code that the task does
   not touch.
-- An explicit instruction from the user takes precedence. If it breaks a MUST, say which one. When a
+- An explicit instruction from the user takes precedence. If it breaks a requirement, say which one. When a
   departure is meant to stay, record it in the code (DOC-22). Leave a recorded exception as it is.
   Do not record one that the user did not decide.
 - Do not invent facts, such as module names, version numbers, measurements, links, or authors. Ask,

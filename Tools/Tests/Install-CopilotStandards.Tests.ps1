@@ -132,6 +132,23 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $rows[-2..-1] -join '|' | Should-Be ($shownRows[2..3] -join '|')
         }
 
+        It 'Counts the skills in the README as the manifest lists them' {
+            # The table "What is in it" writes the number as a word.
+            $words = @(
+                'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'
+                'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen'
+                'Nineteen', 'Twenty'
+            )
+            $readmePath = Join-Path -Path $repositoryRoot -ChildPath 'README.md'
+            $readmeText = [System.IO.File]::ReadAllText($readmePath)
+            $shownWord = [regex]::Match($readmeText, '\| Skills \| (\w+) procedures').Groups[1].Value
+            $manifestPath = Join-Path -Path $repositoryRoot -ChildPath 'standards/manifest.psd1'
+            $skills = @((Import-PowerShellDataFile -LiteralPath $manifestPath).Skills)
+
+            $skills.Count | Should-BeGreaterThan 0
+            $shownWord | Should-BeString $words[$skills.Count - 1] -CaseSensitive
+        }
+
         It 'Shows only what changed with the filter that the README gives' {
             # The added line keeps the notice of the installer in the file, as an older copy has it.
             $null = & $installScript -ProjectPath $projectPath
@@ -756,6 +773,29 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
     }
 
     Context 'With the optional files' {
+        BeforeAll {
+            $syncWorkflow = '.github/workflows/sync-copilot-standards.yml'
+            # The lines of the sync workflow that a project sets, each with a value that the
+            # template does not have. A key is the start of the line.
+            $projectValues = [ordered]@{
+                '  STANDARDS_REPO: ' = '  STANDARDS_REPO: contoso/powershell-standards'
+                '  STANDARDS_REF: ' = '  STANDARDS_REF: v2.1.0'
+                '  STANDARDS_AGENTS: ' = '  STANDARDS_AGENTS: Copilot'
+                '    - cron: ' = "    - cron: '30 4 * * 3'"
+            }
+
+            # Sets those values in the sync workflow of the project, and returns its path.
+            $setProjectValue = {
+                $workflowPath = Join-Path -Path $projectPath -ChildPath $syncWorkflow
+                $changedLines = foreach ($line in [System.IO.File]::ReadAllLines($workflowPath)) {
+                    $start = @($projectValues.Keys | Where-Object { $line.StartsWith($_) })
+                    if ($start.Count -eq 1) { $projectValues[$start[0]] } else { $line }
+                }
+                [System.IO.File]::WriteAllLines($workflowPath, [string[]]$changedLines)
+                $workflowPath
+            }
+        }
+
         It 'Installs the analyzer settings when asked' {
             $null = & $installScript -ProjectPath $projectPath -IncludeAnalyzerSettings
             $settingsPath = & $getProjectFile -RelativePath 'PSScriptAnalyzerSettings.psd1'
@@ -859,6 +899,106 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $null = & $installScript -ProjectPath $projectPath @quiet
 
             @($warnings).Count | Should-Be 0
+        }
+
+        It 'Writes no warning for a sync workflow that differs only in the values of the project' {
+            $null = & $installScript -ProjectPath $projectPath -IncludeSyncWorkflow
+            & $setProjectValue
+
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $null = & $installScript -ProjectPath $projectPath @quiet
+
+            @($warnings).Count | Should-Be 0
+        }
+
+        It 'Keeps the values of the project when it updates the sync workflow' {
+            $null = & $installScript -ProjectPath $projectPath -IncludeSyncWorkflow
+            $workflowPath = & $setProjectValue
+            Add-Content -LiteralPath $workflowPath -Value '# Text of an earlier version.' -Encoding ascii
+
+            $files = @(& $installScript -ProjectPath $projectPath -IncludeSyncWorkflow)
+            $workflowText = Get-Content -LiteralPath $workflowPath -Raw
+
+            (& $selectResult -Files $files -Path $syncWorkflow -Status 'Updated') | Should-BeCollection -Count 1
+            $workflowText | Should-NotMatchString 'earlier version'
+            foreach ($line in $projectValues.Values) {
+                $workflowText.Contains("$line`n") | Should-BeTrue -Because "the update keeps '$line'"
+            }
+            $workflowText | Should-NotMatchString 'STANDARDS_REF: main'
+        }
+
+        It 'Warns for a sync workflow without the line that differs, and names -Force' {
+            $olderText = (Get-Content -LiteralPath $workflowTemplate -Raw) + '# Text of an earlier version.'
+            $workflowPath = & $newProjectFile -RelativePath $syncWorkflow -Content $olderText
+
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $files = @(& $installScript -ProjectPath $projectPath @quiet)
+
+            @($files | Where-Object { $_.Path -eq $syncWorkflow }) | Should-BeCollection -Count 0
+            Get-Content -LiteralPath $workflowPath -Raw | Should-MatchString 'earlier version'
+            $expected = "*'$syncWorkflow' differs from the file of*-IncludeSyncWorkflow -Force to replace it."
+            @($warnings | Where-Object { "$_" -like $expected }) | Should-BeCollection -Count 1
+        }
+
+        It 'Writes no warning for a copy of the template that has the values of the project' {
+            $templateText = [System.IO.File]::ReadAllText($workflowTemplate)
+            $workflowPath = Join-Path -Path $projectPath -ChildPath $syncWorkflow
+            $null = New-Item -Path (Split-Path -Path $workflowPath -Parent) -ItemType Directory -Force
+            [System.IO.File]::WriteAllText($workflowPath, $templateText)
+            & $setProjectValue
+
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $null = & $installScript -ProjectPath $projectPath @quiet
+
+            @($warnings).Count | Should-Be 0
+        }
+
+        It 'Replaces a sync workflow without the line with -Force, and keeps its values' {
+            $olderText = (Get-Content -LiteralPath $workflowTemplate -Raw) + '# Text of an earlier version.'
+            $null = & $newProjectFile -RelativePath $syncWorkflow -Content $olderText
+            $workflowPath = & $setProjectValue
+
+            $files = @(& $installScript -ProjectPath $projectPath -IncludeSyncWorkflow -Force)
+            $workflowText = Get-Content -LiteralPath $workflowPath -Raw
+
+            (& $selectResult -Files $files -Path $syncWorkflow -Status 'Updated') | Should-BeCollection -Count 1
+            $workflowText | Should-BeLikeString '# Generated from ai-powershell-standards.*'
+            $workflowText | Should-NotMatchString 'earlier version'
+            foreach ($line in $projectValues.Values) {
+                $workflowText.Contains("$line`n") | Should-BeTrue -Because "the update keeps '$line'"
+            }
+        }
+
+        It 'Keeps <FileName> that names the standards only in a later line' -ForEach @(
+            @{ FileName = 'PSScriptAnalyzerSettings.psd1' }
+            @{ FileName = '.github/workflows/sync-copilot-standards.yml' }
+        ) {
+            $optional = @{ IncludeAnalyzerSettings = $true; IncludeSyncWorkflow = $true }
+            $null = & $installScript -ProjectPath $projectPath @optional
+            $filePath = & $getProjectFile -RelativePath $FileName
+            $ownComment = '# Our own file. It was once Generated from ai-powershell-standards.'
+            $ownLines = @($ownComment) + @(Get-Content -LiteralPath $filePath | Select-Object -Skip 1)
+            Set-Content -LiteralPath $filePath -Value $ownLines -Encoding ascii
+
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $files = @(& $installScript -ProjectPath $projectPath @optional @quiet)
+
+            (& $selectResult -Files $files -Path $FileName -Status 'Skipped') | Should-BeCollection -Count 1
+            Get-Content -LiteralPath $filePath -TotalCount 1 | Should-BeString $ownComment
+        }
+
+        It 'Does not replace analyzer settings that name the standards only in a later line' {
+            $null = & $installScript -ProjectPath $projectPath -IncludeAnalyzerSettings
+            $settingsName = 'PSScriptAnalyzerSettings.psd1'
+            $settingsPath = & $getProjectFile -RelativePath $settingsName
+            $ownComment = '# Our own rules. The file was once Generated from ai-powershell-standards.'
+            $ownLines = @($ownComment) + @(Get-Content -LiteralPath $settingsPath | Select-Object -Skip 1)
+            Set-Content -LiteralPath $settingsPath -Value $ownLines -Encoding ascii
+
+            $files = @(& $installScript -ProjectPath $projectPath)
+
+            @($files | Where-Object { $_.Path -eq $settingsName }) | Should-BeCollection -Count 0
+            Get-Content -LiteralPath $settingsPath -TotalCount 1 | Should-BeString $ownComment
         }
     }
 
@@ -984,6 +1124,21 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             @($warnings | Where-Object { "$_" -like "*$FileName*" }) | Should-BeCollection -Count 0
         }
 
+        It 'Warns when the workflow of the project runs another scanner than the one that is named' {
+            $null = & $installScript -ProjectPath $projectPath -IncludeCredentialScan betterleaks
+            $workflowName = '.github/workflows/credential-scan.yml'
+
+            $other = @{ ProjectPath = $projectPath; IncludeCredentialScan = 'trufflehog'; Force = $true }
+            $files = @(& $installScript @other -WarningVariable warnings -WarningAction SilentlyContinue)
+
+            (& $selectResult -Files $files -Path $workflowName -Status 'Unchanged') | Should-BeCollection -Count 1
+            $workflowText = Get-Content -LiteralPath (& $getProjectFile -RelativePath $workflowName) -Raw
+            $workflowText | Should-MatchString "SCANNER: 'betterleaks'"
+            $difference = "'$workflowName' runs betterleaks, and -IncludeCredentialScan names trufflehog."
+            $expected = "$difference*SCANNER, SCANNER_VERSION, and SCANNER_SHA256*"
+            @($warnings | Where-Object { "$_" -like $expected }) | Should-BeCollection -Count 1
+        }
+
         It 'Leaves a script of that name that the project wrote itself, and warns' {
             $scriptName = '.github/scripts/Invoke-CredentialScan.ps1'
             $scriptPath = & $newProjectFile -RelativePath $scriptName -Content '# the project''s own scan'
@@ -1022,12 +1177,18 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $attributionFile = '.github/powershell-attribution.md'
             $ordinal = [System.StringComparison]::Ordinal
 
-            # The note names each mark and each exception that this test goes by.
-            $note.Contains("A `"$notice`" notice", $ordinal) | Should-BeTrue
-            $note.Contains("that starts with ``$namePrefix``", $ordinal) | Should-BeTrue
-            $note.Contains("A path under ``$guideFolder``", $ordinal) | Should-BeTrue
-            $note.Contains("No update replaces ``$attributionFile``", $ordinal) | Should-BeTrue
-            $note.Contains('a file of the credential scan without a notice', $ordinal) | Should-BeTrue
+            # The note has each mark and each exception that this test goes by, as its whole text.
+            # A part of a mark that the note loses, such as the folder in the path, thus fails here.
+            $statements = @(
+                'An update replaces an installed file that has one of these marks:'
+                "- A `"$notice`" notice."
+                "- A name, or a folder in its path, that starts with ``$namePrefix``."
+                "- A path under ``$guideFolder``."
+                "No update replaces ``$attributionFile``, or a file of the credential scan without a notice."
+            )
+            foreach ($statement in $statements) {
+                $note.Contains($statement, $ordinal) | Should-BeTrue -Because "the note says '$statement'"
+            }
 
             $install = @{
                 ProjectPath = $projectPath
@@ -1136,5 +1297,93 @@ Describe 'Sync workflow template' -Tag 'Unit' {
     It 'Lets the project choose the reference to install from' {
         $workflowText | Should-MatchString '(?m)^\s*STANDARDS_REF: \S+'
         $workflowText | Should-MatchString 'ref: \$\{\{ env\.STANDARDS_REF \}\}'
+    }
+
+    It 'Puts the warnings of the installer into the pull request' {
+        $workflowText | Should-MatchString '(?m)^            \$\{\{ steps\.install\.outputs\.warnings \}\}$'
+    }
+
+    Context 'The install step' {
+        BeforeAll {
+            # The step runs in a new process, as a job does, in a project that has a copy of the
+            # standards in .standards. The step removes that copy at its end.
+            $normalized = $workflowText.Replace("`r`n", "`n")
+            $stepPattern = '(?s)\n        id: install\n        shell: pwsh\n        run: \|\n(?<body>.*?)\n\n'
+            $stepBody = [regex]::Match($normalized, $stepPattern).Groups['body'].Value
+            $stepLines = $stepBody -split "`n" | ForEach-Object { $_ -replace '^ {10}', '' }
+            $stepPath = Join-Path -Path $TestDrive -ChildPath 'install-step.ps1'
+            Set-Content -LiteralPath $stepPath -Value $stepLines -Encoding ascii
+            $standardsItems = @(
+                'standards', '.github', '.claude/rules', '.claude/skills', '.agents', 'Templates', 'AGENTS.md'
+                'PSScriptAnalyzerSettings.psd1', 'Tools/Install-CopilotStandards.ps1'
+            )
+
+            $invokeStep = {
+                param([string]$ProjectPath)
+
+                $copyRoot = Join-Path -Path $ProjectPath -ChildPath '.standards'
+                foreach ($item in $standardsItems) {
+                    $target = Join-Path -Path $copyRoot -ChildPath $item
+                    $null = New-Item -Path (Split-Path -Path $target -Parent) -ItemType Directory -Force
+                    $source = Join-Path -Path $repositoryRoot -ChildPath $item
+                    Copy-Item -LiteralPath $source -Destination $target -Recurse
+                }
+                $outputPath = Join-Path -Path $TestDrive -ChildPath "output-$([guid]::NewGuid().ToString('N')).txt"
+                $savedAgents = $env:STANDARDS_AGENTS
+                $savedOutput = $env:GITHUB_OUTPUT
+                Push-Location -LiteralPath $ProjectPath
+                try {
+                    $env:STANDARDS_AGENTS = 'Copilot'
+                    $env:GITHUB_OUTPUT = $outputPath
+                    $pwshPath = (Get-Process -Id $PID).Path
+                    $log = @(& $pwshPath -NoProfile -File $stepPath 2>&1 | ForEach-Object { "$_" })
+                    $exitCode = $LASTEXITCODE
+                } finally {
+                    Pop-Location
+                    $env:STANDARDS_AGENTS = $savedAgents
+                    $env:GITHUB_OUTPUT = $savedOutput
+                }
+
+                [PSCustomObject]@{
+                    ExitCode = $exitCode
+                    Log = $log
+                    Output = [System.IO.File]::ReadAllText($outputPath).Replace("`r`n", "`n")
+                    HasCopy = Test-Path -LiteralPath $copyRoot
+                }
+            }
+        }
+
+        BeforeEach {
+            $projectPath = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            $null = New-Item -Path $projectPath -ItemType Directory
+        }
+
+        It 'Writes a warning of the installer as an annotation and as an output' -Skip:($PSEdition -eq 'Desktop') {
+            $syncWorkflow = '.github/workflows/sync-copilot-standards.yml'
+            $null = & $newProjectFile -RelativePath $syncWorkflow -Content 'name: an earlier sync workflow'
+
+            $run = & $invokeStep -ProjectPath $projectPath
+
+            $run.ExitCode | Should-Be 0
+            $run.HasCopy | Should-BeFalse
+            $warningText = "'$syncWorkflow' differs from the file of*-IncludeSyncWorkflow -Force to replace it."
+            @($run.Log | Where-Object { $_ -like "::warning title=PowerShell standards::$warningText" }) |
+                Should-BeCollection -Count 1
+            $run.Output | Should-MatchString '(?m)^version=\d+\.\d+\.\d+$'
+            $valuePattern = '(?s)\nwarnings<<(?<end>\S+)\n(?<text>.*)\n\k<end>\n$'
+            $value = [regex]::Match($run.Output, $valuePattern).Groups['text'].Value
+            $valueLines = @($value -split "`n")
+            $valueLines | Should-BeCollection -Count 3
+            $valueLines[0] | Should-BeString 'The installer wrote these warnings:'
+            $valueLines[2] | Should-BeLikeString "- $warningText"
+        }
+
+        It 'Writes an empty value when the installer wrote no warning' -Skip:($PSEdition -eq 'Desktop') {
+            $run = & $invokeStep -ProjectPath $projectPath
+
+            $run.ExitCode | Should-Be 0
+            @($run.Log | Where-Object { $_ -like '::warning*' }) | Should-BeCollection -Count 0
+            $run.Output | Should-MatchString '(?s)\nwarnings<<(?<end>\S+)\n\k<end>\n$'
+        }
     }
 }

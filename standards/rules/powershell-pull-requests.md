@@ -114,7 +114,7 @@ the conversation read them months later.
 
 As a quick check, imagine the text in a changelog. If it reads oddly there, rewrite it.
 
-**PRQ-33.** The next update replaces each installed file. It has one of these marks:
+**PRQ-33.** An update replaces an installed file that has one of these marks:
 
 - A "Generated from" notice.
 - A name, or a folder in its path, that starts with `powershell-`.
