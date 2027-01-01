@@ -496,8 +496,8 @@ commands counts once for each of them.
 
 Every entry of `CodeCoverage.Path` must name something that exists. When one entry names nothing,
 Pester 6.3.0 writes an error that names the path and reports 0 percent for the whole run. The result
-is still `Passed`, so a project without a coverage gate can miss it. Under `Stop`, `Invoke-Pester`
-returns nothing instead.
+is still `Passed`, so a project without a coverage gate can miss it. In a session with `Stop`,
+`Invoke-Pester` returns nothing instead.
 
 ### Pester 6 specifics
 

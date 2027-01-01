@@ -62,7 +62,8 @@ steps instead.
 Git does not keep an empty folder. Thus a clone has no `Private/` until that folder has a file. Say
 that a coverage path must not name `Private/` before then. If it does, the run passes on the
 computer that has the empty folder. In a clone, Pester writes an error and reports 0 percent for the
-whole run (TST-40).
+whole run (TST-40). In a CI step, whose session has the error preference `Stop`, the run returns no
+result instead, and the gate fails with `Pester ran no tests.`.
 
 Every module generates its command help with PlatyPS (PLT-10). Do that with the
 `powershell-module-help` skill, or say that it is not done yet.

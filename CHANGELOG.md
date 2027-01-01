@@ -78,8 +78,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The core gives the meaning of `SHOULD NOT`, which STY-03 and STY-22 use, and of `MAY`, which SEC-55
   uses. `SHOULD NOT` is a default, as `SHOULD` is, and `MAY` is a permission.
 - The `powershell-writing` skill is new. On request, it writes or edits the text of a project in
-  short, plain sentences. Its limits are 25 words in a sentence, 20 in an instruction, and six
-  sentences in a paragraph. No rule sets these limits, so a review of a project reports nothing new.
+  short, plain sentences. Its limits are 25 words in a sentence, 20 in an instruction, six
+  sentences in a paragraph, and no semicolon. It also has advice that cannot be counted, such as
+  the active voice and one term for one thing. No rule sets these limits, so a review of a project
+  reports nothing new.
 
 ### Changed
 
@@ -294,18 +296,25 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The `powershell-logging` skill says that a message loses the text of an exception on purpose.
   `-Target` takes a path as the caller gave it. Its report names each status message that the
   console no longer shows.
-- A rule that has none of the words MUST, SHOULD, and MAY is a requirement, and the core says so.
-  The report of the `powershell-review` skill puts a finding of such a rule in its first group. The
-  heading of that group is now "Defects and requirements". `Tools/Test-StandardsCompliance.ps1`
-  reports a finding of STY-07, which is such a rule, with the severity Error and no longer Warning.
+- An instruction that has none of the words MUST, SHOULD, and MAY is a requirement, and the core
+  says so. The report of the `powershell-review` skill puts a finding of such an instruction in its
+  first group. The heading of that group is now "Defects and requirements". An instruction that
+  starts with "Prefer" stays a default, as one with SHOULD is.
+- `Tools/Test-StandardsCompliance.ps1` reports each finding of a requirement with the severity
+  Error. That changes STY-07, and each
+  finding of PSScriptAnalyzer that has the ID of a requirement. The check thus fails for a finding
+  of STY-05, STY-14, or STY-15 that PSScriptAnalyzer reports with Information, which it passed
+  before.
 - DOC-18: a value that the user gives for the author, the company, or the copyright holder comes
   before the value of the attribution file. The note on the manifest in the module rules says the
   same.
 - TST-30: a block that has `-AllowNullOrEmptyForEach` has a comment above it that says why its list
-  can be empty. The unit test template shows such a comment.
+  can be empty. The unit test template shows such a comment. The integration test template, the test
+  data guide, and the migration guide name the comment where they name the switch.
 - The `powershell-security-review` skill has a table that gives the tier of a finding whose tier
   the rules do not give. The tier follows from what a person gets from the problem and from what
-  that person needs first. Two reviews of the same code thus give the same tier.
+  that person needs first. The skill defines each column, and gives the tier of a finding that
+  fits no row. Two reviews of the same code thus give the same tier.
 - The custom assertion guide for Pester names its exception to FUN-21: a function that calls
   `New-ShouldAssertion` has no `process` block. Its first sample has the suppression of
   `PSUseProcessBlockForPipelineCommand` with a justification. The samples no longer assign a
@@ -469,14 +478,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   files of all three agents. In a project that uses fewer agents, a request for a scan thus added
   files that the project did not ask for. The skill now passes the agents of the project.
 - The text on a coverage path that names nothing gave one outcome, 0 percent with the result
-  `Passed`. That is the outcome under the error preference `Continue`. Under `Stop`, which a script
-  of a CI pipeline sets, `Invoke-Pester` returns nothing, and a gate script fails with
-  `Pester ran no tests.`. The test rules, their evidence file, and three guides now give both
-  outcomes, and say that the error above that message has the cause.
+  `Passed`. That is the outcome when the session has the error preference `Continue`. When it has
+  `Stop`, as a step of a CI pipeline has, `Invoke-Pester` returns nothing, and a gate script fails
+  with `Pester ran no tests.`. The test rules, their evidence file, three guides, and the
+  `powershell-new-module` skill now give both outcomes. The texts say that the error above that
+  message has the cause.
 - `Install-CopilotStandards.ps1 -Force` replaced a `.github/workflows/credential-scan.yml` that the
   project changed. The help, the README, and the workflow guide said that the installer never
   replaces that file. The installer now never replaces it, also not with `-Force`. It treats the
   file as it treats the configuration of the scanner. The help of `-Force` names each such file.
+  When `-IncludeCredentialScan` names another scanner than that workflow runs, a warning names both
+  and says which values to change.
 - The installer did not update `PSScriptAnalyzerSettings.psd1` or the sync workflow that it
   installed. It could not tell its own copy from a file of the project. It now writes each
   with a first line that starts with `# Generated from`, and replaces a copy that has the line. A
@@ -484,7 +496,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   line. To get the line, run the installer once with `-Force` and the parameter of the file.
 - A project that has the installed analyzer settings gets each later version of them from the sync.
   The sync does not change its own workflow file. When that file differs from the current one, the
-  installer writes a warning, and a run with `-IncludeSyncWorkflow` updates the file.
+  installer writes a warning, and a run with `-IncludeSyncWorkflow` updates the file. The warning
+  also comes for a sync workflow without the first line, and then names `-Force`.
+- The installer keeps the configuration of a sync workflow that it replaces: `STANDARDS_REPO`,
+  `STANDARDS_REF`, `STANDARDS_AGENTS`, and the `cron` line. A copy that differs from the current
+  file only in these values is current, and gets no warning.
+- The sync workflow shows each warning of the installer as an annotation of its run. It also writes
+  the warnings into the pull request that it opens. A warning in the log of a scheduled run had no
+  reader. A project gets this with its next update of the workflow file.
 - The README said that the installer never replaces a file that the project wrote. It replaces such
   a file with `-Force`, and the README now says so and names the three files that it never
   replaces. The warning for a file that the installer did not replace no longer says that the
