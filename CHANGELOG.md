@@ -318,6 +318,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `New-ShouldAssertion` has no `process` block. Its first sample has the suppression of
   `PSUseProcessBlockForPipelineCommand` with a justification. The samples no longer assign a
   parameter (STY-16).
+- The sync workflow that the installer adds pins `peter-evans/create-pull-request` at v8.1.5, by the
+  commit of that tag. It pinned v8.1.4. A project gets the new pin when it updates its workflow
+  file.
 
 ### Fixed
 
