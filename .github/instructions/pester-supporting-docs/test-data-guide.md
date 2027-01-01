@@ -72,9 +72,8 @@ the run result `Failed`. That is why the CI gate checks `Result` (TST-42).
 The check for an empty list is the `Run.FailOnNullOrEmptyForEach` option, which is on by default.
 `-AllowNullOrEmptyForEach` on a `Describe`, `Context`, or `It` disables the check for that block.
 When an empty list is a correct result, TST-30 permits that switch, with a comment above the block
-that says why. In every other case, the rule
-requires a list that is not empty. Correct the code that builds the list, so that the list cannot be
-empty.
+that says why. In every other case, the rule requires a list that is not empty. Correct the code
+that builds the list, so that the list cannot be empty.
 
 ### Each File Builds Its Own Data
 

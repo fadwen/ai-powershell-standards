@@ -120,16 +120,16 @@ change. Do not reformat code that the task does not otherwise touch.
   `[System.Collections.ArrayList]`.
 - **STY-42** Wrap a command call in `@()` before the code reads `.Count` or an index from its
   result. Do the same before the code passes the result to a parameter that needs a collection.
-- **STY-43** Filter at the source. Prefer a command's own filtering parameters (`-Filter`,
-  `-Include`, a query) to a pipeline that sends everything to `Where-Object`. The exception is a
+- **STY-43** You SHOULD filter at the source, with a command's own filtering parameters (`-Filter`,
+  `-Include`, a query), not with a pipeline that sends everything to `Where-Object`. The exception is a
   listing whose answer decides a removal or a reported state. There, `-Filter` and a wildcard path
   can hide a listing that failed (STY-52).
-- **STY-44** Prefer the `foreach` statement for a collection that is already in memory. Use the
+- **STY-44** You SHOULD use the `foreach` statement for a collection that is already in memory. Use the
   pipeline to stream a large dataset from its source, or input whose size is unknown.
-- **STY-45** Where speed matters, prefer a language feature to a cmdlet that does the same job. An
-  example is `foreach` with `if` instead of `ForEach-Object` and `Where-Object`. Measure the
-  difference. When `Where-Object` checks one property, prefer its comparison form,
-  `Where-Object -Property Status -EQ -Value 'Running'`, to a script block.
+- **STY-45** Where speed matters, you SHOULD use a language feature, not a cmdlet that does the same
+  job. An example is `foreach` with `if` instead of `ForEach-Object` and `Where-Object`. Measure the
+  difference. When `Where-Object` checks one property, you SHOULD use its comparison form,
+  `Where-Object -Property Status -EQ -Value 'Running'`, not a script block.
 
 ### Preferred constructs
 
@@ -473,8 +473,7 @@ once for an object.
 **STY-44, STY-45.** For 200,000 objects in memory, a `foreach` statement with `if` was at least five
 times faster than `Where-Object` in its comparison form. That form was faster than a script block. A
 pipeline of `Where-Object` and `ForEach-Object` took at least eight times as long as one `foreach`
-statement. The pipeline is the right choice when the data streams from its source and is never kept
-whole in memory.
+statement.
 
 The comparison form of `Where-Object` is for a property name that the code writes. A name that
 comes from data is read as a pattern there, and the filter then returns no rows (FUN-28).
