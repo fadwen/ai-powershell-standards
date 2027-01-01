@@ -38,6 +38,10 @@ STANDARDS_REF, and STANDARDS_AGENTS under env, and the cron line of the schedule
 them into the text that it installs. A copy that differs from the current one only in these values
 is current.
 
+In a new sync workflow, STANDARDS_AGENTS names the agents of this run. The sync workflow of a
+project can name other agents than this run. The next sync then installs the files for the agents of
+the workflow. A warning names both, and the script does not change the value.
+
 .github/powershell-attribution.md lists the author details that agents write into new code. The
 script creates it when it is missing, and never changes it afterwards, also not with -Force. Thus
 the project can edit it freely. Its first content is the profile under
@@ -66,7 +70,8 @@ core.
 Root folder of the project to install into. It must exist.
 
 .PARAMETER Agent
-The coding agents that the project uses. The default is all three. The script installs the topic
+The coding agents that the project uses. The default is all three, also on a later run in a project
+that has the files of fewer agents. Thus give the same agents on each run. The script installs the topic
 rules under .github/instructions for each choice, because the core file refers to them. The script
 removes the files that an earlier installation wrote for an agent that is no longer in the list.
 
@@ -75,7 +80,8 @@ Also installs PSScriptAnalyzerSettings.psd1, the settings that check the layout 
 
 .PARAMETER IncludeSyncWorkflow
 Also installs .github/workflows/sync-copilot-standards.yml. This scheduled workflow runs this
-installation again from the standards repository, and opens a pull request when files change.
+installation again from the standards repository, and opens a pull request when files change. It
+installs for the agents that Agent names when the script writes the workflow for the first time.
 
 .PARAMETER IncludeCredentialScan
 Also installs a credential scan that runs the named scanner: betterleaks, gitleaks, or trufflehog.
@@ -119,7 +125,8 @@ Shows what an installation for GitHub Copilot with the sync workflow would chang
 .EXAMPLE
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule' -IncludeCredentialScan gitleaks
 
-Installs the standards and a credential scan that runs gitleaks.
+Installs the standards for all three agents and a credential scan that runs gitleaks. In a project
+that uses fewer agents, add -Agent with the same agents as in the first installation.
 
 .INPUTS
 None.
@@ -244,6 +251,21 @@ $setSyncSetting = {
     [regex]::Replace($Text, $syncSettingPattern, $keepValue)
 }
 
+# The agents of this run, in the order and in the form of the sync workflow.
+$agentNames = 'Copilot', 'ClaudeCode', 'Codex'
+$agentList = @($agentNames | Where-Object { $Agent -contains $_ }) -join ','
+
+# The agents that the text of a sync workflow names, in the same form. The result is empty when the
+# text names none, or has a value that is not a list of agents, such as an expression of GitHub.
+$readSyncAgent = {
+    param([string]$Text)
+
+    $value = [regex]::Match($Text, '(?m)^  STANDARDS_AGENTS: (?<value>[^\n]*)$').Groups['value'].Value
+    $value = ($value -replace '\s#.*$', '').Trim().Trim('"', "'")
+    $names = @($value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    @($agentNames | Where-Object { $names -contains $_ }) -join ','
+}
+
 # The script installs the core once. GitHub Copilot reads its own file and AGENTS.md, and the Claude
 # Code rules import the Copilot file, so that file contains the core whenever either agent is
 # selected and AGENTS.md then only points to it. The Copilot file cannot contain the core when the
@@ -346,8 +368,24 @@ foreach ($optionalFile in $optionalFiles) {
 
     $optionalSourcePath = Join-Path -Path $standardsRoot -ChildPath $optionalFile.Source
     $optionalSourceText = [System.IO.File]::ReadAllText($optionalSourcePath).Replace("`r`n", "`n")
+    if ($optionalFile.KeepsSettings) {
+        $agentSetting = "  STANDARDS_AGENTS: $agentList"
+        $optionalSourceText = & $setSyncSetting -Text $optionalSourceText -ProjectText $agentSetting
+    }
     if ($optionalFile.KeepsSettings -and $null -ne $projectText) {
         $optionalSourceText = & $setSyncSetting -Text $optionalSourceText -ProjectText $projectText
+
+        # The next sync installs for the agents of the workflow, and thus adds or removes the files
+        # of each agent that only one of the two names. The project decides which one is right.
+        $workflowAgents = & $readSyncAgent -Text $projectText
+        $isSameList = [string]::Equals($workflowAgents, $agentList, [System.StringComparison]::Ordinal)
+        if ($workflowAgents -and -not $isSameList) {
+            $named = "'$($optionalFile.Destination)' names the agents $workflowAgents"
+            $effect = 'The next sync installs the files for the agents of the workflow.'
+            $advice = ('Change STANDARDS_AGENTS under env in it, ' +
+                'or run this script again with its agents as -Agent.')
+            Write-Warning "$named, and this run $agentList. $effect $advice"
+        }
     }
     $optionalText = "$optionalNotice`n`n$optionalSourceText"
     if ($optionalFile.Requested -or ($optionalFile.FollowsInstalledCopy -and $isInstalledCopy)) {

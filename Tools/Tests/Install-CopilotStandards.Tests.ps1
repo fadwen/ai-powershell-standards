@@ -812,6 +812,58 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             Get-Content -LiteralPath $workflowPath -Raw | Should-MatchString 'Install-CopilotStandards\.ps1'
         }
 
+        It 'Writes a sync workflow that installs for <Expected> when -Agent is <Agents>' -ForEach @(
+            @{ Agents = , 'Copilot'; Expected = 'Copilot' }
+            @{ Agents = 'Codex', 'ClaudeCode'; Expected = 'ClaudeCode,Codex' }
+            @{ Agents = 'copilot', 'ClaudeCode', 'Codex'; Expected = 'Copilot,ClaudeCode,Codex' }
+        ) {
+            $null = & $installScript -ProjectPath $projectPath -Agent $Agents -IncludeSyncWorkflow
+            $workflowPath = & $getProjectFile -RelativePath $syncWorkflow
+            $agentLines = @([System.IO.File]::ReadAllLines($workflowPath) |
+                    Where-Object { $_ -match '^  STANDARDS_AGENTS:' })
+
+            $agentLines | Should-BeCollection @("  STANDARDS_AGENTS: $Expected")
+
+            # The next run of the workflow installs for the same agents, and has nothing to say.
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $files = @(& $installScript -ProjectPath $projectPath -Agent ($Expected -split ',') @quiet)
+            @($files | Where-Object { $_.Status -ne 'Unchanged' }) | Should-BeCollection -Count 0
+            @($warnings).Count | Should-Be 0
+        }
+
+        It 'Keeps the agents <Value> of the workflow for other ones in -Agent, with <Count> warnings' -ForEach @(
+            @{ Value = 'Copilot'; Named = 'Copilot'; Count = 1 }
+            @{ Value = '"ClaudeCode, Copilot" # our agents'; Named = 'Copilot,ClaudeCode'; Count = 1 }
+            @{ Value = 'Codex, ClaudeCode, Copilot'; Named = ''; Count = 0 }
+            @{ Value = '${{ vars.AGENTS }}'; Named = ''; Count = 0 }
+        ) {
+            $null = & $installScript -ProjectPath $projectPath -IncludeSyncWorkflow
+            $workflowPath = & $getProjectFile -RelativePath $syncWorkflow
+            $agentLine = "  STANDARDS_AGENTS: $Value"
+            $projectText = [System.IO.File]::ReadAllText($workflowPath)
+            $projectText = $projectText.Replace('  STANDARDS_AGENTS: Copilot,ClaudeCode,Codex', $agentLine)
+            [System.IO.File]::WriteAllText($workflowPath, $projectText)
+
+            foreach ($optional in @{}, @{ IncludeSyncWorkflow = $true }) {
+                $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+                $null = & $installScript -ProjectPath $projectPath @optional @quiet
+
+                $expected = "*names the agents $Named, and this run Copilot,ClaudeCode,Codex.*"
+                @($warnings) | Should-BeCollection -Count $Count
+                @($warnings | Where-Object { "$_" -like $expected }) | Should-BeCollection -Count $Count
+                [System.IO.File]::ReadAllText($workflowPath) | Should-BeString $projectText -CaseSensitive
+            }
+        }
+
+        It 'Gives a sync workflow that names no agents the ones of -Agent when it replaces the file' {
+            $null = & $newProjectFile -RelativePath $syncWorkflow -Content 'name: an earlier sync workflow'
+
+            $null = & $installScript -ProjectPath $projectPath -Agent Codex -IncludeSyncWorkflow -Force
+            $workflowText = [System.IO.File]::ReadAllText((& $getProjectFile -RelativePath $syncWorkflow))
+
+            $workflowText | Should-MatchString '(?m)^  STANDARDS_AGENTS: Codex$'
+        }
+
         It 'Does not replace a sync workflow the project has changed' {
             $workflowName = '.github/workflows/sync-copilot-standards.yml'
             $workflowPath = & $newProjectFile -RelativePath $workflowName -Content 'name: tuned by the project'
@@ -907,7 +959,7 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             & $setProjectValue
 
             $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
-            $null = & $installScript -ProjectPath $projectPath @quiet
+            $null = & $installScript -ProjectPath $projectPath -Agent Copilot @quiet
 
             @($warnings).Count | Should-Be 0
         }
@@ -949,7 +1001,7 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             & $setProjectValue
 
             $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
-            $null = & $installScript -ProjectPath $projectPath @quiet
+            $null = & $installScript -ProjectPath $projectPath -Agent Copilot @quiet
 
             @($warnings).Count | Should-Be 0
         }
