@@ -1177,12 +1177,18 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $attributionFile = '.github/powershell-attribution.md'
             $ordinal = [System.StringComparison]::Ordinal
 
-            # The note names each mark and each exception that this test goes by.
-            $note.Contains("A `"$notice`" notice", $ordinal) | Should-BeTrue
-            $note.Contains("that starts with ``$namePrefix``", $ordinal) | Should-BeTrue
-            $note.Contains("A path under ``$guideFolder``", $ordinal) | Should-BeTrue
-            $note.Contains("No update replaces ``$attributionFile``", $ordinal) | Should-BeTrue
-            $note.Contains('a file of the credential scan without a notice', $ordinal) | Should-BeTrue
+            # The note has each mark and each exception that this test goes by, as its whole text.
+            # A part of a mark that the note loses, such as the folder in the path, thus fails here.
+            $statements = @(
+                'An update replaces an installed file that has one of these marks:'
+                "- A `"$notice`" notice."
+                "- A name, or a folder in its path, that starts with ``$namePrefix``."
+                "- A path under ``$guideFolder``."
+                "No update replaces ``$attributionFile``, or a file of the credential scan without a notice."
+            )
+            foreach ($statement in $statements) {
+                $note.Contains($statement, $ordinal) | Should-BeTrue -Because "the note says '$statement'"
+            }
 
             $install = @{
                 ProjectPath = $projectPath

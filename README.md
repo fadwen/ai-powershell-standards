@@ -138,9 +138,10 @@ Things to know:
   `.github/copilot-instructions.md`, `AGENTS.md` contains the core rules.
 - When you change `-Agent`, the installer removes the files that an earlier installation wrote for
   an agent that you no longer list.
-- The installed files are generated. Do not edit them in your project, because the next update
-  replaces them. The attribution file is the exception. See
-  [Author attribution](#author-attribution).
+- The installed files that an update replaces are generated. Do not edit them in your project,
+  because the next update replaces them. The files that belong to the project are the exception.
+  They are the three files that the installer never replaces, and a copy whose first line you
+  removed. For the attribution file, see [Author attribution](#author-attribution).
 
 ### Author attribution
 
