@@ -31,7 +31,7 @@ information:
 | --- | --- |
 | Core rules | A short file that every agent always loads: how to apply the rules, the rules that matter in almost every file, and a function template that is tested code. |
 | Topic rules | Twelve files, each loaded when an agent works on a matching file: style, functions, error handling, security, help, versions, modules, Pester, PlatyPS, CI, README files, and pull requests. |
-| Skills | Ten procedures for common tasks, such as writing a function with its tests or reviewing code. |
+| Skills | Eleven procedures for common tasks, such as writing a function with its tests or reviewing code. |
 | Pester guides | [Thirteen longer reference guides](.github/instructions/pester-supporting-docs/) that the Pester rules refer to. |
 | Evidence | [The measurements behind the notes](.github/instructions/powershell-evidence/) of the rules, for a reader who checks or disputes a statement. No agent loads them automatically. |
 | Templates | A module to copy that has working code and tests, two reference layouts, a workflow that keeps a project's copy of the standards up to date, and the workflow and scanner configurations of the [credential scan](#scan-for-credentials). |
@@ -75,7 +75,7 @@ git clone https://github.com/fadwen/ai-powershell-standards.git
 ```
 
 The command installs the files for all three agents, and writes one row for each file. For the
-command above, it writes 77 rows in a project that has none of the files. The parameters below
+command above, it writes 80 rows in a project that has none of the files. The parameters below
 change that number. `-Agent` installs fewer files, and each `-Include` parameter adds its own files.
 This is the start and the end of the table:
 
@@ -85,7 +85,7 @@ Path                                                      Status
 .github/instructions/powershell-style.instructions.md     Installed
 .github/instructions/powershell-functions.instructions.md Installed
 ...
-.agents/skills/powershell-credential-scan/SKILL.md        Installed
+.agents/skills/powershell-writing/SKILL.md                Installed
 .github/powershell-attribution.md                         Installed
 ```
 
@@ -234,6 +234,7 @@ for example `/powershell-new-function`.
 | `powershell-module-help` | Module help written as Markdown and built with Microsoft.PowerShell.PlatyPS |
 | `powershell-logging` | Log files for a module or script with PSFramework, or one standard form for the logging it already has |
 | `powershell-credential-scan` | A credential scan in CI with betterleaks, gitleaks, or trufflehog, and its first findings read one by one |
+| `powershell-writing` | The text of a project in short, plain sentences: help, a README, a changelog, an error message, or a pull request |
 
 ## Keep a project up to date
 

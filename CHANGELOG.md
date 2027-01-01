@@ -77,6 +77,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   falls and the baseline stays the same. `CONTRIBUTING.md` has the procedure.
 - The core gives the meaning of `SHOULD NOT`, which STY-03 and STY-22 use, and of `MAY`, which SEC-55
   uses. `SHOULD NOT` is a default, as `SHOULD` is, and `MAY` is a permission.
+- The `powershell-writing` skill is new. On request, it writes or edits the text of a project in
+  short, plain sentences. Its limits are 25 words in a sentence, 20 in an instruction, six
+  sentences in a paragraph, and no semicolon. It also has advice that cannot be counted, such as
+  the active voice and one term for one thing. No rule sets these limits, so a review of a project
+  reports nothing new.
 
 ### Changed
 

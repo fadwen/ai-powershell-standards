@@ -132,6 +132,23 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $rows[-2..-1] -join '|' | Should-Be ($shownRows[2..3] -join '|')
         }
 
+        It 'Counts the skills in the README as the manifest lists them' {
+            # The table "What is in it" writes the number as a word.
+            $words = @(
+                'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'
+                'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen'
+                'Nineteen', 'Twenty'
+            )
+            $readmePath = Join-Path -Path $repositoryRoot -ChildPath 'README.md'
+            $readmeText = [System.IO.File]::ReadAllText($readmePath)
+            $shownWord = [regex]::Match($readmeText, '\| Skills \| (\w+) procedures').Groups[1].Value
+            $manifestPath = Join-Path -Path $repositoryRoot -ChildPath 'standards/manifest.psd1'
+            $skills = @((Import-PowerShellDataFile -LiteralPath $manifestPath).Skills)
+
+            $skills.Count | Should-BeGreaterThan 0
+            $shownWord | Should-BeString $words[$skills.Count - 1] -CaseSensitive
+        }
+
         It 'Shows only what changed with the filter that the README gives' {
             # The added line keeps the notice of the installer in the file, as an older copy has it.
             $null = & $installScript -ProjectPath $projectPath
