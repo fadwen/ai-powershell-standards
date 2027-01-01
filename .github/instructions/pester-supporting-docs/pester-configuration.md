@@ -99,8 +99,8 @@ the scripts are the same in either folder.
     CodeCoverage = @{
         Enabled = $true
         # List only folders that exist. One entry in a folder that does not exist makes Pester
-        # measure nothing: remove './Classes/*.ps1' when the module has no Classes folder. Under
-        # the error preference Stop, which the runner sets, the run then returns no result.
+        # measure nothing: remove './Classes/*.ps1' when the module has no Classes folder. When
+        # the session has the error preference Stop, as a CI step has, the run returns no result.
         Path = @('./Public/*.ps1', './Private/*.ps1', './Classes/*.ps1')
 
         # JaCoCo or Cobertura
