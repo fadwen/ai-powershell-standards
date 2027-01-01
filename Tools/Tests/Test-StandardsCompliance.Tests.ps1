@@ -1483,6 +1483,55 @@ Describe 'Test-StandardsCompliance.ps1' -Tag 'Unit' {
             $finding[0].Source | Should-BeString 'Standards'
             $finding[0].Message | Should-MatchString 'ArrayList'
         }
+
+        It 'Reports STY-07 with the severity Error when <Reason>' -ForEach @(
+            @{
+                Reason = 'a function has one blank line before it'
+                Code = "`$count = 1`n`nfunction Get-One {`n    1`n}"
+                Message = 'before the function'
+            }
+            @{
+                Reason = 'a function has one blank line after it'
+                Code = "function Get-One {`n    1`n}`n`nGet-One"
+                Message = 'after the function'
+            }
+            @{
+                Reason = 'two blank lines follow each other inside a function'
+                Code = "function Get-One {`n    `$value = 1`n`n`n    `$value`n}"
+                Message = 'inside'
+            }
+        ) {
+            $filePath = & $newFixtureFile -Code $Code -FileName 'Fixture.ps1'
+
+            $findings = @(& $complianceScript -Path $filePath -PassThru | Where-Object { $_.RuleId -eq 'STY-07' })
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Message | Should-MatchString $Message
+            $findings[0].Severity | Should-BeString 'Error'
+        }
+
+        It 'Gives a finding of PSScriptAnalyzer for <RuleId> the severity <Severity>' -ForEach @(
+            # PSScriptAnalyzer reports the first with Information and the second with Warning.
+            @{ RuleId = 'STY-05'; Severity = 'Error'; Code = "`$count = 1  `n`$count" }
+            @{ RuleId = 'SEC-10'; Severity = 'Error'; Code = "Invoke-Expression -Command 'Get-Date'" }
+            # STY-03 says SHOULD NOT, so the finding keeps the severity of PSScriptAnalyzer.
+            @{ RuleId = 'STY-03'; Severity = 'Warning'; Code = "`$text = '$('a' * 120)'`n`$text" }
+        ) {
+            $filePath = & $newFixtureFile -Code $Code -FileName 'Fixture.ps1'
+
+            $findings = @(& $complianceScript -Path $filePath -PassThru | Where-Object { $_.RuleId -eq $RuleId })
+
+            $findings | Should-BeCollection -Count 1
+            $findings[0].Source | Should-BeString 'PSScriptAnalyzer'
+            $findings[0].Severity | Should-BeString $Severity
+        }
+
+        It 'Fails for a finding that PSScriptAnalyzer reports with Information for a requirement' {
+            $filePath = & $newFixtureFile -Code "`$count = 1  `n`$count" -FileName 'Fixture.ps1'
+
+            { & $complianceScript -Path $filePath -WarningAction SilentlyContinue 6>$null } |
+                Should-Throw -ExceptionMessage '*1 finding(s) with severity Error or Warning*'
+        }
     }
 
     Context 'When code is allowed' {
