@@ -512,6 +512,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Its note did not name the Pester guides and the skills, which an update also replaces. The note
   now lists the three marks of a file that an update replaces, and the files that no update
   replaces. A test compares the note with what a second installation replaces.
+- The file scan of `Invoke-CredentialScan.ps1` also reported the files of a worktree inside the
+  repository, such as one under `.claude/worktrees/`. A value that the ignore file covers was then
+  reported again at the path of the worktree, and the scan failed. The file scan now leaves out
+  what a scanner reports below such a worktree, because the history scan reads its branch. The
+  "Omitted from this scan" warning names each such folder. A clone or a submodule inside the
+  repository stays in the file scan.
+- Two worktrees stay in the file scan. One is a worktree without a branch whose commit no branch
+  and no tag has. A scanner that reads a clone does not read that commit in the history. The other
+  is a worktree whose folder was deleted and that git still lists. The checkout nearest to a file
+  decides. Each of these, and a clone or a submodule, is thus read also inside a worktree that is
+  left out.
 
 ## [2.1.0] - 2026-12-22
 

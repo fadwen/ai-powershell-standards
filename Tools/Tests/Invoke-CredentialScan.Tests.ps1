@@ -857,6 +857,246 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
         }
 
+        It 'Leaves out what <Scanner> reports in a worktree inside the repository' -ForEach $scannerCases {
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File '.claude/worktrees/one/README.md' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Problem | Should-BeNull
+            $result.Findings | Should-BeCollection -Count 0
+            $result.Warnings | Should-BeCollection -Count 1
+            $expected = 'Omitted from this scan: the files of the worktree(s) in .claude/worktrees/one,*'
+            $result.Warnings[0] | Should-BeLikeString $expected
+        }
+
+        It 'Leaves out what <Scanner> reports in a worktree whose branch has a commit' -ForEach $scannerCases {
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '-b', 'topic', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $worktreePath = Join-Path -Path $repository -ChildPath '.claude/worktrees/one'
+            & $addCommit -Path $worktreePath -FileName 'notes.txt' -Lines 'notes' -Message 'in the worktree'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File '.claude/worktrees/one/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Problem | Should-BeNull
+            $result.Findings | Should-BeCollection -Count 0
+            $result.Warnings[0] | Should-BeLikeString '*the files of the worktree(s) in .claude/worktrees/one,*'
+        }
+
+        It 'Still reports what <Scanner> finds in a worktree whose commit is in no branch' -ForEach $scannerCases {
+            # Only the HEAD of this worktree reaches its commit. A scanner that reads a clone of
+            # the repository does not get that commit, so the file scan keeps the folder.
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $worktreePath = Join-Path -Path $repository -ChildPath '.claude/worktrees/one'
+            & $addCommit -Path $worktreePath -FileName 'notes.txt' -Lines 'notes' -Message 'in the worktree'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File '.claude/worktrees/one/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Findings | Should-BeCollection -Count 1
+            $result.Findings[0].File | Should-Be '.claude/worktrees/one/notes.txt'
+            $result.Problem.Exception.Message | Should-BeLikeString "*$Scanner reported 1 value(s)*"
+            $result.Warnings | Should-All { $_ -notlike '*worktree*' }
+        }
+
+        It 'Leaves out what <Scanner> reports in a worktree whose commit a tag has' -ForEach $scannerCases {
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $worktreePath = Join-Path -Path $repository -ChildPath '.claude/worktrees/one'
+            & $addCommit -Path $worktreePath -FileName 'notes.txt' -Lines 'notes' -Message 'in the worktree'
+            & $invokeGit -Path $worktreePath -Arguments 'tag', 'kept'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File '.claude/worktrees/one/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Problem | Should-BeNull
+            $result.Findings | Should-BeCollection -Count 0
+        }
+
+        It 'Still reports what <Scanner> finds in a folder that was a worktree' -ForEach $scannerCases {
+            # git lists a worktree until it is pruned, also after its folder was deleted.
+            $repository = & $newRepository
+            & $invokeGit -Path $repository -Arguments 'worktree', 'add', '--quiet', '--detach', 'work/two'
+            $folder = Join-Path -Path $repository -ChildPath 'work/two'
+            Remove-Item -LiteralPath $folder -Recurse -Force
+            $null = New-Item -Path $folder -ItemType Directory
+            $notesPath = Join-Path -Path $folder -ChildPath 'notes.txt'
+            Set-Content -LiteralPath $notesPath -Value 'notes' -Encoding ascii
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File 'work/two/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Findings | Should-BeCollection -Count 1
+            $result.Findings[0].File | Should-Be 'work/two/notes.txt'
+            $result.Warnings | Should-All { $_ -notlike '*work/two*' }
+        }
+
+        It 'Still reports what <Scanner> finds in a folder that was a locked worktree' -ForEach $scannerCases {
+            # git does not mark a locked worktree as prunable after its folder was deleted.
+            $repository = & $newRepository
+            & $invokeGit -Path $repository -Arguments 'worktree', 'add', '--quiet', '-b', 'topic', 'work/two'
+            & $invokeGit -Path $repository -Arguments 'worktree', 'lock', 'work/two'
+            $folder = Join-Path -Path $repository -ChildPath 'work/two'
+            Remove-Item -LiteralPath $folder -Recurse -Force
+            $null = New-Item -Path $folder -ItemType Directory
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File 'work/two/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Findings | Should-BeCollection -Count 1
+            $result.Findings[0].File | Should-Be 'work/two/notes.txt'
+            $result.Warnings | Should-All { $_ -notlike '*work/two*' }
+        }
+
+        It 'Still reports what <Scanner> finds in a clone in the place of a worktree' -ForEach $scannerCases {
+            # git lists the deleted worktree as an ordinary one, because the clone has a .git item.
+            $repository = & $newRepository
+            & $invokeGit -Path $repository -Arguments 'worktree', 'add', '--quiet', '-b', 'topic', 'work/two'
+            $folder = Join-Path -Path $repository -ChildPath 'work/two'
+            Remove-Item -LiteralPath $folder -Recurse -Force
+            $null = New-Item -Path $folder -ItemType Directory
+            & $invokeGit -Path $folder -Arguments 'init', '--quiet', '--initial-branch', 'main'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File 'work/two/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Findings | Should-BeCollection -Count 1
+            $result.Findings[0].File | Should-Be 'work/two/notes.txt'
+            $result.Warnings | Should-All { $_ -notlike '*work/two*' }
+        }
+
+        It 'Does not take a warning of git for a branch, with <Scanner>' -ForEach $scannerCases {
+            # git writes a warning for the broken ref and ends with exit code 0.
+            $repository = & $newRepository
+            & $invokeGit -Path $repository -Arguments 'worktree', 'add', '--quiet', '--detach', 'work/one'
+            $worktreePath = Join-Path -Path $repository -ChildPath 'work/one'
+            & $addCommit -Path $worktreePath -FileName 'notes.txt' -Lines 'notes' -Message 'in the worktree'
+            $brokenRef = Join-Path -Path $repository -ChildPath '.git/refs/heads/broken'
+            Set-Content -LiteralPath $brokenRef -Value 'no commit ID' -Encoding ascii
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File 'work/one/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Findings | Should-BeCollection -Count 1
+            $result.Findings[0].File | Should-Be 'work/one/notes.txt'
+            $result.Warnings | Should-All { $_ -notlike '*worktree*' }
+        }
+
+        It 'Lets the nearest checkout decide inside a worktree, with <Scanner>' -ForEach $scannerCases {
+            # The worktree on a branch is left out. Inside it are a worktree with a commit that no
+            # branch has, a folder that was a worktree, and a clone. These stay in the scan.
+            $repository = & $newRepository
+            $outer = Join-Path -Path $repository -ChildPath 'work/one'
+            & $invokeGit -Path $repository -Arguments 'worktree', 'add', '--quiet', '-b', 'topic', 'work/one'
+            foreach ($name in 'inner', 'deleted') {
+                $worktree = 'worktree', 'add', '--quiet', '--detach', "work/one/$name"
+                & $invokeGit -Path $repository -Arguments $worktree
+            }
+            $inner = Join-Path -Path $outer -ChildPath 'inner'
+            & $addCommit -Path $inner -FileName 'notes.txt' -Lines 'notes' -Message 'in the inner worktree'
+            $deleted = Join-Path -Path $outer -ChildPath 'deleted'
+            Remove-Item -LiteralPath $deleted -Recurse -Force
+            $null = New-Item -Path $deleted -ItemType Directory
+            $clone = Join-Path -Path $outer -ChildPath 'vendor/other'
+            $null = New-Item -Path $clone -ItemType Directory
+            & $invokeGit -Path $clone -Arguments 'init', '--quiet', '--initial-branch', 'main'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(
+                & $newItem -Rule 'github-pat' -File 'work/one/README.md' -Line 1
+                & $newItem -Rule 'github-pat' -File 'work/one/docs/notes.txt' -Line 2
+                & $newItem -Rule 'github-pat' -File 'work/one/inner/notes.txt' -Line 3
+                & $newItem -Rule 'github-pat' -File 'work/one/deleted/notes.txt' -Line 4
+                & $newItem -Rule 'github-pat' -File 'work/one/vendor/other/src/notes.txt' -Line 5
+            )
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $reported = @($result.Findings | ForEach-Object { $_.File } | Sort-Object)
+            $expected = @(
+                'work/one/deleted/notes.txt', 'work/one/inner/notes.txt', 'work/one/vendor/other/src/notes.txt'
+            )
+            $reported | Should-BeCollection $expected
+            $result.Warnings[0] | Should-BeLikeString '*the files of the worktree(s) in work/one,*'
+        }
+
+        It 'Still reports what <Scanner> finds beside a worktree' -ForEach $scannerCases {
+            # One of the two files is in a folder whose name starts as the name of the worktree.
+            $repository = & $newRepository
+            & $invokeGit -Path $repository -Arguments 'worktree', 'add', '--quiet', '--detach', 'work/one'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(
+                & $newItem -Rule 'github-pat' -File 'work/one/README.md' -Line 1
+                & $newItem -Rule 'github-pat' -File 'work/one-more/notes.txt' -Line 2
+                & $newItem -Rule 'github-pat' -File 'README.md' -Line 3
+            )
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $reported = @($result.Findings | ForEach-Object { $_.File } | Sort-Object)
+            $reported | Should-BeCollection @('README.md', 'work/one-more/notes.txt')
+            $result.Problem.Exception.Message | Should-BeLikeString "*$Scanner reported 2 value(s)*"
+        }
+
+        It 'Still reports what <Scanner> finds in a clone inside the repository' -ForEach $scannerCases {
+            $repository = & $newRepository
+            $clone = Join-Path -Path $repository -ChildPath 'vendor/other'
+            $null = New-Item -Path $clone -ItemType Directory
+            & $invokeGit -Path $clone -Arguments 'init', '--quiet', '--initial-branch', 'main'
+            & $addCommit -Path $clone -FileName 'notes.txt' -Lines 'notes' -Message 'first'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File 'vendor/other/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Findings | Should-BeCollection -Count 1
+            $result.Findings[0].File | Should-Be 'vendor/other/notes.txt'
+            $result.Problem.Exception.Message | Should-BeLikeString "*$Scanner reported 1 value(s)*"
+        }
+
+        It 'Fails in a repository with a worktree when <Scanner> ends as for a finding and writes none' -ForEach @(
+            @{ Scanner = 'gitleaks'; ExitCode = 3 }
+            @{ Scanner = 'trufflehog'; ExitCode = 183 }
+        ) {
+            # The script leaves the findings below a worktree out only after it read them. A
+            # scanner that ends as for a finding and writes none still fails the scan.
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.ExitCode.Files = $ExitCode
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Problem.Exception.Message | Should-BeLikeString '*The scan of the files failed.*'
+        }
+
         It 'Says how many fingerprints <IgnoreFile> names' -ForEach @(
             @{ Scanner = 'betterleaks'; IgnoreFile = '.betterleaksignore'; Entries = ('a' * 64), ('b' * 64) }
             @{
@@ -1488,6 +1728,73 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $second.Findings.Count | Should-Be 0
             $second.Warnings | Should-BeCollection -Count 1
             $second.Warnings[0] | Should-BeLikeString "Omitted from this scan:*$IgnoreFile*"
+        }
+
+        It 'Passes with <Scanner> when a worktree inside the repository has the files again' -ForEach @(
+            @{ Scanner = 'betterleaks'; IgnoreFile = '.betterleaksignore' }
+            @{ Scanner = 'gitleaks'; IgnoreFile = '.gitleaksignore' }
+            @{ Scanner = 'trufflehog'; IgnoreFile = '.trufflehogignore' }
+        ) {
+            # The worktree has merged.txt a second time, at a path that no fingerprint of gitleaks
+            # or of trufflehog names.
+            $repository = & $newLeakyRepository
+            $first = & $invokeRealScan -Scanner $Scanner -Repository $repository
+            $ignorePath = Join-Path -Path $repository -ChildPath $IgnoreFile
+            $fingerprints = @($first.Findings | ForEach-Object { $_.Fingerprint } | Sort-Object -Unique)
+            Set-Content -LiteralPath $ignorePath -Value $fingerprints -Encoding ascii
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+
+            $second = & $invokeRealScan -Scanner $Scanner -Repository $repository
+
+            $second.Problem | Should-BeNull
+            $second.Findings.Count | Should-Be 0
+            $second.Warnings | Should-BeCollection -Count 1
+            $second.Warnings[0] | Should-BeLikeString '*the files of the worktree(s) in .claude/worktrees/one,*'
+        }
+
+        It 'Finds with <Scanner> in the history what a worktree on a branch committed' -ForEach @(
+            @{ Scanner = 'betterleaks' }
+            @{ Scanner = 'gitleaks' }
+            @{ Scanner = 'trufflehog' }
+        ) {
+            # The file scan leaves this worktree out because the history scan reads its branch.
+            # Only the worktree has the value, so the one finding shows that it does.
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '-b', 'topic', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $worktreePath = Join-Path -Path $repository -ChildPath '.claude/worktrees/one'
+            $token = & $newKey -Kind 'github'
+            & $addCommit -Path $worktreePath -FileName 'topic.txt' -Lines $token -Message 'add a value'
+
+            $result = & $invokeRealScan -Scanner $Scanner -Repository $repository
+
+            $result.Findings | Should-BeCollection -Count 1
+            $result.Findings[0].Source | Should-Be 'History'
+            $result.Findings[0].File | Should-Be 'topic.txt'
+            $result.Problem.Exception.Message | Should-BeLikeString "*$Scanner reported 1 value(s)*"
+        }
+
+        It 'Finds with <Scanner> in the files what a worktree without a branch committed' -ForEach @(
+            @{ Scanner = 'betterleaks' }
+            @{ Scanner = 'gitleaks' }
+            @{ Scanner = 'trufflehog' }
+        ) {
+            # Only the HEAD of the worktree reaches this commit, and not each scanner reads it in
+            # the history. The file scan thus keeps the folder, and reports the value there.
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $worktreePath = Join-Path -Path $repository -ChildPath '.claude/worktrees/one'
+            $token = & $newKey -Kind 'github'
+            & $addCommit -Path $worktreePath -FileName 'topic.txt' -Lines $token -Message 'add a value'
+
+            $result = & $invokeRealScan -Scanner $Scanner -Repository $repository
+
+            $files = @($result.Findings | Where-Object { $_.Source -eq 'Files' })
+            $files | Should-BeCollection -Count 1
+            $files[0].File | Should-Be '.claude/worktrees/one/topic.txt'
+            $result.Warnings | Should-All { $_ -notlike '*worktree*' }
         }
     }
 
