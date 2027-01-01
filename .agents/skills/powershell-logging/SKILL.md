@@ -364,11 +364,16 @@ try {
   script as before it.
 - That state does not show that the provider was off while the script ran. To show it, set
   `PSFramework.Logging.FileSystem.LogPath` to a folder under `$TestDrive` with `Set-PSFConfig`. Enable
-  the provider, and run the script. Assert that no file in that folder has a message of the script.
-  Afterwards, give the setting and the provider their earlier values, as the tests of the sample do.
+  the provider, and run the script. Afterwards, give the setting and the provider their earlier values.
+  The tests of the sample have the whole test.
+- In that test, assert the same messages two times. Each one is in the log file of the script. No
+  file in the folder under `$TestDrive` has one. The test then fails when the script does not disable
+  the provider (TST-18). On Windows PowerShell 5.1, the provider writes only an error. There, one of
+  the messages must be a failure that the script logs.
 - When a test writes a message but does not run the script, read
   `(Get-PSFLoggingProvider -Name filesystem).Enabled` in `BeforeAll`. Then disable the provider. In
-  `AfterAll`, enable the provider again when it was enabled.
+  `AfterAll`, call `Wait-PSFMessage`. Then enable the provider again when it was enabled. Without the
+  call, the provider writes the messages of the tests when it is enabled again.
 
 ## Report
 
