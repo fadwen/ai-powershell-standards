@@ -293,13 +293,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   console no longer shows.
 - An instruction that has none of the words MUST, SHOULD, and MAY is a requirement, and the core
   says so. The report of the `powershell-review` skill puts a finding of such an instruction in its
-  first group. The heading of that group is now "Defects and requirements". An instruction that
-  starts with "Prefer" stays a default, as one with SHOULD is.
+  first group. The heading of that group is now "Defects and requirements". STY-43, STY-44, and
+  STY-45 said "prefer" and now say SHOULD, so each of them stays a default.
 - `Tools/Test-StandardsCompliance.ps1` reports each finding of a requirement with the severity
-  Error. That changes STY-07, and each
-  finding of PSScriptAnalyzer that has the ID of a requirement. The check thus fails for a finding
-  of STY-05, STY-14, or STY-15 that PSScriptAnalyzer reports with Information, which it passed
-  before.
+  Error. That changes STY-07, and each finding of PSScriptAnalyzer that has the ID of a requirement.
+  The check thus fails for a finding of STY-05, STY-14, or STY-15 that PSScriptAnalyzer reports with
+  Information, which it passed before.
 - DOC-18: a value that the user gives for the author, the company, or the copyright holder comes
   before the value of the attribution file. The note on the manifest in the module rules says the
   same.
