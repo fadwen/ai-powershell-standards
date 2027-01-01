@@ -2236,6 +2236,17 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
                 }
             }
 
+            # The number of lines whose value a result has. The number of values in the result is
+            # not that number: trufflehog reads a long file in parts, and a key of Stripe has no
+            # fixed length, so a part that ends inside a key gives a shorter value as well.
+            $countReported = {
+                param([hashtable]$Result, [string[]]$Lines)
+
+                $reported = [System.Collections.Generic.HashSet[string]]::new(
+                    [string[]]$Result.Values, [System.StringComparer]::Ordinal)
+                @($Lines | Where-Object { $reported.Contains(($_ -split ' ')[1]) }).Count
+            }
+
             # The address of a repository as trufflehog takes it.
             $getGitTarget = { param([string]$Repository) 'file://' + $Repository.Replace('\', '/') }
 
@@ -2326,8 +2337,8 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $result = & $invokeTrufflehog -Arguments 'filesystem', $path
             $withFiltered = & $invokeTrufflehog -Arguments 'filesystem', $path, $everyResult
 
-            $result.Values.Count | Should-Be 1
-            $withFiltered.Values.Count | Should-Be 101
+            & $countReported -Result $result -Lines $lines | Should-Be 1
+            & $countReported -Result $withFiltered -Lines $lines | Should-Be 101
         }
 
         It 'Reports each of 1,500 values in the form of a <Kind> key in which no word fits' -ForEach @(
@@ -2338,7 +2349,7 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
 
             $result = & $invokeTrufflehog -Arguments 'filesystem', (& $newValueFile -Lines $lines)
 
-            $result.Values.Count | Should-Be 1500
+            & $countReported -Result $result -Lines $lines | Should-Be 1500
         }
 
         It 'MEASUREMENT of the share of random values' {
@@ -2359,8 +2370,16 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
                     }
                     $path = & $newValueFile -Lines $lines
                     $result = & $invokeTrufflehog -Arguments 'filesystem', $path
-                    $all = & $invokeTrufflehog -Arguments 'filesystem', $path, '--results=verified,unverified,unknown,filtered_unverified'
-                    Write-Host "SHARE run $run $kind omitted $(1500 - $result.Values.Count), with filtered $(1500 - $all.Values.Count)"
+                    $everyResult = '--results=verified,unverified,unknown,filtered_unverified'
+                    $all = & $invokeTrufflehog -Arguments 'filesystem', $path, $everyResult
+                    $omitted = 1500 - (& $countReported -Result $result -Lines $lines)
+                    $omittedAll = 1500 - (& $countReported -Result $all -Lines $lines)
+                    $given = [System.Collections.Generic.HashSet[string]]::new(
+                        [string[]]@($lines | ForEach-Object { ($_ -split ' ')[1] }), [System.StringComparer]::Ordinal)
+                    $extra = @($all.Values | Where-Object { -not $given.Contains($_) })
+                    $parts = @($extra | Where-Object { $part = $_; @($given | Where-Object { $_.StartsWith($part) }) })
+                    Write-Host "SHARE run $run $kind omitted $omitted, with filtered $omittedAll"
+                    Write-Host "SHARE   extra $($extra.Count), of them the start of a given value $($parts.Count)"
                 }
             }
             1 | Should-Be 1
