@@ -96,8 +96,8 @@ A result decides something in each of these cases:
 
 List the findings with the most serious first. Give these things for each one:
 
-- Its tier: Critical, High, Medium, or Low. When the tier comes from the table below, also the reason for
-  it, in one sentence.
+- Its tier: Critical, High, Medium, or Low. When the rules do not give the tier, also the reason for it,
+  in one sentence.
 - The file and the line.
 - The rule ID.
 - How a person could exploit the problem, or what it exposes.
