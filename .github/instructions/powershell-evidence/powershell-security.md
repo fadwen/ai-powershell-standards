@@ -67,7 +67,11 @@ redirect as `PageRedirected` on all three versions, where the errors of the cmdl
 
 ## SEC-12
 
-The first measurement used a junction inside the root that points to a folder outside it. The
+The function returned `$false` for `..\secret.txt` and for an absolute path outside the root. It
+did the same for a file in a sibling folder whose name starts with the name of the root. This was
+measured on Windows with PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1.
+
+The next measurement used a junction inside the root that points to a folder outside it. The
 comparison alone answered that `<junction>\a.txt` is inside the root. A file written to that path
 was created in the other folder.
 

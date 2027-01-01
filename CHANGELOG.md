@@ -488,6 +488,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   a file with `-Force`, and the README now says so and names the three files that it never
   replaces. The warning for a file that the installer did not replace no longer says that the
   installer did not install the file.
+- PRQ-33 forbade an edit of each installed file, also of the attribution file, which the project
+  must complete (DOC-18). The rule now has the exception for a file that belongs to the project.
+  Its note did not name the Pester guides and the skills, which an update also replaces. The note
+  now lists the three marks of a file that an update replaces, and the files that no update
+  replaces. A test compares the note with what a second installation replaces.
 
 ## [2.1.0] - 2026-12-22
 

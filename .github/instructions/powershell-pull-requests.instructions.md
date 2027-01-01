@@ -59,7 +59,7 @@ They match the history of those repositories, so a new pull request reads like t
 - **PRQ-32** When the signature of a public function changed, update the help Markdown of the
   function under `docs/`.
 - **PRQ-33** In a repository that installs these standards, you MUST NOT edit the installed files.
-  Change them in the standards repository.
+  Change them in the standards repository. A file that belongs to the project is the exception.
 - **PRQ-34** When a check fails and you cannot correct it, open the pull request as a draft. Name
   the check in the body.
 - **PRQ-35** When a change applies a layout or length rule across existing code, say under
@@ -107,11 +107,11 @@ paragraph or a list item. In a Markdown file of a repository, it joins the lines
 wrapped like those files thus becomes short broken lines after you post it.
 
 This was measured on 2026-11-18 with GitHub's Markdown API. `gfm` mode, which renders a comment,
-gave one `<br>` for each wrapped line. `markdown` mode, which renders a file, gave none. GitHub
-showed a description that was wrapped at 100 columns with 67 such breaks.
+gave one `<br>` for each wrapped line. `markdown` mode, which renders a file, gave none. A
+description that was wrapped at 100 columns had 67 such breaks.
 
-**PRQ-20, PRQ-21.** Commit messages and pull requests are permanent records. Reviewers and
-maintainers who never saw the conversation that produced the change read these records months later.
+**PRQ-20, PRQ-21.** Commit messages and pull requests are permanent records. People who never saw
+the conversation read them months later.
 
 - Write "Adds", "Fixes", "The gate now fails when". Do not write "as discussed", "you asked",
   "I noticed", "let me know", or "we decided".
@@ -122,10 +122,15 @@ maintainers who never saw the conversation that produced the change read these r
 
 As a quick check, imagine the text in a changelog. If it reads oddly there, rewrite it.
 
-**PRQ-33.** Each file that the standards install has a "Generated from" notice or a name that starts
-with `powershell-`. The next update replaces these files. A repository that has
-`.github/workflows/sync-copilot-standards.yml` installs these standards, and each run of that
-workflow replaces the installed files.
+**PRQ-33.** The next update replaces each installed file. It has one of these marks:
+
+- A "Generated from" notice.
+- A name, or a folder in its path, that starts with `powershell-`.
+- A path under `.github/instructions/pester-supporting-docs/`.
+
+No update replaces `.github/powershell-attribution.md`, or a file of the credential scan without a
+notice. A repository that has `.github/workflows/sync-copilot-standards.yml` installs these
+standards, and each run of that workflow replaces the installed files.
 
 **PRQ-35.** A check for line length or synopsis length also passes for text that was cut until it
 fit. Compare each text that the change shortened with what it said before. Such a text is, for

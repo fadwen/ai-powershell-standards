@@ -240,8 +240,8 @@ Write-Verbose "${computer}: retry $($state.Attempt) of $maximumAttempts"
 ```
 
 **STY-22.** 100 concatenations take less than a millisecond with `+=` and with `StringBuilder`. For
-10,000 lines of about 45 characters, `+=` takes at least ten times as long as `StringBuilder` or
-`-join`. The cost of `+=` grows with the length of the string.
+10,000 lines, `+=` takes at least ten times as long as `StringBuilder` or `-join`. The cost of `+=`
+grows with the length of the string.
 
 **STY-23.** This was measured on PowerShell 7.6 and Windows PowerShell 5.1.
 `Write-Output ('{0} items' + ' found') -f 5` returns three objects, the unformatted text, `-f`, and
