@@ -261,6 +261,24 @@ Describe 'Invoke-FolderSizeReport.ps1' -Tag 'Integration' -Skip:(-not $canRun) {
             $ownLogText.Contains('Measuring 1 folder(s).') | Should-BeFalse
             $ownLogText.Contains('Could not measure') | Should-BeFalse
         }
+
+        It 'Has it off at each message that the script and its function write' {
+            # The files of the own log do not show this on Windows PowerShell 5.1, which writes none
+            # for these messages. The state at each message shows it on each version.
+            $states = [System.Collections.Generic.List[bool]]::new()
+            Mock -CommandName Write-PSFMessage -MockWith {
+                $states.Add((Get-PSFLoggingProvider -Name filesystem).Enabled)
+            }
+            $stateLogFolder = Join-Path -Path $TestDrive -ChildPath 'state-logs'
+            Set-PSFLoggingProvider -Name filesystem -Enabled $true -Wait
+            try {
+                $null = & $scriptPath -LiteralPath $reportFolder -LogDirectory $stateLogFolder
+            } finally {
+                Set-PSFLoggingProvider -Name filesystem -Enabled $false -Wait
+            }
+
+            $states | Should-BeCollection @($false, $false)
+        }
     }
 
     Context 'When the script runs in its own process' {
@@ -298,7 +316,8 @@ Describe 'PSFramework''s own log after a block of tests' -Tag 'Integration' -Ski
             try {
                 $null = Get-Item -LiteralPath (Join-Path -Path $ownLogTarget -ChildPath 'absent') -ErrorAction Stop
             } catch [System.Management.Automation.ItemNotFoundException] {
-                # Windows PowerShell 5.1 writes only an error to the own log, so the test has one.
+                # Windows PowerShell 5.1 writes only a message with an error record to the own log, so
+                # this message has one. The code of the sample does not pass -ErrorRecord.
                 Write-PSFMessage -Level Error -Message 'Failed while the own log was off.' -ErrorRecord $_ 3>$null
             }
             & $restoreOwnLog -WasEnabled $true
