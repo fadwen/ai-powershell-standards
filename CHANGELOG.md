@@ -321,6 +321,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The sync workflow that the installer adds pins `peter-evans/create-pull-request` at v8.1.5, by the
   commit of that tag. It pinned v8.1.4. A project gets the new pin when it updates its workflow
   file.
+- The credential scan runs trufflehog 3.101.0, pinned by the SHA-256 of each of its six release
+  archives. A scan that the installer adds with `-IncludeCredentialScan trufflehog` gets the same
+  pin. Tests now measure each statement of the CI rules and of the `powershell-credential-scan`
+  skill about trufflehog in CI, on Linux, macOS, and Windows. They hold on 3.101.0 as written.
 
 ### Fixed
 

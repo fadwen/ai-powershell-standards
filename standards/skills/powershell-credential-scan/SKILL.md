@@ -21,7 +21,7 @@ Unless they are already loaded, read these files first:
 - `.github/instructions/powershell-security.instructions.md`.
 
 Each statement about a scanner below was measured with betterleaks 2.0.3, gitleaks 8.30.1, and
-trufflehog 3.100.1 on Linux, macOS, and Windows.
+trufflehog 3.101.0 on Linux, macOS, and Windows.
 
 ## Steps
 

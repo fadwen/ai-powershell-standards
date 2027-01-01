@@ -227,7 +227,7 @@ $scanners = @{
         }
     }
     trufflehog = @{
-        Version = '3.100.1'
+        Version = '3.101.0'
         ReleaseUri = 'https://github.com/trufflesecurity/trufflehog/releases/download/v{0}'
         Archive = 'trufflehog_{0}_{1}_{2}.{3}'
         Architecture = @{ X64 = 'amd64'; Arm64 = 'arm64' }
@@ -236,12 +236,12 @@ $scanners = @{
         IgnoreFile = '.trufflehogignore'
         ProbeRules = 'Github', 'Stripe'
         Hashes = @{
-            'darwin_amd64' = '928cb350c72861077e1e05cca1570513418c54ad22a4fd61141f9fc97634c62f'
-            'darwin_arm64' = 'baf7600403c029adcaabbc7efd262c5e26b7c654fb88d7334eb56682aaa2f000'
-            'linux_amd64' = 'b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69'
-            'linux_arm64' = '017b4f2124199c164579caff85c07839be1c79f6e5908b0f1dd3bccc775c6452'
-            'windows_amd64' = 'c09bf4660d3d38adb270932bb5cd58ee572867b315cf70dccfe3d217654016ea'
-            'windows_arm64' = 'cc7014d631b900836db8fc0892aa4dd4dc5a8674240ecc50185d740948935ed4'
+            'darwin_amd64' = '029a4f24b93f0c5e4854ca47ca9ddbfb28f86d28647ab1e28d6ab4a230cbe5f0'
+            'darwin_arm64' = 'd6877745ab92dfec44e80b56c88e32c0605997e680daaf161c1c88200e6a5a8c'
+            'linux_amd64' = '6e23e5a51c4be627243c31300c3b00f0aa8582d8de691c6be1d0a0b4e4108b67'
+            'linux_arm64' = '24238c8ce1fd697755db00a229378c629e1f99bef43649e26632e845c3dcf0ea'
+            'windows_amd64' = 'e14480f3e45136492a464129217e9551bc656ae56fdca553b237b1cc6a09fbdd'
+            'windows_arm64' = 'd5ea91fb2fc700ed76300b6c734de936418b0bbdbf1de70b89ac6b5205bd6484'
         }
     }
 }
