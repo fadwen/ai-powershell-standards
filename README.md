@@ -85,7 +85,7 @@ Path                                                      Status
 .github/instructions/powershell-style.instructions.md     Installed
 .github/instructions/powershell-functions.instructions.md Installed
 ...
-.agents/skills/powershell-credential-scan/SKILL.md        Installed
+.agents/skills/powershell-writing/SKILL.md                Installed
 .github/powershell-attribution.md                         Installed
 ```
 
