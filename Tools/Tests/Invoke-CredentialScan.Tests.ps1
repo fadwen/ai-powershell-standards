@@ -2341,6 +2341,31 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $result.Values.Count | Should-Be 1500
         }
 
+        It 'MEASUREMENT of the share of random values' {
+            $version = & $executables['trufflehog'] --version 2>&1
+            Write-Host "SHARE version $version"
+            & $executables['trufflehog'] filesystem --help 2>&1 | Select-String -Pattern 'verif' |
+                ForEach-Object { Write-Host "SHARE help $_" }
+            foreach ($run in 1..4) {
+                foreach ($kind in 'stripe', 'github') {
+                    $lines = foreach ($index in 1..1500) {
+                        $bytes = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(96)
+                        $text = [System.Convert]::ToBase64String($bytes) -replace '[^A-Za-z0-9]', ''
+                        if ($kind -eq 'stripe') {
+                            'key: ' + 'sk_' + 'live_' + $text.Substring(0, 32)
+                        } else {
+                            'token: ' + 'gh' + 'p_' + $text.Substring(32, 36)
+                        }
+                    }
+                    $path = & $newValueFile -Lines $lines
+                    $result = & $invokeTrufflehog -Arguments 'filesystem', $path
+                    $all = & $invokeTrufflehog -Arguments 'filesystem', $path, '--results=verified,unverified,unknown,filtered_unverified'
+                    Write-Host "SHARE run $run $kind omitted $(1500 - $result.Values.Count), with filtered $(1500 - $all.Values.Count)"
+                }
+            }
+            1 | Should-Be 1
+        }
+
         It 'Does not report <Form> after a name such as $password' -ForEach @(
             @{ Form = 'a quoted word'; Value = 'qwerty' }
             @{ Form = 'a quoted random value'; Value = $null }
