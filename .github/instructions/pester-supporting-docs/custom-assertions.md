@@ -41,8 +41,8 @@ the first function, they also omit the suppression that "No Process Block" below
 function Assert-BeValidSemVer {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
         'PSUseProcessBlockForPipelineCommand', '',
-        Justification = 'Pester gives the whole pipeline in $Input only in the end block, so the
-        body runs there once. A process block would run it for each piped item.')]
+        Justification = 'New-ShouldAssertion reads the whole pipeline from $Input, which has it only
+        in the end block. A process block would run the body for each piped item.')]
     [CmdletBinding()]
     param(
         [Parameter(Position = 0, ValueFromPipeline)]

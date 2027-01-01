@@ -111,10 +111,26 @@ column is what that person needs first.
 | --- | --- | --- | --- |
 | A secret, or the execution of a command | Critical | High | Medium |
 | The data of another person, or a change to that data | High | Medium | Medium |
-| Information about the system only | Medium | Low | Low |
+| Information only | Medium | Low | Low |
 
-When a finding fits two rows, use the row that gives the higher tier. In the reason, name the row
-and the column.
+The columns mean this:
+
+- "Needs nothing": a person who has no credential can do it. A person on the network path and a
+  reader of a public repository are such persons.
+- "Needs an account": the person must first sign in, to the service that the code calls or to a
+  private repository.
+- "Needs access to the computer": the person must first have a session on the computer that runs
+  the code, or be able to read its files.
+
+When the problem starts with input, the column is what a person needs to supply that input.
+
+When a finding fits two rows or two columns, use the one that gives the higher tier. In the reason,
+name the row and the column.
+
+Some findings give a person none of these things. Examples are a lookup that discards its error
+(STY-52), a prompt in unattended code (SEC-05), and a missing limit (SEC-16, SEC-51). Such a finding
+is Medium when the code can then remove or change data that it must keep. Otherwise, it is Low. In
+the reason, say which of the two applies.
 
 State the overall risk, which is the highest tier that you found (SEC-42). Say which inputs you traced
 and which you did not.
