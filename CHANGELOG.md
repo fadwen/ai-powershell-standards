@@ -296,7 +296,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   console no longer shows.
 - A rule that has none of the words MUST, SHOULD, and MAY is a requirement, and the core says so.
   The report of the `powershell-review` skill puts a finding of such a rule in its first group. The
-  heading of that group is now "Defects and requirements".
+  heading of that group is now "Defects and requirements". `Tools/Test-StandardsCompliance.ps1`
+  reports a finding of STY-07, which is such a rule, with the severity Error and no longer Warning.
 - DOC-18: a value that the user gives for the author, the company, or the copyright holder comes
   before the value of the attribution file. The note on the manifest in the module rules says the
   same.
