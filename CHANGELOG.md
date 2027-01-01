@@ -520,7 +520,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   repository stays in the file scan.
 - Two worktrees stay in the file scan. One is a worktree without a branch whose commit no branch
   and no tag has. A scanner that reads a clone does not read that commit in the history. The other
-  is a worktree whose folder was deleted and that git still lists.
+  is a worktree whose folder was deleted and that git still lists. The checkout nearest to a file
+  decides. Each of these, and a clone or a submodule, is thus read also inside a worktree that is
+  left out.
 
 ## [2.1.0] - 2026-12-22
 
