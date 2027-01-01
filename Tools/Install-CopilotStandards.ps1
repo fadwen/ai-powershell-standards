@@ -25,11 +25,18 @@ the standards from its rules folder.
 
 The script writes each of the four files with a line that starts with 'Generated from'. It takes a
 file that has the line for one that it installed. A project that changes its copy removes the line,
-and the script then keeps the copy.
+and the script then keeps the copy. In the analyzer settings and the sync workflow, the line is the
+first line of the file, and the script looks for it only there.
 
 A project that has the analyzer settings with that line gets each later version of them, with or
 without IncludeAnalyzerSettings. The script replaces the sync workflow only when IncludeSyncWorkflow
 is given. Without it, a warning says that the sync workflow of the project is not the current one.
+The warning comes for a sync workflow without the line too, and then names -Force.
+
+The script keeps four values of a sync workflow that is already there. They are STANDARDS_REPO,
+STANDARDS_REF, and STANDARDS_AGENTS under env, and the cron line of the schedule. The script writes
+them into the text that it installs. A copy that differs from the current one only in these values
+is current.
 
 .github/powershell-attribution.md lists the author details that agents write into new code. The
 script creates it when it is missing, and never changes it afterwards, also not with -Force. Thus
@@ -73,7 +80,9 @@ installation again from the standards repository, and opens a pull request when 
 .PARAMETER IncludeCredentialScan
 Also installs a credential scan that runs the named scanner: betterleaks, gitleaks, or trufflehog.
 The workflow runs on each pull request and on each push to main, so it uses the CI time of the
-project from then on. Without this parameter, the script adds no scan.
+project from then on. Without this parameter, the script adds no scan. The script does not change
+the scanner of a workflow that is already there. When that workflow runs another scanner, a warning
+names both. To change the scanner, change the three values under env in the workflow.
 
 .PARAMETER RemoveLegacyFiles
 Removes the files that versions before 2.0 installed or mirrored:
@@ -201,6 +210,40 @@ $testInstalledText = {
     $Text.Contains($generatedMarker)
 }
 
+# The analyzer settings and the sync workflow have the marker in their first line, and a project
+# removes that line to keep its copy. The marker in a later line does not mark such a file: a
+# project that takes the file over can say in a comment where the file came from.
+$testMarkedFirstLine = {
+    param([string]$Text)
+
+    $firstLine = ($Text -split "`n", 2)[0]
+    $firstLine.StartsWith("# $generatedMarker", [System.StringComparison]::Ordinal)
+}
+
+# The sync workflow tells the project to set the three values under env, and a project can change
+# the schedule. The script writes the values of the project's copy into the current text before
+# it compares the two and before it writes. A configured copy is then current, and an update
+# keeps the configuration.
+$syncSettingPattern = '(?m)^(?<name>  STANDARDS_(?:REPO|REF|AGENTS): |    - cron: )(?<value>[^\n]*)$'
+$setSyncSetting = {
+    param([string]$Text, [string]$ProjectText)
+
+    $projectValues = @{}
+    foreach ($setting in [regex]::Matches($ProjectText, $syncSettingPattern)) {
+        $projectValues[$setting.Groups['name'].Value] = $setting.Groups['value'].Value
+    }
+    $keepValue = [System.Text.RegularExpressions.MatchEvaluator] {
+        param($setting)
+
+        $name = $setting.Groups['name'].Value
+        if ($projectValues.ContainsKey($name)) {
+            return $name + $projectValues[$name]
+        }
+        $setting.Value
+    }
+    [regex]::Replace($Text, $syncSettingPattern, $keepValue)
+}
+
 # The script installs the core once. GitHub Copilot reads its own file and AGENTS.md, and the Claude
 # Code rules import the Copilot file, so that file contains the core whenever either agent is
 # selected and AGENTS.md then only points to it. The Copilot file cannot contain the core when the
@@ -268,6 +311,7 @@ $optionalFiles = @(
         Requested = [bool]$IncludeAnalyzerSettings
         # A project that has the settings keeps getting them, as it does the scan script.
         FollowsInstalledCopy = $true
+        KeepsSettings = $false
         Switch = 'IncludeAnalyzerSettings'
     }
     @{
@@ -277,34 +321,56 @@ $optionalFiles = @(
         # The sync workflow runs this script without the switch. The pull request of the sync is
         # made with the token of the workflow run, and that token cannot change a workflow file.
         FollowsInstalledCopy = $false
+        KeepsSettings = $true
         Switch = 'IncludeSyncWorkflow'
     }
 )
 foreach ($optionalFile in $optionalFiles) {
     $optionalPath = Join-Path -Path $projectRoot -ChildPath $optionalFile.Destination
-    $installedText = $null
+    $projectText = $null
     if (Test-Path -LiteralPath $optionalPath -PathType Leaf) {
-        $candidateText = [System.IO.File]::ReadAllText($optionalPath).Replace("`r`n", "`n")
-        if (& $testInstalledText -Text $candidateText) {
-            $installedText = $candidateText
-        }
+        $projectText = [System.IO.File]::ReadAllText($optionalPath).Replace("`r`n", "`n")
     }
+    $isInstalledCopy = $null -ne $projectText -and (& $testMarkedFirstLine -Text $projectText)
 
-    # A project that did not ask for the file and has no installed copy needs nothing of it, so
-    # the source is not read then.
-    if (-not $optionalFile.Requested -and $null -eq $installedText) {
+    # The script compares each sync workflow of the project with the current one, also a copy
+    # without the line: an earlier version of this script wrote none, and neither does a copy
+    # made by hand. Analyzer settings without the line are the project's own and are not read.
+    $isCompared = $isInstalledCopy -or ($null -ne $projectText -and -not $optionalFile.FollowsInstalledCopy)
+
+    # A project that did not ask for the file and has no such copy needs nothing of it, so the
+    # source is not read then.
+    if (-not $optionalFile.Requested -and -not $isCompared) {
         continue
     }
 
     $optionalSourcePath = Join-Path -Path $standardsRoot -ChildPath $optionalFile.Source
     $optionalSourceText = [System.IO.File]::ReadAllText($optionalSourcePath).Replace("`r`n", "`n")
+    if ($optionalFile.KeepsSettings -and $null -ne $projectText) {
+        $optionalSourceText = & $setSyncSetting -Text $optionalSourceText -ProjectText $projectText
+    }
     $optionalText = "$optionalNotice`n`n$optionalSourceText"
-    if ($optionalFile.Requested -or $optionalFile.FollowsInstalledCopy) {
-        $plan.Add(@{ Text = $optionalText; Destination = $optionalFile.Destination; Owner = 'Project' })
-    } elseif (-not [string]::Equals($installedText, $optionalText, [System.StringComparison]::Ordinal)) {
+    if ($optionalFile.Requested -or ($optionalFile.FollowsInstalledCopy -and $isInstalledCopy)) {
+        $plan.Add(@{
+                Text = $optionalText
+                Destination = $optionalFile.Destination
+                Owner = 'Project'
+                MarkedByFirstLine = $true
+            })
+        continue
+    }
+
+    # A copy without the line is current when it has the text of the template.
+    $currentText = if ($isInstalledCopy) { $optionalText } else { $optionalSourceText }
+    if (-not [string]::Equals($projectText, $currentText, [System.StringComparison]::Ordinal)) {
         $current = "$($manifest.Name) $($manifest.Version)"
         $outdated = "'$($optionalFile.Destination)' differs from the file of $current."
-        $advice = "Run this script with -$($optionalFile.Switch) to update it."
+        $advice = if ($isInstalledCopy) {
+            "Run this script with -$($optionalFile.Switch) to update it."
+        } else {
+            $missingLine = "It does not have the line '$generatedMarker'."
+            "$missingLine Run this script with -$($optionalFile.Switch) -Force to replace it."
+        }
         Write-Warning "$outdated It was left unchanged. $advice"
     }
 }
@@ -357,11 +423,25 @@ if ($IncludeCredentialScan) {
     $workflowText = $workflowText.Replace('{{Sha256}}', $pin.Groups['hash'].Value)
     # The workflow is the project's from the first installation on, as the configuration is: a
     # later run never replaces the version and the hash that the project chose.
-    $plan.Add(@{
-            Text = $workflowText
-            Destination = '.github/workflows/credential-scan.yml'
-            Owner = 'Seed'
-        })
+    $scanWorkflow = '.github/workflows/credential-scan.yml'
+    $plan.Add(@{ Text = $workflowText; Destination = $scanWorkflow; Owner = 'Seed' })
+
+    # The run thus does not change the scanner of a workflow that is there. A caller who names
+    # another scanner is told so, because the project goes on running the one of the workflow.
+    $scanWorkflowPath = Join-Path -Path $projectRoot -ChildPath $scanWorkflow
+    if (Test-Path -LiteralPath $scanWorkflowPath -PathType Leaf) {
+        $scannerPattern = '(?m)^\s*SCANNER:\s*[''"]?(?<name>[A-Za-z0-9_-]+)'
+        $projectScanner = [regex]::Match([System.IO.File]::ReadAllText($scanWorkflowPath), $scannerPattern)
+        $scannerName = $projectScanner.Groups['name'].Value
+        $isSameScanner = [string]::Equals(
+            $scannerName, $IncludeCredentialScan, [System.StringComparison]::OrdinalIgnoreCase)
+        if ($projectScanner.Success -and -not $isSameScanner) {
+            $asked = "-IncludeCredentialScan names $IncludeCredentialScan"
+            $difference = "'$scanWorkflow' runs $scannerName, and $asked."
+            $advice = 'To change the scanner, change SCANNER, SCANNER_VERSION, and SCANNER_SHA256 under env in it.'
+            Write-Warning "$difference The workflow was left unchanged. $advice"
+        }
+    }
 }
 
 # The attribution file starts as the profile of the project's GitHub owner. GitHub owner names are
@@ -421,7 +501,11 @@ foreach ($entry in $plan) {
     $status = 'Installed'
     if (Test-Path -LiteralPath $destinationPath) {
         $destinationText = [System.IO.File]::ReadAllText($destinationPath).Replace("`r`n", "`n")
-        $installedByThisScript = & $testInstalledText -Text $destinationText
+        $installedByThisScript = if ($entry.ContainsKey('MarkedByFirstLine')) {
+            & $testMarkedFirstLine -Text $destinationText
+        } else {
+            & $testInstalledText -Text $destinationText
+        }
 
         $isSameText = [string]::Equals($destinationText, $sourceText, [System.StringComparison]::Ordinal)
         if ($entry.Owner -eq 'Seed' -or $isSameText) {

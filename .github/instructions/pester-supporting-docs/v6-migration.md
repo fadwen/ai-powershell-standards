@@ -46,8 +46,8 @@ Items 1 to 3 fail immediately on Pester 6. The other items change behavior, and 
    `Set-ItResult -Skipped` or `-Inconclusive`. To run a selection of tests, use tags or a filter.
 3. Check every `-ForEach` and `-TestCases` list that can be empty. An empty or `$null` list now
    fails discovery of the file (TST-30). Where an empty list is a correct result, TST-30 permits
-   `-AllowNullOrEmptyForEach` on that block. In each other case, correct the code that builds the
-   list, so that the list cannot be empty.
+   `-AllowNullOrEmptyForEach` on that block, with a comment above the block that says why. In each
+   other case, correct the code that builds the list, so that the list cannot be empty.
 4. Give every mock that has a `-ParameterFilter` a default mock beside it. A call that matches no
    filter no longer reaches the real command. The call throws.
 5. Make every test file self-contained (TST-02). Discovery and run now happen file by file.

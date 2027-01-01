@@ -48,8 +48,13 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
 
 3. Install the scan with the installer of the standards repository. Use a clone of that repository at the
    reference that the sync workflow of the project names (`STANDARDS_REPO` and `STANDARDS_REF`). Take
-   the agents of the project from `STANDARDS_AGENTS` in that workflow. When the project has no sync
-   workflow, use `main`, and ask the user which agents the project uses.
+   the agents of the project from `STANDARDS_AGENTS` in that workflow.
+
+   A project can have no sync workflow, or a workflow that does not name a value, as one from before
+   version 2.0. Then use `main` for the reference. For the agents, ask the user. In the question,
+   name each agent whose files of the standards the project has: `.github/skills/powershell-*` for
+   Copilot, `.claude/rules/powershell-standards` for Claude Code, and `.agents/skills/powershell-*`
+   for Codex.
 
    Pass the path of the project, the agents, and the scanner that the user chose. Here, the agents
    are Copilot and Claude Code, and the scanner is gitleaks:
@@ -59,8 +64,8 @@ trufflehog 3.100.1 on Linux, macOS, and Windows.
    ./Tools/Install-CopilotStandards.ps1 -ProjectPath '../MyModule' -Agent $agents -IncludeCredentialScan gitleaks
    ```
 
-   Without `-Agent`, the installer writes the files of all three agents. With fewer agents than the
-   earlier installation had, it removes the files of the others.
+   Do not run the installer without `-Agent`. It then writes the files of all three agents. With
+   fewer agents than the earlier installation had, it removes the files of the others.
 
    The installer writes these files:
    - `.github/scripts/Invoke-CredentialScan.ps1`. This script belongs to the standards, and later
@@ -134,6 +139,9 @@ The file scan does not report the files of a worktree of the repository that is 
 such as one under `.claude/worktrees/`. The history scan reads the branch of that worktree, and the
 "Omitted from this scan" warning names the folder. A file of the worktree that is in no commit is
 thus in no scan. The file scan still reports the files of a clone or a submodule inside the folder.
+
+Two worktrees stay in the file scan. One has no branch, and no branch and no tag has its commit.
+The other is a worktree whose folder was deleted, which git lists until `git worktree prune` runs.
 
 The fingerprint is the line that the ignore file takes:
 
