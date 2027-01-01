@@ -857,6 +857,77 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
             $result.Warnings[0] | Should-Be 'Omitted from this scan: nothing.'
         }
 
+        It 'Leaves out what <Scanner> reports in a worktree inside the repository' -ForEach $scannerCases {
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File '.claude/worktrees/one/README.md' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Problem | Should-BeNull
+            $result.Findings | Should-BeCollection -Count 0
+            $result.Warnings | Should-BeCollection -Count 1
+            $expected = 'Omitted from this scan: the files of the worktree(s) in .claude/worktrees/one,*'
+            $result.Warnings[0] | Should-BeLikeString $expected
+        }
+
+        It 'Still reports what <Scanner> finds beside a worktree' -ForEach $scannerCases {
+            # One of the two files is in a folder whose name starts as the name of the worktree.
+            $repository = & $newRepository
+            & $invokeGit -Path $repository -Arguments 'worktree', 'add', '--quiet', '--detach', 'work/one'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(
+                & $newItem -Rule 'github-pat' -File 'work/one/README.md' -Line 1
+                & $newItem -Rule 'github-pat' -File 'work/one-more/notes.txt' -Line 2
+                & $newItem -Rule 'github-pat' -File 'README.md' -Line 3
+            )
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $reported = @($result.Findings | ForEach-Object { $_.File } | Sort-Object)
+            $reported | Should-BeCollection @('README.md', 'work/one-more/notes.txt')
+            $result.Problem.Exception.Message | Should-BeLikeString "*$Scanner reported 2 value(s)*"
+        }
+
+        It 'Still reports what <Scanner> finds in a clone inside the repository' -ForEach $scannerCases {
+            $repository = & $newRepository
+            $clone = Join-Path -Path $repository -ChildPath 'vendor/other'
+            $null = New-Item -Path $clone -ItemType Directory
+            & $invokeGit -Path $clone -Arguments 'init', '--quiet', '--initial-branch', 'main'
+            & $addCommit -Path $clone -FileName 'notes.txt' -Lines 'notes' -Message 'first'
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.Files = @(& $newItem -Rule 'github-pat' -File 'vendor/other/notes.txt' -Line 1)
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Findings | Should-BeCollection -Count 1
+            $result.Findings[0].File | Should-Be 'vendor/other/notes.txt'
+            $result.Problem.Exception.Message | Should-BeLikeString "*$Scanner reported 1 value(s)*"
+        }
+
+        It 'Fails in a repository with a worktree when <Scanner> ends as for a finding and writes none' -ForEach @(
+            @{ Scanner = 'gitleaks'; ExitCode = 3 }
+            @{ Scanner = 'trufflehog'; ExitCode = 183 }
+        ) {
+            # The script leaves the findings below a worktree out only after it read them. A
+            # scanner that ends as for a finding and writes none still fails the scan.
+            $repository = & $newRepository
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+            $scenario = & $newScenario -Scanner $Scanner
+            $scenario.ExitCode.Files = $ExitCode
+            $standIn = & $newStandIn -Scenario $scenario
+
+            $result = & $invokeStandInScan -Scanner $Scanner -Repository $repository -StandIn $standIn
+
+            $result.Problem.Exception.Message | Should-BeLikeString '*The scan of the files failed.*'
+        }
+
         It 'Says how many fingerprints <IgnoreFile> names' -ForEach @(
             @{ Scanner = 'betterleaks'; IgnoreFile = '.betterleaksignore'; Entries = ('a' * 64), ('b' * 64) }
             @{
@@ -1488,6 +1559,29 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $second.Findings.Count | Should-Be 0
             $second.Warnings | Should-BeCollection -Count 1
             $second.Warnings[0] | Should-BeLikeString "Omitted from this scan:*$IgnoreFile*"
+        }
+
+        It 'Passes with <Scanner> when a worktree inside the repository has the files again' -ForEach @(
+            @{ Scanner = 'betterleaks'; IgnoreFile = '.betterleaksignore' }
+            @{ Scanner = 'gitleaks'; IgnoreFile = '.gitleaksignore' }
+            @{ Scanner = 'trufflehog'; IgnoreFile = '.trufflehogignore' }
+        ) {
+            # The worktree has merged.txt a second time, at a path that no fingerprint of gitleaks
+            # or of trufflehog names.
+            $repository = & $newLeakyRepository
+            $first = & $invokeRealScan -Scanner $Scanner -Repository $repository
+            $ignorePath = Join-Path -Path $repository -ChildPath $IgnoreFile
+            $fingerprints = @($first.Findings | ForEach-Object { $_.Fingerprint } | Sort-Object -Unique)
+            Set-Content -LiteralPath $ignorePath -Value $fingerprints -Encoding ascii
+            $worktree = 'worktree', 'add', '--quiet', '--detach', '.claude/worktrees/one'
+            & $invokeGit -Path $repository -Arguments $worktree
+
+            $second = & $invokeRealScan -Scanner $Scanner -Repository $repository
+
+            $second.Problem | Should-BeNull
+            $second.Findings.Count | Should-Be 0
+            $second.Warnings | Should-BeCollection -Count 1
+            $second.Warnings[0] | Should-BeLikeString '*the files of the worktree(s) in .claude/worktrees/one,*'
         }
     }
 

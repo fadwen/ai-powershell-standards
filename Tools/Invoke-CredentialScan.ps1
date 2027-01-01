@@ -25,6 +25,15 @@ trufflehog does not read what a merge commit itself added. betterleaks reads tha
 
 The history scan needs the whole history, so the script fails on a shallow clone.
 
+The file scan leaves out the files of a worktree of the repository that is inside its folder, such
+as one under .claude/worktrees. The history scan reads the branch of that worktree. Without the
+exception, the file scan reports the same value a second time, at a path that no entry of the
+ignore file names. The warning of the run names each such folder. Two things stay as they are:
+
+- A file of a worktree that is in no commit is in no scan.
+- A clone or a submodule inside the folder stays in the file scan, because the history scan does
+  not read its commits.
+
 The script reports a finding with its place and never with its value. It sends nothing that it finds
 to the service that the value seems to belong to. trufflehog runs with --no-verification, and
 betterleaks runs with --validate=false and --analyze=false.
@@ -266,6 +275,39 @@ if ($LASTEXITCODE -ne 0 -or $shallow -ne 'false') {
     $advice = 'In a workflow, check out with fetch-depth: 0.'
     throw "The clone does not have the whole history, so the scan would read a part of it. $advice"
 }
+
+# A worktree of this repository inside its folder has the files of a branch that the history scan
+# reads. The file scan reads the folder of the repository and all that is below it, so it would
+# report a value of that branch a second time, at a path that no entry of an ignore file names. The
+# script finds these folders here, and leaves the findings of the file scan below them out. A clone
+# or a submodule is not in this list: the history scan does not read its commits.
+$worktreeOutput = @(& git -C $repositoryRoot worktree list --porcelain 2>&1)
+if ($LASTEXITCODE -ne 0) {
+    $gitLine = "$($worktreeOutput | Select-Object -First 1)".Trim()
+    throw "git could not list the worktrees of '$repositoryRoot'. Exit code $LASTEXITCODE. git wrote: $gitLine"
+}
+$directorySeparator = [System.IO.Path]::DirectorySeparatorChar
+$rootPrefix = $repositoryRoot.TrimEnd($directorySeparator) + $directorySeparator
+# A path is a key that comes from git and from a scanner, so the comparison states its rule (STY-24).
+$pathComparison = if ($IsWindows) {
+    [System.StringComparison]::OrdinalIgnoreCase
+} else {
+    [System.StringComparison]::Ordinal
+}
+$worktreeFolders = @(
+    foreach ($line in $worktreeOutput) {
+        $text = "$line"
+        if (-not $text.StartsWith('worktree ', [System.StringComparison]::Ordinal)) {
+            continue
+        }
+        # git writes the path with forward slashes on Windows too.
+        $worktreePath = [System.IO.Path]::GetFullPath($text.Substring(9))
+        if ($worktreePath.StartsWith($rootPrefix, $pathComparison)) {
+            $worktreePath.Substring($rootPrefix.Length).Replace('\', '/').TrimEnd('/')
+        }
+    }
+)
+Write-Verbose "Worktrees inside the repository: $($worktreeFolders -join ', ')."
 
 # A path that the caller names must exist. The script uses a default only when the file is there.
 $resolveOptionalFile = {
@@ -717,6 +759,26 @@ try {
             }
         }
 
+        # The findings below a worktree are left out after each check of the exit code above, so
+        # that a report that the script could not read still fails the scan.
+        if ($Source -eq 'Files' -and $worktreeFolders.Count -gt 0) {
+            $keptFindings = [System.Collections.Generic.List[object]]::new()
+            foreach ($finding in $findings) {
+                $findingFile = ([string]$finding.File).Replace('\', '/') -replace '^\./', ''
+                $inWorktree = $false
+                foreach ($worktreeFolder in $worktreeFolders) {
+                    if ($findingFile.StartsWith("$worktreeFolder/", $pathComparison)) {
+                        $inWorktree = $true
+                        break
+                    }
+                }
+                if (-not $inWorktree) {
+                    $keptFindings.Add($finding)
+                }
+            }
+            $findings = $keptFindings
+        }
+
         @{ Findings = $findings; Failure = $failure; IgnoredCount = $ignoredCount }
     }
 
@@ -820,6 +882,10 @@ try {
     # omit the finding that it adds. Every run that completes says how much is omitted, so that a
     # list that grows shows in the log of the run.
     $leftOut = [System.Collections.Generic.List[string]]::new()
+    if ($worktreeFolders.Count -gt 0) {
+        $folders = $worktreeFolders -join ', '
+        $leftOut.Add("the files of the worktree(s) in $folders, whose branches the history scan reads")
+    }
     $countEntries = {
         param([string]$Path)
 

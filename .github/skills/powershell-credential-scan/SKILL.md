@@ -130,6 +130,11 @@ The scan reports a place and never a value. For each finding, it gives the rule,
 and a fingerprint. For a finding in the history, it also gives the commit. Look at the place itself.
 For the history, use `git show <commit>:<file>`.
 
+The file scan does not report the files of a worktree of the repository that is inside its folder,
+such as one under `.claude/worktrees/`. The history scan reads the branch of that worktree, and the
+"Omitted from this scan" warning names the folder. A file of the worktree that is in no commit is
+thus in no scan. The file scan still reports the files of a clone or a submodule inside the folder.
+
 The fingerprint is the line that the ignore file takes:
 
 - For gitleaks and trufflehog, it names the place.
