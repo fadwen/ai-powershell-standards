@@ -122,9 +122,15 @@ Things to know:
 
 - The core file tells an agent that does not load the topic rules automatically to read them. Thus
   the installer installs the topic rules under `.github/instructions/` for each agent.
-- The installer never replaces a file that your project wrote. When the project has its own
-  `AGENTS.md` or `.github/copilot-instructions.md`, the installer does not change that file. A
-  warning says how to connect the file to the standards.
+- The installer replaces a file that your project wrote only with `-Force`. When the project has
+  its own `AGENTS.md` or `.github/copilot-instructions.md`, the installer does not change that
+  file. A warning says how to connect the file to the standards.
+- The installer never replaces three files, also not with `-Force`: `.github/powershell-attribution.md`,
+  the configuration of a credential scanner, and `.github/workflows/credential-scan.yml`.
+- The installer writes `PSScriptAnalyzerSettings.psd1` and the sync workflow with a first line that
+  starts with `# Generated from`. While a copy has that first line, a later installation replaces
+  it. To keep a change of your own, remove the line. The installer keeps the three values under
+  `env` and the schedule of a sync workflow that it replaces.
 - The installer installs the core rules in one file only, so that no agent loads them twice. It
   writes them to `.github/copilot-instructions.md`. GitHub Copilot reads that file, and a Claude
   Code rule imports it. Copilot also reads `AGENTS.md`, so that file is then a short pointer. Codex
@@ -268,8 +274,8 @@ No scanner is the default:
 | File | What it is | Who owns it |
 | --- | --- | --- |
 | `.github/scripts/Invoke-CredentialScan.ps1` | The scan. It downloads the scanner at a fixed version, checks the SHA-256 of the download, finds a planted value first, and then scans the history of every branch and tag and the files. It never writes a value that it finds, and each run that completes says how much the ignore file and the configuration omit. | The standards. A later installation or sync replaces it. |
-| `.github/workflows/credential-scan.yml` | Runs the scan on every pull request and every push to `main`. It names the version of the scanner and the hash of its archive, so the project decides when the scanner changes. | The project. The installer never replaces it. |
-| `.betterleaks.toml`, `.gitleaks.toml`, or `.trufflehog-exclude.txt` | The configuration of the chosen scanner. With the configuration for betterleaks, the scan does not report PowerShell expressions such as `$password = [System.Security.SecureString]::new()`. | The project. The installer never replaces it. |
+| `.github/workflows/credential-scan.yml` | Runs the scan on every pull request and every push to `main`. It names the version of the scanner and the hash of its archive, so the project decides when the scanner changes. | The project. The installer never replaces it, also not with `-Force`. |
+| `.betterleaks.toml`, `.gitleaks.toml`, or `.trufflehog-exclude.txt` | The configuration of the chosen scanner. With the configuration for betterleaks, the scan does not report PowerShell expressions such as `$password = [System.Security.SecureString]::new()`. | The project. The installer never replaces it, also not with `-Force`. |
 
 The first run in an existing repository usually reports placeholders in tests and samples. The
 `powershell-credential-scan` skill installs the scan and reads those findings one by one. The user

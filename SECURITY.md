@@ -86,15 +86,18 @@ supports `-WhatIf`:
 
   The scan script belongs to the standards. While the project has it, each later installation
   replaces it, with or without the parameter. The workflow and the configuration belong to the
-  project. That workflow downloads and runs the scanner in the CI of the consuming repository.
+  project, and the installer never replaces them. That workflow downloads and runs the scanner in
+  the CI of the consuming repository.
 - `-RemoveLegacyFiles` removes the files that earlier versions installed or mirrored. The mirrored
   `powershell-standards/` folder is one of them.
 - `-IncludeSyncWorkflow` installs the sync workflow.
 - Four of these files can be the project's own: `.github/copilot-instructions.md`, `AGENTS.md`,
   `PSScriptAnalyzerSettings.psd1`, and the sync workflow. `-Force` replaces each of them. Without
-  `-Force`, the installer replaces one of the first two only when an earlier installation wrote
-  it. It does not replace a changed copy of the other two, also when an earlier installation wrote
-  that copy. `-Force` never replaces the attribution file or the configuration of the scanner.
+  `-Force`, the installer replaces one of them only when an earlier installation wrote it. The
+  installer writes each with a line that starts with `Generated from`, and a copy without that line
+  is the project's own. It replaces the sync workflow only when `-IncludeSyncWorkflow` is given.
+- `-Force` never replaces the attribution file, the workflow of the credential scan, or the
+  configuration of the scanner.
 
 The installed sync workflow runs with `contents: write` and `pull-requests: write` in the consuming
 repository. It runs the installer and proposes the result as a pull request. It never pushes to the

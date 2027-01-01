@@ -8,7 +8,8 @@ name: Sync PowerShell standards
 #     -> "Allow GitHub Actions to create and approve pull requests"
 # Without it the job installs the files and then fails at the pull request step.
 #
-# Edit the three values under env to suit this repository.
+# Edit the three values under env to suit this repository. The installer keeps them, and the
+# cron line, when it replaces this file.
 
 on:
   schedule:
@@ -49,10 +50,20 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $agents = @($env:STANDARDS_AGENTS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-          $files = @(./.standards/Tools/Install-CopilotStandards.ps1 -ProjectPath . -Agent $agents -RemoveLegacyFiles)
+          $files = @(./.standards/Tools/Install-CopilotStandards.ps1 -ProjectPath . -Agent $agents -RemoveLegacyFiles -WarningVariable installWarnings)
           $files | Where-Object Status -NE 'Unchanged' | Format-Table -Property Status, Path -AutoSize
+          # A warning in the log of a scheduled run has no reader. Each one is thus also an
+          # annotation of the run, and a line in the pull request when the run opens one.
+          $warningLines = @($installWarnings | ForEach-Object { "$_".Replace("`r", ' ').Replace("`n", ' ') })
+          $warningLines | ForEach-Object { "::warning title=PowerShell standards::$_" }
           $manifest = Import-PowerShellDataFile -LiteralPath ./.standards/standards/manifest.psd1
-          "version=$($manifest.Version)" >> $env:GITHUB_OUTPUT
+          $delimiter = "warnings-$([guid]::NewGuid().ToString('N'))"
+          $output = @("version=$($manifest.Version)", "warnings<<$delimiter")
+          if ($warningLines.Count -gt 0) {
+              $output += 'The installer wrote these warnings:', ''
+              $output += $warningLines | ForEach-Object { "- $_" }
+          }
+          $output + $delimiter >> $env:GITHUB_OUTPUT
           Remove-Item -LiteralPath ./.standards -Recurse -Force
 
       - name: Open pull request
@@ -66,9 +77,11 @@ jobs:
             Automated update from `${{ env.STANDARDS_REPO }}` at `${{ env.STANDARDS_REF }}`,
             standards version ${{ steps.install.outputs.version }}.
 
+            ${{ steps.install.outputs.warnings }}
+
             The files in this pull request are generated. Do not edit them here: a change made in
             this repository is overwritten by the next run. Propose it in the standards repository
             instead.
 
-            This repository's own `AGENTS.md` and `.github/copilot-instructions.md`
-            are replaced only if an earlier installation wrote them.
+            This repository's own `AGENTS.md`, `.github/copilot-instructions.md`, and
+            `PSScriptAnalyzerSettings.psd1` are replaced only if an earlier installation wrote them.

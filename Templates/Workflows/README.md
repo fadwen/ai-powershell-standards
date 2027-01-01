@@ -16,7 +16,20 @@ pull request when a file changed.
 ```
 
 You can also copy the file by hand to `.github/workflows/sync-copilot-standards.yml` in the project.
-The installer never replaces a workflow file that is already there.
+
+The installer writes the file with a first line that starts with `# Generated from`. While the file
+has that first line, a later run with `-IncludeSyncWorkflow` replaces it. To keep a change of your
+own, remove the line. The installer then replaces the file only with `-Force`. A copy that you made
+by hand, or that an earlier version of the installer wrote, has no such line.
+
+The installer keeps the configuration of a file that it replaces: the three values under `env` and
+the `cron` line. A file that differs from the current one only in them is current.
+
+The sync does not update its own workflow file. When the file of the project differs from the
+current one, each run of the installer writes a warning that says so. It does so with or without
+the first line. The workflow shows each warning of the installer as an annotation of its run. It also writes
+the warnings into the pull request that it opens. To update the file, run the command above again,
+with `-Force` for a file without the line.
 
 ### Enable the repository setting first
 
@@ -76,9 +89,15 @@ hand.
 ```
 
 The installer writes the workflow, the scan script, and the configuration of the scanner from
-[Templates/CredentialScan](../CredentialScan). It installs none of them without the parameter, and
-it never replaces a workflow or a configuration that the project already has. The scan script is the
-exception. It belongs to the standards, and each later installation or sync replaces it.
+[Templates/CredentialScan](../CredentialScan). It installs none of them without the parameter. It
+never replaces a workflow or a configuration of the scan that the project already has, also not with
+`-Force`. The scan script is the exception. It belongs to the standards, and each later installation
+or sync replaces it.
+
+The installer thus does not change the scanner of a workflow that is there. When
+`-IncludeCredentialScan` names another scanner than the workflow runs, a warning names both. To
+change the scanner, change the three values below in the workflow. Then run the installer with the
+new scanner, which adds its configuration.
 
 ### Configuration
 
