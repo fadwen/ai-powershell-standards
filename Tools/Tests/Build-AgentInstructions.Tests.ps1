@@ -534,6 +534,30 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             }
         }
 
+        It 'Answers <Answer> without an error for <Place> with the function of the SEC-12 sample' -ForEach @(
+            @{ Place = 'a relative path in a sibling'; Parts = '..', 'root2', 'b.txt'; Answer = $false }
+            @{ Place = 'a full path in a sibling'; Base = '<parent>'; Parts = 'root2', 'b.txt'; Answer = $false }
+            @{ Place = 'a full path above the root'; Base = '<parent>'; Parts = , 'secret.txt'; Answer = $false }
+            @{ Place = 'a full path in the root'; Base = '<root>'; Parts = 'reports', 'b.txt'; Answer = $true }
+        ) {
+            # The name of the sibling folder starts with the name of the root. The root is compared
+            # with the separator at its end: as text, '<parent>/root2/b.txt' starts with
+            # '<parent>/root' too.
+            $childPath = switch ($Base) {
+                '<parent>' { Split-Path -Path $root -Parent }
+                '<root>' { $root }
+                default { $null }
+            }
+            foreach ($part in $Parts) {
+                $childPath = if ($childPath) { Join-Path -Path $childPath -ChildPath $part } else { $part }
+            }
+
+            $output = @(Test-PathInRoot -Root $root -ChildPath $childPath -ErrorAction Continue 2>&1)
+
+            $output | Should-BeCollection -Count 1
+            $output[0] | Should-Be $Answer
+        }
+
         It 'Refuses a symbolic link to a file with the function of the SEC-12 sample' {
             $link = Join-Path -Path $root -ChildPath 'link.txt'
             $target = Join-Path -Path $outside -ChildPath 'target.txt'

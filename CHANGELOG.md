@@ -535,6 +535,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the account. A block of tests disabled that log and enabled it again at its end, and the log then
   wrote what the tests had sent. Each block now calls `Wait-PSFMessage` before it enables the log
   again. The `powershell-logging` skill says so, and a test guards it.
+- No test failed when the SEC-12 sample compared a path with a root without its last separator. Such
+  a comparison takes the folder `root2` for a part of `root`. A test now has that case, and the case
+  of a full path outside the root.
 
 ## [2.1.0] - 2026-12-22
 
