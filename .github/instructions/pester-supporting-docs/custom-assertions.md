@@ -34,10 +34,15 @@ A custom assertion gets what the built-in ones have:
 
 ## The Shape
 
-The functions in this guide omit comment-based help to stay short. A real one has it (DOC-01).
+The functions in this guide omit comment-based help to stay short. A real one has it (DOC-01). After
+the first function, they also omit the suppression that "No Process Block" below describes.
 
 ```powershell
 function Assert-BeValidSemVer {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseProcessBlockForPipelineCommand', '',
+        Justification = 'New-ShouldAssertion reads the whole pipeline from $Input, which has it only
+        in the end block. A process block would run the body for each piped item.')]
     [CmdletBinding()]
     param(
         [Parameter(Position = 0, ValueFromPipeline)]
@@ -47,10 +52,10 @@ function Assert-BeValidSemVer {
     )
 
     $assert = New-ShouldAssertion -Caller $PSCmdlet -Actual $Actual -Buffer $Input
-    $Actual = $assert.Actual()
+    $value = $assert.Actual()
 
     $version = $null
-    $isVersion = [version]::TryParse($Actual, [ref]$version)
+    $isVersion = [version]::TryParse($value, [ref]$version)
     if (-not $isVersion -or $version.Build -lt 0 -or $version.Revision -ge 0) {
         $assert.Fail(
             'Expected a Major.Minor.Patch version,<because> but got <actual>.',
@@ -77,7 +82,8 @@ Three instructions cover most of the function:
    function, the value of its `-Actual`, and `$Input`. For a piped call, `-Actual` is `$null`. For a
    call with `-Actual`, `$Input` is empty. The helper determines which one the caller used.
 2. Read the value from `$assert.Actual()`, not from `$Actual`. The method handles the input as the
-   built-in assertions do.
+   built-in assertions do. Keep the value in a variable with another name, such as `$value`. A
+   variable MUST NOT have the name of a parameter (STY-16).
 3. For a pass, do nothing. The function ends and does not call `Fail()`.
 
 A custom assertion is the one place where a function reads the automatic variable `$Input`. The
@@ -88,6 +94,11 @@ function never assigns it (STY-13).
 Do not add a `process` block, although the parameter takes pipeline input. The body must run once,
 in the `end` block. The body of a function runs there when it names no blocks. Only there does
 `$Input` contain the whole pipeline.
+
+This is an exception to FUN-21, which requires a `process` block for such a parameter. It applies
+only to a function that calls `New-ShouldAssertion`. PSScriptAnalyzer reports the function with
+`PSUseProcessBlockForPipelineCommand`. Suppress that finding on the function, with a justification
+(DOC-23), as the first sample does.
 
 A `process` block causes no error, but it changes what the assertion does. The body runs once for
 each piped item. The hint then describes a collection that the assertion never saw.
@@ -206,7 +217,7 @@ $assert.Fail(
     'Expected at most 5 characters,<because> but <actual> has <Length>.',
     @{
         Because = $Because
-        Length = $Actual.Length
+        Length = $value.Length
         Hint = 'Rename the function rather than abbreviating the noun.'
     })
 ```
@@ -237,7 +248,7 @@ single value pass it as the -Actual argument instead of piping it, e.g. -Actual 
 it:
 
 ```powershell
-$Expected = $assert.EnsureScalar($Expected)
+$expectedValue = $assert.EnsureScalar($Expected)
 ```
 
 ```text
