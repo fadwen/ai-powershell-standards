@@ -36,6 +36,8 @@ ignore file names. The warning of the run names each such folder. These things s
 - A worktree whose folder was deleted stays in the file scan, also while git still lists it.
 - A clone or a submodule inside the folder stays in the file scan, because the history scan does
   not read its commits.
+- The checkout nearest to a file decides. A worktree, a clone, or a submodule that stays in the file
+  scan does so also inside a worktree that is left out.
 
 The script reports a finding with its place and never with its value. It sends nothing that it finds
 to the service that the value seems to belong to. trufflehog runs with --no-verification, and
@@ -282,7 +284,7 @@ if ($LASTEXITCODE -ne 0 -or $shallow -ne 'false') {
 # A worktree of this repository inside its folder has the files of a branch that the history scan
 # reads. The file scan reads the folder of the repository and all that is below it, so it would
 # report a value of that branch a second time, at a path that no entry of an ignore file names. The
-# script finds these folders here, and leaves the findings of the file scan below them out. A clone
+# script finds these folders here, and leaves the findings of the file scan in them out. A clone
 # or a submodule is not in this list: the history scan does not read its commits.
 #
 # Two worktrees stay in the file scan, because no history scan is sure to read them:
@@ -302,11 +304,13 @@ $pathComparison = if ($IsWindows) {
 } else {
     [System.StringComparison]::Ordinal
 }
+$pathComparer = [System.StringComparer]::FromComparison($pathComparison)
 # git writes one record for each worktree, and an empty line after it. The first word of a line
 # names what the line says: worktree, HEAD, branch, detached, bare, locked, or prunable.
 $worktreeRecords = [System.Collections.Generic.List[hashtable]]::new()
 $record = @{}
-foreach ($line in $worktreeOutput + '') {
+$worktreeLines = @($worktreeOutput | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+foreach ($line in $worktreeLines + '') {
     $text = "$line"
     if ($text.Length -eq 0) {
         if ($record.Count -gt 0) {
@@ -318,35 +322,43 @@ foreach ($line in $worktreeOutput + '') {
     $word, $rest = $text -split ' ', 2
     $record[$word] = "$rest"
 }
-$worktreeFolders = @(
-    foreach ($record in $worktreeRecords) {
-        if (-not $record.ContainsKey('worktree') -or $record.ContainsKey('prunable')) {
-            continue
-        }
-        # git writes the path with forward slashes on Windows too.
-        $worktreePath = [System.IO.Path]::GetFullPath($record['worktree'])
-        if (-not $worktreePath.StartsWith($rootPrefix, $pathComparison)) {
-            continue
-        }
-        if (-not $record.ContainsKey('branch')) {
-            if (-not $record.ContainsKey('HEAD')) {
-                continue
-            }
+# The worktrees that the file scan leaves out, and the ones that stay in it.
+$worktreeFolders = [System.Collections.Generic.HashSet[string]]::new($pathComparer)
+$scannedFolders = [System.Collections.Generic.HashSet[string]]::new($pathComparer)
+foreach ($record in $worktreeRecords) {
+    if (-not $record.ContainsKey('worktree')) {
+        continue
+    }
+    # git writes the path with forward slashes on Windows too.
+    $worktreePath = [System.IO.Path]::GetFullPath($record['worktree'])
+    if (-not $worktreePath.StartsWith($rootPrefix, $pathComparison)) {
+        continue
+    }
+
+    # A worktree has a .git file, and a clone has a folder with that name. git marks a worktree
+    # whose folder was deleted as prunable, but not when it is locked or when a clone is there now.
+    $gitFile = Join-Path -Path $worktreePath -ChildPath '.git'
+    $isRead = Test-Path -LiteralPath $gitFile -PathType Leaf -ErrorAction Stop
+    if ($isRead -and -not $record.ContainsKey('branch')) {
+        $isRead = $false
+        if ($record.ContainsKey('HEAD')) {
             # A branch or a tag that has the commit of the worktree, if there is one.
             $refArguments = 'for-each-ref', '--count=1', '--contains', $record['HEAD'], 'refs/heads', 'refs/tags'
-            $containing = @(& git -C $repositoryRoot @refArguments 2>&1)
+            $refOutput = @(& git -C $repositoryRoot @refArguments 2>&1)
             if ($LASTEXITCODE -ne 0) {
-                $gitLine = "$($containing | Select-Object -First 1)".Trim()
+                $gitLine = "$($refOutput | Select-Object -First 1)".Trim()
                 $failure = "Exit code $LASTEXITCODE. git wrote: $gitLine"
                 throw "git could not look for the commit of the worktree '$worktreePath'. $failure"
             }
-            if ($containing.Count -eq 0) {
-                continue
-            }
+            # git also writes a warning here, for example for a broken ref. It is not a ref.
+            $containing = @($refOutput | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+            $isRead = $containing.Count -gt 0
         }
-        $worktreePath.Substring($rootPrefix.Length).Replace('\', '/').TrimEnd('/')
     }
-)
+
+    $folder = $worktreePath.Substring($rootPrefix.Length).Replace('\', '/').TrimEnd('/')
+    $null = if ($isRead) { $worktreeFolders.Add($folder) } else { $scannedFolders.Add($folder) }
+}
 Write-Verbose "Worktrees inside the repository: $($worktreeFolders -join ', ')."
 
 # A path that the caller names must exist. The script uses a default only when the file is there.
@@ -799,16 +811,25 @@ try {
             }
         }
 
-        # The findings below a worktree are left out after each check of the exit code above, so
+        # The findings in a worktree are left out after each check of the exit code above, so
         # that a report that the script could not read still fails the scan.
         if ($Source -eq 'Files' -and $worktreeFolders.Count -gt 0) {
             $keptFindings = [System.Collections.Generic.List[object]]::new()
             foreach ($finding in $findings) {
                 $findingFile = ([string]$finding.File).Replace('\', '/') -replace '^\./', ''
+                # The checkout nearest to the file decides. A worktree that is left out can have
+                # inside it a worktree that stays in the scan, a clone, or a submodule. The history
+                # scan does not read the commits of those.
                 $inWorktree = $false
-                foreach ($worktreeFolder in $worktreeFolders) {
-                    if ($findingFile.StartsWith("$worktreeFolder/", $pathComparison)) {
-                        $inWorktree = $true
+                $folder = $findingFile
+                while (($end = $folder.LastIndexOf('/')) -gt 0) {
+                    $folder = $folder.Substring(0, $end)
+                    $inWorktree = $worktreeFolders.Contains($folder)
+                    if ($inWorktree -or $scannedFolders.Contains($folder)) {
+                        break
+                    }
+                    $gitItem = [System.IO.Path]::Combine($repositoryRoot, $folder, '.git')
+                    if (Test-Path -LiteralPath $gitItem -ErrorAction Stop) {
                         break
                     }
                 }
