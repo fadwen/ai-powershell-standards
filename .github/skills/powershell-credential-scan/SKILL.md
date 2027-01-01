@@ -140,6 +140,9 @@ such as one under `.claude/worktrees/`. The history scan reads the branch of tha
 "Omitted from this scan" warning names the folder. A file of the worktree that is in no commit is
 thus in no scan. The file scan still reports the files of a clone or a submodule inside the folder.
 
+Two worktrees stay in the file scan. One has no branch, and no branch and no tag has its commit.
+The other is a worktree whose folder was deleted, which git lists until `git worktree prune` runs.
+
 The fingerprint is the line that the ignore file takes:
 
 - For gitleaks and trufflehog, it names the place.

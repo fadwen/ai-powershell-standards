@@ -28,9 +28,12 @@ The history scan needs the whole history, so the script fails on a shallow clone
 The file scan leaves out the files of a worktree of the repository that is inside its folder, such
 as one under .claude/worktrees. The history scan reads the branch of that worktree. Without the
 exception, the file scan reports the same value a second time, at a path that no entry of the
-ignore file names. The warning of the run names each such folder. Two things stay as they are:
+ignore file names. The warning of the run names each such folder. These things stay as they are:
 
 - A file of a worktree that is in no commit is in no scan.
+- A worktree without a branch stays in the file scan when no branch and no tag has its commit. A
+  scanner that reads a clone of the repository does not read that commit in the history.
+- A worktree whose folder was deleted stays in the file scan, also while git still lists it.
 - A clone or a submodule inside the folder stays in the file scan, because the history scan does
   not read its commits.
 
@@ -281,6 +284,11 @@ if ($LASTEXITCODE -ne 0 -or $shallow -ne 'false') {
 # report a value of that branch a second time, at a path that no entry of an ignore file names. The
 # script finds these folders here, and leaves the findings of the file scan below them out. A clone
 # or a submodule is not in this list: the history scan does not read its commits.
+#
+# Two worktrees stay in the file scan, because no history scan is sure to read them:
+# - One without a branch whose commit is in no branch and no tag. Only the HEAD of that worktree
+#   reaches the commit, and a scanner that reads a clone of the repository does not get it.
+# - One that git still lists after its folder was deleted. The path can be a plain folder now.
 $worktreeOutput = @(& git -C $repositoryRoot worktree list --porcelain 2>&1)
 if ($LASTEXITCODE -ne 0) {
     $gitLine = "$($worktreeOutput | Select-Object -First 1)".Trim()
@@ -294,17 +302,49 @@ $pathComparison = if ($IsWindows) {
 } else {
     [System.StringComparison]::Ordinal
 }
+# git writes one record for each worktree, and an empty line after it. The first word of a line
+# names what the line says: worktree, HEAD, branch, detached, bare, locked, or prunable.
+$worktreeRecords = [System.Collections.Generic.List[hashtable]]::new()
+$record = @{}
+foreach ($line in $worktreeOutput + '') {
+    $text = "$line"
+    if ($text.Length -eq 0) {
+        if ($record.Count -gt 0) {
+            $worktreeRecords.Add($record)
+            $record = @{}
+        }
+        continue
+    }
+    $word, $rest = $text -split ' ', 2
+    $record[$word] = "$rest"
+}
 $worktreeFolders = @(
-    foreach ($line in $worktreeOutput) {
-        $text = "$line"
-        if (-not $text.StartsWith('worktree ', [System.StringComparison]::Ordinal)) {
+    foreach ($record in $worktreeRecords) {
+        if (-not $record.ContainsKey('worktree') -or $record.ContainsKey('prunable')) {
             continue
         }
         # git writes the path with forward slashes on Windows too.
-        $worktreePath = [System.IO.Path]::GetFullPath($text.Substring(9))
-        if ($worktreePath.StartsWith($rootPrefix, $pathComparison)) {
-            $worktreePath.Substring($rootPrefix.Length).Replace('\', '/').TrimEnd('/')
+        $worktreePath = [System.IO.Path]::GetFullPath($record['worktree'])
+        if (-not $worktreePath.StartsWith($rootPrefix, $pathComparison)) {
+            continue
         }
+        if (-not $record.ContainsKey('branch')) {
+            if (-not $record.ContainsKey('HEAD')) {
+                continue
+            }
+            # A branch or a tag that has the commit of the worktree, if there is one.
+            $refArguments = 'for-each-ref', '--count=1', '--contains', $record['HEAD'], 'refs/heads', 'refs/tags'
+            $containing = @(& git -C $repositoryRoot @refArguments 2>&1)
+            if ($LASTEXITCODE -ne 0) {
+                $gitLine = "$($containing | Select-Object -First 1)".Trim()
+                $failure = "Exit code $LASTEXITCODE. git wrote: $gitLine"
+                throw "git could not look for the commit of the worktree '$worktreePath'. $failure"
+            }
+            if ($containing.Count -eq 0) {
+                continue
+            }
+        }
+        $worktreePath.Substring($rootPrefix.Length).Replace('\', '/').TrimEnd('/')
     }
 )
 Write-Verbose "Worktrees inside the repository: $($worktreeFolders -join ', ')."
@@ -884,7 +924,7 @@ try {
     $leftOut = [System.Collections.Generic.List[string]]::new()
     if ($worktreeFolders.Count -gt 0) {
         $folders = $worktreeFolders -join ', '
-        $leftOut.Add("the files of the worktree(s) in $folders, whose branches the history scan reads")
+        $leftOut.Add("the files of the worktree(s) in $folders, whose commits the history scan reads")
     }
     $countEntries = {
         param([string]$Path)
