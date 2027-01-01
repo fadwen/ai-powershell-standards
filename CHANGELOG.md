@@ -308,7 +308,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   data guide, and the migration guide name the comment where they name the switch.
 - The `powershell-security-review` skill has a table that gives the tier of a finding whose tier
   the rules do not give. The tier follows from what a person gets from the problem and from what
-  that person needs first. Two reviews of the same code thus give the same tier.
+  that person needs first. The skill defines each column, and gives the tier of a finding that
+  fits no row. Two reviews of the same code thus give the same tier.
 
 ### Fixed
 
