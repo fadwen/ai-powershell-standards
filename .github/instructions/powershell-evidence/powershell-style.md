@@ -110,8 +110,9 @@ Each result was the same with and without strict mode.
 ## STY-40
 
 A loop added the numbers from 1 up to a limit to an array with `+=`, and to a `List[int]` with
-`Add()`. It ran with strict mode off, with `Set-StrictMode -Version Latest`, and inside functions. The
-times are in milliseconds, as the lowest and the highest of these runs:
+`Add()`. It ran with strict mode off, with `Set-StrictMode -Version Latest`, and inside functions.
+Each time is the median of three repetitions, in milliseconds. The table has the lowest and the
+highest median of these runs:
 
 | PowerShell | Elements | `+=` | `List.Add()` |
 | --- | --- | --- | --- |
@@ -125,8 +126,9 @@ times are in milliseconds, as the lowest and the highest of these runs:
 | 7.6.11 | 40,000 | 953 to 1,042 | 281 to 289 |
 | 5.1 | 40,000 | 29,929 to 36,136 | 2 |
 
-Assigning the output of the loop took at most 2 milliseconds in each row. The cost of `+=` grows faster
-than the number of elements on each version. An earlier measurement had `+=` more than ten times
+Assigning the output of the loop for 40,000 elements had a median of less than 8 milliseconds inside a
+function. One run at the top level of a script took up to 36 milliseconds. The cost of `+=` grows
+faster than the number of elements on each version. An earlier measurement had `+=` more than ten times
 slower than `List.Add()` for 40,000 elements on PowerShell 7.6. The reason for the difference was not
 determined.
 
@@ -173,10 +175,10 @@ A pipeline of `Where-Object` and `ForEach-Object` took 2.5 and 3.6 seconds where
 statement took 0.3 on both.
 
 A later measurement on PowerShell 7.7.1, PowerShell 7.6.11, and Windows PowerShell 5.1 had shorter
-times and the same order. It ran with strict mode off and with `Set-StrictMode -Version Latest`. The
-`foreach` statement took less than 0.05 seconds on each version. The comparison form took 0.34 to
-1.08 seconds, and the script block 0.39 to 1.54 seconds. The pipeline took 0.50 to 2.03 seconds where
-one `foreach` statement took less than 0.06.
+times and the same order. It ran with strict mode off and with `Set-StrictMode -Version Latest`, and
+each time is the median of three repetitions. The `foreach` statement took less than 0.05 seconds on
+each version. The comparison form took 0.34 to 1.08 seconds, and the script block 0.39 to 1.54
+seconds. The pipeline took 0.50 to 2.03 seconds where one `foreach` statement took less than 0.06.
 
 ## STY-50
 
