@@ -125,17 +125,13 @@ the worktrees that Claude Code makes. Add a pattern for a worktree that you keep
 place inside the folder.
 
 CI runs the gate on Windows, Linux, and macOS, and the tests of the installer on Windows PowerShell
-5.1. It also lints the Markdown, and scans the repository for credentials. Four of the six checks are
+5.1. It also lints the Markdown, and scans the repository for credentials. Five of the six checks are
 required for `main`. A pull request cannot merge until each of them passes, and the ruleset permits
 no bypass.
 
-The gate on macOS is not required while GitHub has too few macOS runners. GitHub often cancels the
-macOS job before the job starts. The run then shows as failed, but no test failed. Read the result
-of the macOS job when it has one.
-
-The tests of the installer on Windows PowerShell 5.1 are not required either
-([#298](https://github.com/fadwen/ai-powershell-standards/issues/298)). Correct a failure of that job
-before the merge all the same.
+The gate on macOS is the one that is not required, while GitHub has too few macOS runners. GitHub
+often cancels the macOS job before the job starts. The run then shows as failed, but no test failed.
+Read the result of the macOS job when it has one.
 
 The scan is `Tools/Invoke-CredentialScan.ps1`, the script that the repository ships. It runs in two
 ways:
