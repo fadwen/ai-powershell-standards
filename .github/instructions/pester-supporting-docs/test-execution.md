@@ -604,7 +604,9 @@ function Test-TestEnvironment {
     )
 
     $psVersion = $PSVersionTable.PSVersion
-    $pesterVersions = @((Get-Module -Name Pester -ListAvailable).Version)
+    # Each module is read in the pipeline. Member access on the whole result is an error under strict
+    # mode when no Pester is installed, and the check could not report that.
+    $pesterVersions = @(Get-Module -Name Pester -ListAvailable | ForEach-Object { $_.Version })
 
     $issues = @(
         # Pester 6 runs on Windows PowerShell 5.1 and on PowerShell 7.4 or later.

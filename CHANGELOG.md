@@ -550,6 +550,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   unless its `BeforeAll` sets it.
 - The Pester guides say where the error of a run without test files goes: to the information stream.
   The same is true for a configuration value that Pester rejects when the run starts.
+- The test runner of the execution guide says `Required module missing: Pester.` when no Pester is
+  installed. Before, its check of the environment ended with an error about the property `Version`.
 - Five notes gave a result without its condition, or gave a wrong one:
   - STY-52: under the error preference `Stop`, `2>$null` raises the error of a lookup. It hides the
     error only under `Continue`.
