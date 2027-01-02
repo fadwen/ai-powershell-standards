@@ -34,7 +34,7 @@ The versions of the scanners and the operating systems are those of the note. tr
 times on each of Linux, macOS, and Windows. Each time, it read 1,500 random values in the form of a
 Stripe key and 1,500 in the form of a GitHub token:
 
-- It left out 0 to 6 of the first and 1 to 6 of the second. It reported each of them with
+- It omitted 0 to 6 of the first and 1 to 6 of the second. It reported each of them with
   `filtered_unverified` among its `--results`.
 - With `code`, `user`, or `hash` in the value, in any letter case, it reported none of 100 values.
 - It reported each of 3,000 values in which no three letters stand together.

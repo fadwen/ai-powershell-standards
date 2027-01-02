@@ -1975,20 +1975,6 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $asked | Should-Be 3
         }
 
-        It 'Passes over a line with its marker when trufflehog runs by itself, and reports it when asked' {
-            $repository = & $newMarkedRepository -Marker 'trufflehog:ignore'
-            $target = 'file://' + $repository.Replace('\', '/')
-            $options = '--no-verification', '--no-update', '--json', '--fail'
-
-            $null = & $executables['trufflehog'] git $target @options 2>&1
-            $alone = $LASTEXITCODE
-            $null = & $executables['trufflehog'] git $target @options --no-ignore-tag 2>&1
-            $asked = $LASTEXITCODE
-
-            $alone | Should-Be 0
-            $asked | Should-Be 183
-        }
-
         It 'Applies the root .gitleaksignore when gitleaks <Command> is given another ignore file' -ForEach @(
             @{ Command = 'git' }
             @{ Command = 'dir' }
@@ -2294,6 +2280,17 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $result.Files -join ',' | Should-Be 'tagged.txt,unmerged.txt'
         }
 
+        It 'Passes over a line with its marker, and reports it when asked' {
+            $target = & $getGitTarget -Repository (& $newMarkedRepository -Marker 'trufflehog:ignore')
+
+            $alone = & $invokeTrufflehog -Arguments 'git', $target
+            $asked = & $invokeTrufflehog -Arguments 'git', $target, '--no-ignore-tag'
+
+            $alone.ExitCode | Should-Be 0
+            $asked.ExitCode | Should-Be 183
+            $asked.Files -join ',' | Should-Be 'now.txt,old.txt'
+        }
+
         It 'Reads the .git folder as files when it is given the folder that contains it' {
             $repository = & $newLeakyRepository
 
@@ -2317,28 +2314,36 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $text.Contains($value) | Should-BeTrue -Because 'the text output has the value'
         }
 
-        It 'Filters 100 values in the form of a <Kind> key that contain the word <Word>' -ForEach @(
-            foreach ($kind in 'github', 'stripe') {
-                foreach ($word in 'code', 'CODE', 'user', 'User', 'hash', 'hAsH') {
-                    @{ Kind = $kind; Word = $word }
-                }
-            }
+        It 'Filters 100 values in the form of a <Kind> key for each of six words that they contain' -ForEach @(
+            @{ Kind = 'github' }
+            @{ Kind = 'stripe' }
         ) {
-            # One value without the word shows that the scan read the file.
-            $lines = @(& $newKey -Kind $Kind)
-            $lines += foreach ($index in 1..100) {
-                $line = & $newKey -Kind $Kind
-                $line.Substring(0, $line.Length - 12) + $Word + $line.Substring($line.Length - 8)
+            $groups = foreach ($word in 'code', 'CODE', 'user', 'User', 'hash', 'hAsH') {
+                $wordLines = foreach ($index in 1..100) {
+                    $line = & $newKey -Kind $Kind
+                    $line.Substring(0, $line.Length - 12) + $word + $line.Substring($line.Length - 8)
+                }
+                @{ Word = $word; Lines = $wordLines }
             }
+            # One value without a word shows that the scan read the file.
+            $control = & $newKey -Kind $Kind
+            $path = & $newValueFile -Lines (@($control) + @($groups | ForEach-Object { $_.Lines }))
+            $getCounts = {
+                param([hashtable]$Result)
 
-            $path = & $newValueFile -Lines $lines
+                @($groups | ForEach-Object {
+                        "$($_.Word) $(& $countReported -Result $Result -Lines $_.Lines)"
+                    }) -join ', '
+            }
             $everyResult = '--results=verified,unverified,unknown,filtered_unverified'
 
             $result = & $invokeTrufflehog -Arguments 'filesystem', $path
             $withFiltered = & $invokeTrufflehog -Arguments 'filesystem', $path, $everyResult
 
-            & $countReported -Result $result -Lines $lines | Should-Be 1
-            & $countReported -Result $withFiltered -Lines $lines | Should-Be 101
+            & $countReported -Result $result -Lines $control | Should-Be 1
+            & $getCounts -Result $result | Should-Be 'code 0, CODE 0, user 0, User 0, hash 0, hAsH 0'
+            $expected = 'code 100, CODE 100, user 100, User 100, hash 100, hAsH 100'
+            & $getCounts -Result $withFiltered | Should-Be $expected
         }
 
         It 'Reports each of 1,500 values in the form of a <Kind> key in which no word fits' -ForEach @(
@@ -2361,11 +2366,14 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
                 $text = if ($Value) { $Value } else { [guid]::NewGuid().ToString('N') }
                 "`$password = '$text'"
             }
+            # One key that it reports shows that the scan read the file.
+            $control = & $newKey -Kind 'github'
 
-            $result = & $invokeTrufflehog -Arguments 'filesystem', (& $newValueFile -Lines $lines)
+            $result = & $invokeTrufflehog -Arguments 'filesystem', (& $newValueFile -Lines (@($control) + $lines))
 
-            $result.ExitCode | Should-Be 0
-            $result.Files.Count | Should-Be 0
+            $result.ExitCode | Should-Be 183
+            $result.Values.Count | Should-Be 1
+            & $countReported -Result $result -Lines $control | Should-Be 1
         }
     }
 
