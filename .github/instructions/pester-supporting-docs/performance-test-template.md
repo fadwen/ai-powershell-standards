@@ -5,7 +5,7 @@ for a function that processes more than 100 items. These tests check timing and 
 baseline file and the requirement give the limits. The figures below are placeholders.
 
 The rules are in the [Pester rules](../powershell-pester.instructions.md). The file below passes on
-Pester 6.3.0 under PowerShell 7.6 and Windows PowerShell 5.1.
+Pester 6.3.0 under PowerShell 7.6, PowerShell 7.7, and Windows PowerShell 5.1.
 
 Do not use emoji in generated code, documentation, or test output. Use plain text and standard
 ASCII characters only (STY-06, TST-07).
@@ -56,6 +56,7 @@ BeforeAll {
         MaxExecutionTime = [timespan]::FromSeconds(5)
         MaxMemoryUsageMB = 100
         WarmupIterations = 3
+        WarmupSeconds = 4
         TestIterations = 5
     }
 
@@ -164,9 +165,23 @@ Describe 'Get-ThingSummary performance' -Tag 'Performance', 'Benchmark' {
         }
 
         It 'Should maintain consistent performance across iterations' {
-            # One measurement repeats the call until it lasts about a quarter of a second.
-            $single = (Measure-Command { $null = Get-ThingSummary -Thing $largeInput }).TotalMilliseconds
-            $callCount = [int][math]::Ceiling(250 / [math]::Max($single, 1))
+            # .NET compiles code that runs often again while it runs, so the first calls are slower.
+            # The warm-up lasts some seconds, because a few calls are not enough for that.
+            $warmup = [System.Diagnostics.Stopwatch]::StartNew()
+            while ($warmup.Elapsed.TotalSeconds -lt $performanceConfig.WarmupSeconds) {
+                $null = Get-ThingSummary -Thing $largeInput
+            }
+
+            # One measurement repeats the call until it lasts at least a quarter of a second.
+            $callCount = 1
+            do {
+                $callCount *= 2
+                $elapsed = Measure-Command {
+                    foreach ($call in 1..$callCount) {
+                        $null = Get-ThingSummary -Thing $largeInput
+                    }
+                }
+            } while ($elapsed.TotalMilliseconds -lt 250)
             $iterations = 10
 
             $measurements = foreach ($iteration in 1..$iterations) {
@@ -258,27 +273,43 @@ Describe 'Get-ThingSummary performance' -Tag 'Performance', 'Benchmark' {
 
         It 'Should handle concurrent execution efficiently' {
             $thingCount = $performanceConfig.ScaleTestDataSize
-            $runCount = $performanceConfig.TestIterations
             $jobScript = {
-                param($ModulePath, $ThingCount, $RunCount)
+                param($ModulePath, $ThingCount, $WarmupSeconds)
 
                 Import-Module -Name $ModulePath
                 $things = foreach ($index in 1..$ThingCount) {
                     [PSCustomObject]@{ Name = "thing-$index"; State = 'ready' }
                 }
-                $null = Get-ThingSummary -Thing $things
-                $runs = foreach ($run in 1..$RunCount) {
-                    (Measure-Command { $summary = @(Get-ThingSummary -Thing $things) }).TotalMilliseconds
+                $warmup = [System.Diagnostics.Stopwatch]::StartNew()
+                while ($warmup.Elapsed.TotalSeconds -lt $WarmupSeconds) {
+                    $null = Get-ThingSummary -Thing $things
                 }
 
+                # The jobs do not start at the same moment. Two seconds of calls make them overlap.
+                $window = [System.Diagnostics.Stopwatch]::StartNew()
+                $runs = @(
+                    while ($window.Elapsed.TotalSeconds -lt 2) {
+                        (Measure-Command { $summary = @(Get-ThingSummary -Thing $things) }).TotalMilliseconds
+                    }
+                )
+
+                # The median, because the best call is one that did not have to wait.
+                $sortedRuns = @($runs | Sort-Object)
                 [PSCustomObject]@{
                     ItemsProcessed = ($summary | Measure-Object -Property Count -Sum).Sum
-                    BestMilliseconds = ($runs | Measure-Object -Minimum).Minimum
+                    MedianMilliseconds = $sortedRuns[[int][math]::Floor($sortedRuns.Count / 2)]
                 }
             }
 
+            # One job alone gives the time to compare with. A call in this session is no measure,
+            # because the earlier tests already made the function faster here than in a new process.
+            $jobArguments = $modulePath, $thingCount, $performanceConfig.WarmupSeconds
+            $singleJob = Start-Job -ScriptBlock $jobScript -ArgumentList $jobArguments
+            $singleResult = $singleJob | Wait-Job | Receive-Job
+            $singleJob | Remove-Job
+
             $jobs = foreach ($jobNumber in 1..5) {
-                Start-Job -ScriptBlock $jobScript -ArgumentList $modulePath, $thingCount, $runCount
+                Start-Job -ScriptBlock $jobScript -ArgumentList $jobArguments
             }
             $jobResults = @($jobs | Wait-Job | Receive-Job)
             $jobs | Remove-Job
@@ -286,15 +317,14 @@ Describe 'Get-ThingSummary performance' -Tag 'Performance', 'Benchmark' {
             # Every job completed and processed every thing.
             $jobResults | Should-BeCollection -Count 5
             $jobResults | Should-All { $_.ItemsProcessed -eq $thingCount }
-            $jobResults | Should-All { $_.BestMilliseconds -lt 30000 }
+            $jobResults | Should-All { $_.MedianMilliseconds -lt 30000 }
 
-            # A call in a job must not take more than twice as long as a call made alone.
-            $serialRuns = foreach ($run in 1..$runCount) {
-                (Measure-Command { $null = Get-ThingSummary -Thing $largeInput }).TotalMilliseconds
-            }
-            $serialBest = ($serialRuns | Measure-Object -Minimum).Minimum
-            $averageConcurrent = ($jobResults.BestMilliseconds | Measure-Object -Average).Average
-            $averageConcurrent | Should-BeLessThan ([math]::Max($serialBest, 1) * 2)
+            # A call in five jobs at once must not take more than three times as long as in one job.
+            # With fewer than five processors the jobs share them, and the limit grows with that.
+            $sharing = [math]::Max(1, 5 / [System.Environment]::ProcessorCount)
+            $limitMs = [math]::Max($singleResult.MedianMilliseconds, 1) * 3 * $sharing
+            $averageConcurrent = ($jobResults.MedianMilliseconds | Measure-Object -Average).Average
+            $averageConcurrent | Should-BeLessThan $limitMs -Because 'the calls do not wait for each other'
         }
     }
 
@@ -393,6 +423,9 @@ $elapsed | Should-BeLessThan ([timespan]::FromSeconds(5))
 - The `BeforeEach` of the context `Execution time baselines` warms the function up again and forces
   a garbage collection. Every test of that context thus starts from the same state. The tests of
   the other contexts have no such block.
+- The consistency test and the jobs of the concurrency test warm the function up for four seconds.
+  .NET compiles code that runs often again while it runs. In new sessions of PowerShell 7, the calls
+  were still becoming faster for 1 to 2.5 seconds.
 - The baseline test runs several iterations and asserts the average and the maximum. The maximum can
   be at most half more than the baseline.
 - The scaling test uses the best of several runs instead. The minimum is the better figure for a
@@ -411,11 +444,14 @@ item once, the result stays near 1. The values measured here were between 0.5 an
 
 The consistency test computes the coefficient of variation over 10 iterations and requires less than
 20 percent. A measurement of a few milliseconds varies more with the timer and the scheduler than
-with the code. Each measurement thus repeats the call until it lasts about a quarter of a second.
+with the code. Each measurement thus repeats the call until it lasts at least a quarter of a second.
+The test finds the number of calls by doubling it. A number that is computed from the time of one
+early call is too small, because that call is slower than the later ones.
+
 These results were measured here with this function:
 
 - Measurements of about 10 milliseconds gave a variation between 0.13 and 0.33.
-- Measurements of 250 milliseconds stayed below 0.15.
+- Measurements of 250 milliseconds after the warm-up gave a variation between 0.02 and 0.10.
 
 ### Memory
 
@@ -428,9 +464,24 @@ figure. The footprint test reads the second figure without a collection.
 The throughput test divides the number of items by the elapsed time and asserts the result of the
 call as well.
 
-The concurrency test starts five jobs. A job is a new process, so the script block receives the
-module path as an argument and imports the module. It makes one call before it measures. The test
-then compares the time of a call in a job with the time of a single call outside a job.
+The concurrency test runs one job alone, and then the same job five times at once. A job is a new
+process, so the script block receives the module path as an argument and imports the module. The
+test compares the time of a call in the five jobs with the time of a call in the one job. Both are
+new processes with the same warm-up. A call outside a job is not such a measure, because the earlier
+tests already made the function faster there.
+
+Each job measures for two seconds, so that the jobs overlap, and returns the median. The best call
+is one that did not have to wait, so it hides what the test looks for. These results were measured
+here with 20 processors:
+
+| Function | Time in five jobs divided by the time in one job |
+| --- | --- |
+| The function as described | 1.4 to 2.0 |
+| A copy whose calls wait for one mutex | 3.5 to 4.8 |
+
+The limit is 3. With fewer than five processors, the jobs share them, and the test raises the limit.
+With two processors, the limit is 7.5, and the test then no longer finds calls that wait for each
+other.
 
 ### Processor And Temporary Files
 
