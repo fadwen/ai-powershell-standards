@@ -1482,9 +1482,9 @@ Describe 'Invoke-CredentialScan.ps1' -Tag 'Unit' -Skip:(-not $hasGit) {
 Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -Skip:(-not $runRealScanners) {
     BeforeAll {
         # A value in the form of a key, put together from parts so that this file contains none.
-        # Every third character is a digit, so that no word fits in. trufflehog 3.100.1 does not
+        # Every third character is a digit, so that no word fits in. trufflehog 3.101.0 does not
         # report a value that contains a word such as code or user, in any letter case: it omitted
-        # up to 7 of 1,500 random values, and none of 3,000 values that this script block builds.
+        # up to 6 of 1,500 random values, and none of 3,000 values that this script block builds.
         $newKey = {
             param([string]$Kind)
 
@@ -2350,39 +2350,6 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
             $result = & $invokeTrufflehog -Arguments 'filesystem', (& $newValueFile -Lines $lines)
 
             & $countReported -Result $result -Lines $lines | Should-Be 1500
-        }
-
-        It 'MEASUREMENT of the share of random values' {
-            $version = & $executables['trufflehog'] --version 2>&1
-            Write-Host "SHARE version $version"
-            & $executables['trufflehog'] filesystem --help 2>&1 | Select-String -Pattern 'verif' |
-                ForEach-Object { Write-Host "SHARE help $_" }
-            foreach ($run in 1..4) {
-                foreach ($kind in 'stripe', 'github') {
-                    $lines = foreach ($index in 1..1500) {
-                        $bytes = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(96)
-                        $text = [System.Convert]::ToBase64String($bytes) -replace '[^A-Za-z0-9]', ''
-                        if ($kind -eq 'stripe') {
-                            'key: ' + 'sk_' + 'live_' + $text.Substring(0, 32)
-                        } else {
-                            'token: ' + 'gh' + 'p_' + $text.Substring(32, 36)
-                        }
-                    }
-                    $path = & $newValueFile -Lines $lines
-                    $result = & $invokeTrufflehog -Arguments 'filesystem', $path
-                    $everyResult = '--results=verified,unverified,unknown,filtered_unverified'
-                    $all = & $invokeTrufflehog -Arguments 'filesystem', $path, $everyResult
-                    $omitted = 1500 - (& $countReported -Result $result -Lines $lines)
-                    $omittedAll = 1500 - (& $countReported -Result $all -Lines $lines)
-                    $given = [System.Collections.Generic.HashSet[string]]::new(
-                        [string[]]@($lines | ForEach-Object { ($_ -split ' ')[1] }), [System.StringComparer]::Ordinal)
-                    $extra = @($all.Values | Where-Object { -not $given.Contains($_) })
-                    $parts = @($extra | Where-Object { $part = $_; @($given | Where-Object { $_.StartsWith($part) }) })
-                    Write-Host "SHARE run $run $kind omitted $omitted, with filtered $omittedAll"
-                    Write-Host "SHARE   extra $($extra.Count), of them the start of a given value $($parts.Count)"
-                }
-            }
-            1 | Should-Be 1
         }
 
         It 'Does not report <Form> after a name such as $password' -ForEach @(

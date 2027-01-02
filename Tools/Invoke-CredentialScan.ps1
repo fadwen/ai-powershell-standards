@@ -847,8 +847,8 @@ try {
 
     # The script puts the values together from parts, so that no file of the repository contains
     # one, this script included. There are four values of each form, because a scanner omits a
-    # random value now and then: trufflehog 3.100.1 did not report 2 to 7 of 1,500 values of the
-    # first form and 1 to 4 of 1,500 of the second, in four runs. A rule that reports one of its
+    # random value now and then: trufflehog 3.101.0 did not report 0 to 6 of 1,500 values of the
+    # first form and 1 to 6 of 1,500 of the second, in twelve runs. A rule that reports one of its
     # four values has shown that it works.
     $probePath = Join-Path -Path $workPath -ChildPath 'probe'
     $null = New-Item -Path $probePath -ItemType Directory -Force

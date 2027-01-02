@@ -323,8 +323,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   file.
 - The credential scan runs trufflehog 3.101.0, pinned by the SHA-256 of each of its six release
   archives. A scan that the installer adds with `-IncludeCredentialScan trufflehog` gets the same
-  pin. Tests now measure each statement of the CI rules and of the `powershell-credential-scan`
-  skill about trufflehog in CI, on Linux, macOS, and Windows. They hold on 3.101.0 as written.
+  pin. Tests now check the statements of the CI rules about trufflehog in CI, on Linux, macOS, and
+  Windows. They hold on 3.101.0 as written. Only the share of random values that it omits was
+  measured by hand, and the figures in the evidence file are new.
 
 ### Fixed
 
