@@ -106,8 +106,8 @@ $pester = Get-Module -Name Pester -ListAvailable |
     Sort-Object -Property Version -Descending |
     Select-Object -First 1
 $env:PESTER_MANIFEST = $pester.Path
-$command = 'Import-Module -Name $env:PESTER_MANIFEST; ' +
-    'Invoke-Pester -Path ./Tools/Tests/Install-CopilotStandards.Tests.ps1'
+$command = ('Import-Module -Name $env:PESTER_MANIFEST; ' +
+    'Invoke-Pester -Path ./Tools/Tests/Install-CopilotStandards.Tests.ps1')
 & powershell -NoProfile -ExecutionPolicy RemoteSigned -Command $command
 ```
 
