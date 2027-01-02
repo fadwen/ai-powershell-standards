@@ -443,7 +443,7 @@ check for unknown keys. The configuration object no longer has a `GetUnknownKeys
 call to it is an error.
 
 A value can have the correct type but not be one of the permitted words. Pester reports such a value
-when the run starts. `Invoke-Pester` writes an error such as
+when the run starts. `Invoke-Pester` prints an error, on the information stream, such as
 `TestResult.OutputFormat must be 'NUnitXml', 'NUnit2.5', 'NUnit3' or 'JUnitXml', but it was 'VSTest'`
 and returns no result. Check the result for `$null`, as the CI gate does.
 

@@ -2,7 +2,12 @@
 
 This guide is the reference for the `Should-*` assertions. The rules are TST-10 to TST-17 in the
 [Pester rules](../powershell-pester.instructions.md). The guide has the detail behind them. Every
-statement about behavior was measured on Pester 6.3.0.
+statement about behavior was measured on Pester 6.3.0. Unless the text names a condition, the results
+were the same in these cases:
+
+- On PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1.
+- With and without strict mode.
+- Under the error preferences `Continue` and `Stop`.
 
 ## Which Syntax To Use
 
@@ -229,8 +234,8 @@ a custom object by the name that its function gives it (TST-13). Related facts:
   no type name of their own, such as the output of `ConvertFrom-Json`. For such an object, pass the
   full name as a string. `Should-HaveType 'System.Management.Automation.PSCustomObject'` fails for a
   number, a string, and a hashtable.
-- `PSTypeName` is not a property. `$result.PSTypeName` is `$null`. The name is
-  `$result.PSObject.TypeNames[0]`.
+- `PSTypeName` is not a property. `$result.PSTypeName` is `$null`, and an error under strict mode. The
+  name is `$result.PSObject.TypeNames[0]`.
 - A piped array arrives as `[Object[]]`. Assert a typed array with `-Actual`, as shown under
   "Pipeline Or -Actual".
 
@@ -351,7 +356,9 @@ It 'Accepts a name with a hyphen' {
 ```
 
 Any error then fails the test. Without `-ErrorAction Stop`, the command only writes a
-non-terminating error to the error stream, and the test still passes.
+non-terminating error to the error stream, and the test still passes. In a session whose preference
+is `Stop`, such as a CI step, the same test fails. See
+[What a Test Takes From Its Caller](./test-execution.md#what-a-test-takes-from-its-caller).
 
 #### Non-Terminating Errors
 
@@ -362,7 +369,7 @@ on the source of the error:
 | --- | --- |
 | A cmdlet, such as `Get-Item` on a missing path | Passes |
 | A function defined in the test file | Passes |
-| A function in a module | Fails. A module does not see that preference. |
+| A function in a module | Fails when the session preference is `Continue`, because a module does not see the preference of `Should-Throw`. Passes when the session preference is `Stop`. |
 | A function in a module, called with `-ErrorAction Stop` | Passes |
 
 `-AllowNonTerminatingError` does not help here. It runs the script block with `Continue`. A

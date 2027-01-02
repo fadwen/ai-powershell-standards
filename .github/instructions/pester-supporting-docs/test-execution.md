@@ -905,8 +905,9 @@ A failed run does not always have a failed test. The values in this table were m
 | `-ForEach` receives an empty list | `Failed` | 0 | 0 | 1 |
 | A file contains no tests | `Passed` | 0 | 0 | 0 |
 
-When Pester finds no test file at all, `Invoke-Pester` writes an error, returns no result object,
-and sets `$LASTEXITCODE` to `-1`.
+When Pester finds no test file at all, `Invoke-Pester` prints an error, returns no result object,
+and sets `$LASTEXITCODE` to `-1`. That error goes to the information stream and not to the error
+stream. A caller that merges the error stream with `2>&1` or passes `-ErrorVariable` does not see it.
 
 The gate thus checks these three conditions, and never `FailedCount` alone (TST-42):
 
@@ -962,6 +963,33 @@ if ($result.Result -ne 'Passed') {
 | `No test files were found and no scriptblocks were provided` | `Run.Path` names a folder without test files, or `Run.ExcludePath` removed them all. |
 | `The term 'Assert-MockCalled' is not recognized`, or another message that names `Assert-MockCalled` | `Assert-MockCalled` was removed in Pester 6. When an older Pester is installed, PowerShell finds the command there, and the message is different. Use `Should-Invoke`. |
 | `CommandNotFoundException` for a helper function | Another test file dot-sourced the helper, or the top level of a setup file did. |
+
+## What a Test Takes From Its Caller
+
+In a sequential run, strict mode and the error preference of the script that calls `Invoke-Pester`
+also apply in the test files. In a parallel run, they do not, because each worker starts with an
+empty runspace. A test that passes in an interactive session can thus fail when the runner script
+runs it, and the reverse.
+
+These results were measured on Pester 6.3.0 with PowerShell 7.6.11, PowerShell 7.7.1, and Windows
+PowerShell 5.1. They were the same on each version. The test files set neither value themselves:
+
+| The caller has | In the tests of a sequential run | In the tests of a parallel run |
+| --- | --- | --- |
+| `Set-StrictMode -Version Latest` in the script | Strict mode is on | Strict mode is off |
+| `$ErrorActionPreference = 'Stop'` in the script | A failed cmdlet in the test fails the test. A module function continues. | Neither ends the test |
+| `$global:ErrorActionPreference = 'Stop'` | A failed cmdlet in the test and a non-terminating error of a module function each fail the test | Neither ends the test |
+
+A script that is started with `pwsh -File`, and a GitHub Actions step with `shell: pwsh`, run in the
+global scope. Their preference is thus the one of the last row.
+
+A `BeforeAll` that sets one of the values takes precedence for the code of the test file. So does
+`Set-StrictMode -Off`. It does not change the preference that a module function sees.
+
+Write a test so that its result is the same in each case:
+
+- When a test needs strict mode, set it in the `BeforeAll` of the file.
+- Pass `-ErrorAction` to a command whose non-terminating error the test expects (TST-17, TST-19).
 
 ## Checking Structure Without Running Tests
 

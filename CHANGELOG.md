@@ -543,6 +543,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the account. A block of tests disabled that log and enabled it again at its end, and the log then
   wrote what the tests had sent. Each block now calls `Wait-PSFMessage` before it enables the log
   again. The `powershell-logging` skill says so, and a test guards it.
+- The Pester rules and guides say what a test takes from the script that calls `Invoke-Pester`. In a
+  sequential run, strict mode and the error preference of that script also apply in the test files.
+  In a parallel run, they do not. The execution guide has the table. Statements that gave the result
+  of one case only now name the condition. One of them said that a test file has no strict mode
+  unless its `BeforeAll` sets it.
+- The Pester guides say where the error of a run without test files goes: to the information stream.
+  The same is true for a configuration value that Pester rejects when the run starts.
 - Five notes gave a result without its condition, or gave a wrong one:
   - STY-52: under the error preference `Stop`, `2>$null` raises the error of a lookup. It hides the
     error only under `Continue`.

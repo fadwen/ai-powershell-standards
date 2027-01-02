@@ -100,9 +100,13 @@ file was saved as UTF-8 with a byte order mark. The child was the same version o
 caller.
 
 The guarded function has the line `Set-StrictMode -Off` and reads a variable that has no value. With
-that line removed, the test passed when its file set no strict mode. With
+that line removed, the test passed when neither its file nor the caller set strict mode. With
 `Set-StrictMode -Version Latest` in the `BeforeAll` of the test file, it failed with
 `The variable '$bonus' cannot be retrieved because it has not been set`.
+
+The strict mode of the script that calls `Invoke-Pester` reaches the tests of a sequential run, and
+not those of a parallel run. The table is under "What a Test Takes From Its Caller" in
+`.github/instructions/pester-supporting-docs/test-execution.md`.
 
 In both runs the changed copy kept the byte order mark, and the file was restored byte for byte. The
 call ended with exit code 0 in both, also after the failed test. Inside the child, `$LASTEXITCODE`
