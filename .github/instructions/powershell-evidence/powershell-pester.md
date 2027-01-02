@@ -16,7 +16,10 @@ preference was `Continue` where a paragraph does not name another one.
 One suite of 111 files spent 21 seconds of an 80-second run on `Import-Module -Force` in every
 `BeforeAll` and `Remove-Module` in every `AfterAll`. On one module, `Import-Module -Force` cost
 about 190 ms warm and 800 ms cold, and importing a module that is already loaded cost about 9 ms.
-These times were not measured again with strict mode off and on.
+
+The cost was measured again with a module of 60 generated functions. A repeated
+`Import-Module -Force` took between 396 and 430 ms, and an import of the loaded module took about
+1 ms. Strict mode in the calling script made no clear difference to either.
 
 Three guards were compared with four tests of one module, in a folder whose name has a space. The
 first guard tests the name of the module, and the second looks for the source among the loaded
