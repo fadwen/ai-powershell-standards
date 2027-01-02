@@ -107,6 +107,29 @@ with `-Name` and `-ErrorAction Stop` then did these things, on the same three ve
 
 Each result was the same with and without strict mode.
 
+## STY-40
+
+A loop added the numbers from 1 up to a limit to an array with `+=`, and to a `List[int]` with
+`Add()`. It ran with strict mode off, with `Set-StrictMode -Version Latest`, and inside functions. The
+times are in milliseconds, as the lowest and the highest of these runs:
+
+| PowerShell | Elements | `+=` | `List.Add()` |
+| --- | --- | --- | --- |
+| 7.7.1 | 1,000 | 1 to 4 | 7 to 15 |
+| 7.6.11 | 1,000 | 1 to 2 | 7 |
+| 5.1 | 1,000 | 12 to 16 | Up to 1 |
+| 7.7.1 | 10,000 | 38 to 45 | 74 to 77 |
+| 7.6.11 | 10,000 | 38 to 54 | 70 to 75 |
+| 5.1 | 10,000 | 1,392 to 1,512 | Up to 1 |
+| 7.7.1 | 40,000 | 895 to 976 | 284 to 307 |
+| 7.6.11 | 40,000 | 953 to 1,042 | 281 to 289 |
+| 5.1 | 40,000 | 29,929 to 36,136 | 2 |
+
+Assigning the output of the loop took at most 2 milliseconds in each row. The cost of `+=` grows faster
+than the number of elements on each version. An earlier measurement had `+=` more than ten times
+slower than `List.Add()` for 40,000 elements on PowerShell 7.6. The reason for the difference was not
+determined.
+
 ## STY-42
 
 Measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1, where A is
@@ -137,29 +160,6 @@ The sample gave these results on all three versions:
 
 The counts and the results of the sample were the same with and without strict mode, and under the
 error preferences `Continue` and `Stop`.
-
-## STY-40
-
-A loop added the numbers from 1 up to a limit to an array with `+=`, and to a `List[int]` with
-`Add()`. It ran with strict mode off, with `Set-StrictMode -Version Latest`, and inside functions. The
-times are in milliseconds, as the lowest and the highest of these runs:
-
-| PowerShell | Elements | `+=` | `List.Add()` |
-| --- | --- | --- | --- |
-| 7.7.1 | 1,000 | 1 to 4 | 7 to 15 |
-| 7.6.11 | 1,000 | 1 to 2 | 7 |
-| 5.1 | 1,000 | 12 to 16 | Up to 1 |
-| 7.7.1 | 10,000 | 38 to 45 | 74 to 77 |
-| 7.6.11 | 10,000 | 38 to 54 | 70 to 75 |
-| 5.1 | 10,000 | 1,392 to 1,512 | Up to 1 |
-| 7.7.1 | 40,000 | 895 to 976 | 284 to 307 |
-| 7.6.11 | 40,000 | 953 to 1,042 | 281 to 289 |
-| 5.1 | 40,000 | 29,929 to 36,136 | 2 |
-
-Assigning the output of the loop took at most 2 milliseconds in each row. The cost of `+=` grows faster
-than the number of elements on each version. An earlier measurement had `+=` more than ten times
-slower than `List.Add()` for 40,000 elements on PowerShell 7.6. The reason for the difference was not
-determined.
 
 ## STY-44, STY-45
 
