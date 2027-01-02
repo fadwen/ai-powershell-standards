@@ -154,8 +154,8 @@ change. Do not reformat code that the task does not otherwise touch.
 
 ## Notes and examples
 
-The full measurements for STY-09, STY-22, STY-24, STY-32, STY-42, STY-44, STY-45, STY-50, and STY-52
-are in `.github/instructions/powershell-evidence/powershell-style.md`. Read that file to check or
+The full measurements for STY-09, STY-22, STY-24, STY-32, STY-40, STY-42, STY-44, STY-45, STY-50, and
+STY-52 are in `.github/instructions/powershell-evidence/powershell-style.md`. Read that file to check or
 dispute a statement. You do not need it to apply a rule.
 
 Compliant layout (STY-02, STY-03, STY-04). Put an expression that is broken after an operator or a
@@ -417,7 +417,7 @@ foreach ($server in $servers) {
 ```
 
 Each `+=` allocates a new array and copies the old one. On PowerShell 7.6, `+=` kept pace with
-`List.Add()` up to about 10,000 elements. By 40,000, it was more than ten times slower. On Windows
+`List.Add()` up to about 10,000 elements. By 40,000, it took about three times as long. On Windows
 PowerShell 5.1, it was slower at every size. In existing code that targets PowerShell 7.5 or later
 only, `+=` on a collection that is known to stay small is not a defect (STY-40). Do not write it in
 new code.
@@ -497,7 +497,7 @@ terminating error, as `ConvertFrom-Json` does for invalid text, still needs `try
 Windows, `Get-ChildItem` with `-ErrorAction SilentlyContinue` returns nothing for a folder that does
 not exist. It also returns nothing, and shows no error, for a folder with files that the user cannot
 list. Code that removes a folder when the listing is empty removes the second one. The other items
-of the rule's list give the same answer.
+of the rule's list give the same answer. Under `Stop`, `2>$null` raises the error.
 
 On Windows with `-ErrorAction Stop`, the first folder raises an `ItemNotFoundException` and the
 second an `UnauthorizedAccessException`. The code can then distinguish the three outcomes:

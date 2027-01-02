@@ -543,6 +543,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the account. A block of tests disabled that log and enabled it again at its end, and the log then
   wrote what the tests had sent. Each block now calls `Wait-PSFMessage` before it enables the log
   again. The `powershell-logging` skill says so, and a test guards it.
+- Five notes gave a result without its condition, or gave a wrong one:
+  - STY-52: under the error preference `Stop`, `2>$null` raises the error of a lookup. It hides the
+    error only under `Continue`.
+  - ERR-11: `Write-Error -ErrorAction Stop` also keeps the original exception with `-Exception`, and
+    not only with `-ErrorRecord`.
+  - MOD-05: without its `try` and `throw`, a root module continues past a file that does not parse. It
+    does so only for a caller that does not stop on errors. A file that throws ends the import.
+  - Before PowerShell 7.6, `Join-Path -ChildPath` rejects an array. The note said that it joined the
+    array into one segment.
+  - STY-40: for 40,000 elements on PowerShell 7, `+=` takes about three times as long as
+    `List.Add()`. The note said that it was more than ten times slower.
 - The PlatyPS rules say that `New-MarkdownCommandHelp` and `Update-MarkdownCommandHelp` fail under
   strict mode, which ERR-01 requires in a script. They show how a script calls the two commands. They
   also say that an update fails while the backup of an earlier one is there. The

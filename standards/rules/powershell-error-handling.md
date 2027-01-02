@@ -275,7 +275,8 @@ Each statement below was measured on PowerShell 7.6 and Windows PowerShell 5.1.
   `throw`, and ends with the error
   `The value Ignore is not supported for an ActionPreference variable`.
 - `Write-Error -ErrorAction Stop` ignores the caller's `-ErrorAction`. Unless the call passes
-  `-ErrorRecord`, it also replaces the original exception with a `WriteErrorException`.
+  `-ErrorRecord` or `-Exception`, it also replaces the original exception with a
+  `WriteErrorException`.
 - `$PSCmdlet.ThrowTerminatingError()` always ends the function, and the caller's `-ErrorAction` does
   not hide the error. The error ends only the statement that called the function. The caller
   continues at its next statement, unless that call is inside `try` or the caller's

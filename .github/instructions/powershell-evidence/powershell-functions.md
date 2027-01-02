@@ -29,6 +29,11 @@ This was measured on PowerShell 7.6.11 and Windows PowerShell 5.1, with `Start-J
 block read an empty `$name` with and without `.GetNewClosure()`. `$using:name` gave `A` and `B`
 (FUN-05).
 
+The results of this section were the same with strict mode off and with
+`Set-StrictMode -Version Latest` in the module. They were also the same under the error preferences
+`Continue` and `Stop`. The closed block also read an empty `$script:` variable when the session itself had strict
+mode, so strict mode does not show the mistake.
+
 ## FUN-13
 
 This was measured on PowerShell 7.6.11, PowerShell 7.7.1, and Windows PowerShell 5.1. A function
@@ -58,6 +63,10 @@ For `@{ Name = 'n' }` the loop of the first sample copied seven members of the d
 Another source had five keys under an ordinal comparer: the four names above and `AB`. The copy of
 the second sample kept all five on the three versions. Copied into `[ordered]@{}`, the source kept
 four on PowerShell 7 and two on Windows PowerShell 5.1.
+
+The results of this section were the same with and without strict mode. The error preference changes
+one of them. Under `Stop`, the second call of the function with `Add-Member` ends with the error
+`MemberAlreadyExists`. Under `Continue`, it writes the error and continues.
 
 ## FUN-28
 
