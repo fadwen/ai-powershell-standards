@@ -541,6 +541,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Three tests of the installer failed on Windows PowerShell 5.1, which the installer supports. They
   read `$IsWindows`, or called an overload of `Contains()` that 5.1 does not have. The gate runs on
   PowerShell 7, so no check showed it. A CI job now runs the tests of the installer on 5.1.
+- The installer wrote each new sync workflow with all three agents, whatever `-Agent` named. The
+  first sync of a project that uses fewer agents then added the files of the others. The workflow
+  now names the agents of `-Agent`. The installer keeps the value of a sync workflow that is already
+  there. When that value and `-Agent` differ, a warning names both.
+- Some commands add the sync workflow or the credential scan to a project that already has the
+  standards. The README, the workflow guide, and the help of the installer gave them without a word
+  about `-Agent`. In a project that uses fewer agents, such a command also installs the files of the
+  others. The texts now say to give the same agents again. The warning for an outdated sync workflow
+  gives its command with the agents of the run.
 
 ## [2.1.0] - 2026-12-22
 

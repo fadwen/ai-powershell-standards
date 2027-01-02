@@ -102,7 +102,7 @@ To see first what a run changes, add `-WhatIf`.
 
 | Parameter | Effect |
 | --- | --- |
-| `-Agent Copilot, ClaudeCode, Codex` | Installs only for the agents named. The default is all three. |
+| `-Agent Copilot, ClaudeCode, Codex` | Installs only for the agents named. The default is all three, also on a later run. |
 | `-IncludeAnalyzerSettings` | Also installs `PSScriptAnalyzerSettings.psd1`. In an existing project this can report many layout findings. |
 | `-IncludeSyncWorkflow` | Also installs a scheduled workflow that keeps the files up to date. |
 | `-IncludeCredentialScan betterleaks`, `gitleaks`, or `trufflehog` | Also installs a credential scan with that scanner: a script, a workflow that runs it, and a configuration. Without the parameter, the installer installs no part of the scan, because the workflow uses the CI time of the project. See [Scan for credentials](#scan-for-credentials). |
@@ -249,6 +249,10 @@ for example `/powershell-new-function`.
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule' -IncludeSyncWorkflow
 ```
 
+When you installed the standards for fewer than all three agents, add `-Agent` with the same agents.
+Without it, the command also installs the files of the others. The new workflow installs for the
+agents of this command. `STANDARDS_AGENTS` in the workflow file names them.
+
 The workflow runs weekly. It installs the files from this repository again, and opens a pull request
 when a file changed. Read these two items before the first run:
 
@@ -271,6 +275,8 @@ No scanner is the default:
 ```powershell
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule' -IncludeCredentialScan gitleaks
 ```
+
+Here too, add `-Agent` when the project uses fewer than all three agents.
 
 | File | What it is | Who owns it |
 | --- | --- | --- |

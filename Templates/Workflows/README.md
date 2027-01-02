@@ -15,6 +15,9 @@ pull request when a file changed.
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule' -IncludeSyncWorkflow
 ```
 
+When the project uses fewer than all three agents, add `-Agent` with the same agents as in the first
+installation. The installer writes them into the workflow as `STANDARDS_AGENTS`.
+
 You can also copy the file by hand to `.github/workflows/sync-copilot-standards.yml` in the project.
 
 The installer writes the file with a first line that starts with `# Generated from`. While the file
@@ -23,7 +26,9 @@ own, remove the line. The installer then replaces the file only with `-Force`. A
 by hand, or that an earlier version of the installer wrote, has no such line.
 
 The installer keeps the configuration of a file that it replaces: the three values under `env` and
-the `cron` line. A file that differs from the current one only in them is current.
+the `cron` line. A file that differs from the current one only in them is current. When
+`STANDARDS_AGENTS` in the file names other agents than `-Agent` does, a warning names both. The next
+sync installs the files for the agents of the workflow.
 
 The sync does not update its own workflow file. When the file of the project differs from the
 current one, each run of the installer writes a warning that says so. It does so with or without
@@ -46,7 +51,7 @@ Edit the three values under `env` in the workflow file.
 | --- | --- | --- |
 | `STANDARDS_REPO` | `fadwen/ai-powershell-standards` | The repository that publishes the standards. Change it if you maintain a fork. |
 | `STANDARDS_REF` | `main` | The branch, tag, or commit to install from. Set a release tag to decide when updates arrive. |
-| `STANDARDS_AGENTS` | `Copilot,ClaudeCode,Codex` | The agents that the project uses. |
+| `STANDARDS_AGENTS` | The agents that `-Agent` named | The agents that the project uses. The template has all three. |
 
 The schedule is Mondays at 06:00 UTC. You can also start the workflow by hand from the Actions tab,
 after the file is on the default branch.
@@ -87,6 +92,9 @@ hand.
 ```powershell
 ./Tools/Install-CopilotStandards.ps1 -ProjectPath 'C:\Projects\MyModule' -IncludeCredentialScan gitleaks
 ```
+
+When the project uses fewer than all three agents, add `-Agent` with the same agents as in the first
+installation. Without it, the installer also installs the files of the others.
 
 The installer writes the workflow, the scan script, and the configuration of the scanner from
 [Templates/CredentialScan](../CredentialScan). It installs none of them without the parameter. It
