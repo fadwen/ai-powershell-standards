@@ -189,8 +189,8 @@ This is the root module of a small working module in the standards repository. T
 an explicit `FunctionsToExport`, a class as a named output type, and private helpers that are never
 exported. Use its structure. Do not invent one.
 
-Without the `try` and `throw`, a function file that fails to load would cause an error message, and
-the import would continue. The module would then be loaded with commands missing.
+Without the `try` and `throw`, an import that does not stop on errors would continue past a file that
+does not parse. The module would then be loaded with commands missing.
 
 Classes load first because a function file can use a class as a parameter type. The type must then
 exist when PowerShell reads the file. When PowerShell reads the function file first, the import

@@ -51,6 +51,9 @@ them each file that the agents read.
 - **Test a claim before you write it.** A statement can be about the behavior of PowerShell, Pester,
   or a tool. Run such a statement on PowerShell 7.6 and Windows PowerShell 5.1 first. Say in the
   rule what was measured. Run a statement about PowerShell 7.7 on PowerShell 7.7 as well.
+- **Name the condition that changes a result.** Run a measurement with strict mode off and on, and
+  under the error preferences `Continue` and `Stop`. Record the value and the error, and not only
+  that an object is there. When two runs differ, the text names the condition.
 - **Test the installer and the examples on both editions.** `Tools/Install-CopilotStandards.ps1` and
   the code under `standards/examples` also support Windows PowerShell 5.1. The exception is
   `Invoke-FolderSizeReport.ps1`, which requires PowerShell 7.6. After a change to one of them or to
