@@ -350,7 +350,7 @@ updates to the runbooks.
 ### Credential scan (CIC-23)
 
 Each part of the rule answers a scan that passes while a credential is in the repository. The
-statements below were measured with betterleaks 2.0.3, gitleaks 8.30.1, and trufflehog 3.100.1 on
+statements below were measured with betterleaks 2.0.3, gitleaks 8.30.1, and trufflehog 3.101.0 on
 Linux, macOS, and Windows:
 
 - A credential stays in the history after the commit that removes it. All three scanners find it
