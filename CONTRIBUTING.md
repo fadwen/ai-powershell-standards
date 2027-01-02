@@ -99,16 +99,16 @@ They run in CI as well. On your own computer, they run only when the environment
 
 On Windows, one more command runs the tests of the installer on Windows PowerShell 5.1. Start it in
 PowerShell 7. Windows PowerShell does not find a Pester that PowerShell 7 installed, so the command
-gives it the path:
+gives it the path in an environment variable:
 
 ```powershell
 $pester = Get-Module -Name Pester -ListAvailable |
     Sort-Object -Property Version -Descending |
     Select-Object -First 1
-& powershell -NoProfile -ExecutionPolicy RemoteSigned -Command {
-    Import-Module -Name $args[0]
-    Invoke-Pester -Path ./Tools/Tests/Install-CopilotStandards.Tests.ps1
-} -args $pester.Path
+$env:PESTER_MANIFEST = $pester.Path
+$command = 'Import-Module -Name $env:PESTER_MANIFEST; ' +
+    'Invoke-Pester -Path ./Tools/Tests/Install-CopilotStandards.Tests.ps1'
+& powershell -NoProfile -ExecutionPolicy RemoteSigned -Command $command
 ```
 
 A different command checks the Markdown:
