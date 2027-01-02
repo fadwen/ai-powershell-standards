@@ -159,3 +159,44 @@ Describe 'Invoke-QualityGate.ps1' -Tag 'Integration' {
         @($run.Output | Where-Object { $_ -like '*No tests were run*' }).Count | Should-BeGreaterThan 0
     }
 }
+
+
+Describe 'The workflow of the quality gate' -Tag 'Unit', 'Tools' {
+    BeforeAll {
+        $workflowPath = Join-Path -Path $repositoryRoot -ChildPath '.github/workflows/quality-gates-pr.yml'
+        $workflowLines = @(Get-Content -LiteralPath $workflowPath | Where-Object { $_ -notmatch '^\s*#' })
+    }
+
+    It 'Has a job that reports the required check <Check>' -ForEach @(
+        @{ Check = 'PowerShell quality gate' }
+        @{ Check = 'PowerShell quality gate on Linux' }
+        @{ Check = 'Installer tests on Windows PowerShell 5.1' }
+        @{ Check = 'Markdown lint' }
+    ) {
+        # The ruleset for main requires each check by this name. With another name, every pull
+        # request waits for a check that never arrives.
+        $labels = @($workflowLines | Where-Object { $_ -match "^            label: '" } |
+                ForEach-Object { $_.Split("'")[1] })
+        $names = foreach ($line in $workflowLines | Where-Object { $_ -match '^    name: ' }) {
+            $name = $line.Substring('    name: '.Length)
+            if ($name.Contains('${{ matrix.label }}')) {
+                foreach ($label in $labels) { $name.Replace('${{ matrix.label }}', $label) }
+            } else {
+                $name
+            }
+        }
+
+        @($names | Where-Object { [string]::Equals($_, $Check, [System.StringComparison]::Ordinal) }).Count |
+            Should-Be 1
+    }
+
+    It 'Leaves out no pull request with a filter, and no job with a condition' {
+        # A pull request that a filter leaves out never gets the checks. A job that an if: skips
+        # counts as passed.
+        $pattern = '^\s*(?:- )?(?:if|paths|paths-ignore|branches-ignore):'
+        $conditions = @($workflowLines | Where-Object { $_ -match $pattern })
+
+        $workflowLines -join "`n" | Should-MatchString '(?m)^  pull_request:\n    branches: \[main\]$'
+        $conditions.Count | Should-Be 0
+    }
+}

@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
 
-# The ruleset for main requires three of the checks that these jobs report, by name: "PowerShell
-# quality gate", "PowerShell quality gate on Linux", and "Markdown lint". A job that is renamed
-# stops reporting under the required name, and every pull request then waits for a check that
-# never arrives. Change the name in the ruleset in the same step.
+# The ruleset for main requires four of the checks that these jobs report, by name: "PowerShell
+# quality gate", "PowerShell quality gate on Linux", "Installer tests on Windows PowerShell 5.1",
+# and "Markdown lint". A job that is renamed stops reporting under the required name, and every
+# pull request then waits for a check that never arrives. Change the name in the ruleset in the
+# same step. A test has the four names.
 #
 # The macOS job is not required. GitHub cancels a job that no hosted macOS runner takes within 15
 # minutes, before its first step, and a required check then blocks every pull request though no
@@ -23,7 +24,8 @@ permissions:
 # Do not add a paths filter to the pull_request trigger or an if: to a job either. A pull request
 # that the filter leaves out gets no checks and cannot merge. Neither can one whose matrix job is
 # skipped: that job reports one check under its unexpanded name and neither of the two required
-# ones. A skipped Markdown job counts as passed, so the pull request merges without the lint.
+# ones. A skipped Markdown job counts as passed, so the pull request merges without the lint. The
+# same is true for the job on Windows PowerShell 5.1.
 jobs:
   powershell:
     # The Windows job keeps the plain name. It is the one that also runs the tests that start
@@ -73,10 +75,6 @@ jobs:
 
   # Of the scripts under Tools, only the installer supports Windows PowerShell 5.1. Each other one
   # needs PowerShell 7.6.
-  #
-  # The ruleset does not require this job. A required check blocks each pull request whose branch
-  # does not have the job, so it can become one only after the job is on main. Issue #298 is about
-  # that step, which also adds the name of the job to the required checks above.
   installer-windows-powershell:
     name: Installer tests on Windows PowerShell 5.1
     runs-on: windows-latest
