@@ -548,7 +548,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Some commands add the sync workflow or the credential scan to a project that already has the
   standards. The README, the workflow guide, and the help of the installer gave them without a word
   about `-Agent`. In a project that uses fewer agents, such a command also installs the files of the
-  others. The texts now say to give the same agents again.
+  others. The texts now say to give the same agents again. The warning for an outdated sync workflow
+  gives its command with the agents of the run.
 
 ## [2.1.0] - 2026-12-22
 

@@ -836,6 +836,8 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             @{ Value = '"ClaudeCode, Copilot" # our agents'; Named = 'Copilot,ClaudeCode'; Count = 1 }
             @{ Value = 'Codex, ClaudeCode, Copilot'; Named = ''; Count = 0 }
             @{ Value = '${{ vars.AGENTS }}'; Named = ''; Count = 0 }
+            @{ Value = "`${{ vars.AGENTS || 'Copilot,ClaudeCode,Codex' }}"; Named = ''; Count = 0 }
+            @{ Value = 'Copilot, Claude'; Named = ''; Count = 0 }
         ) {
             $null = & $installScript -ProjectPath $projectPath -IncludeSyncWorkflow
             $workflowPath = & $getProjectFile -RelativePath $syncWorkflow
@@ -930,18 +932,23 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             Get-Content -LiteralPath $settingsPath -Raw | Should-NotMatchString 'earlier version'
         }
 
-        It 'Keeps an installed sync workflow on a later run without the switch, and warns' {
-            $null = & $installScript -ProjectPath $projectPath -IncludeSyncWorkflow
+        It 'Keeps an installed sync workflow on a later run for <Names> without the switch, and warns' -ForEach @(
+            @{ Names = 'Copilot,ClaudeCode,Codex' }
+            @{ Names = 'Copilot' }
+        ) {
+            $agents = @{ Agent = $Names -split ',' }
+            $null = & $installScript -ProjectPath $projectPath @agents -IncludeSyncWorkflow
             $workflowName = '.github/workflows/sync-copilot-standards.yml'
             $workflowPath = & $getProjectFile -RelativePath $workflowName
             Add-Content -LiteralPath $workflowPath -Value '# Text of an earlier version.' -Encoding ascii
 
             $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
-            $files = @(& $installScript -ProjectPath $projectPath @quiet)
+            $files = @(& $installScript -ProjectPath $projectPath @agents @quiet)
 
             @($files | Where-Object { $_.Path -eq $workflowName }) | Should-BeCollection -Count 0
             Get-Content -LiteralPath $workflowPath -Raw | Should-MatchString 'earlier version'
-            $expected = "*'$workflowName' differs from the file of*-IncludeSyncWorkflow to update it."
+            $command = "with -Agent $Names -IncludeSyncWorkflow to update it."
+            $expected = "*'$workflowName' differs from the file of*$command"
             @($warnings | Where-Object { "$_" -like $expected }) | Should-BeCollection -Count 1
         }
 
@@ -969,7 +976,7 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $workflowPath = & $setProjectValue
             Add-Content -LiteralPath $workflowPath -Value '# Text of an earlier version.' -Encoding ascii
 
-            $files = @(& $installScript -ProjectPath $projectPath -IncludeSyncWorkflow)
+            $files = @(& $installScript -ProjectPath $projectPath -Agent Copilot -IncludeSyncWorkflow)
             $workflowText = Get-Content -LiteralPath $workflowPath -Raw
 
             (& $selectResult -Files $files -Path $syncWorkflow -Status 'Updated') | Should-BeCollection -Count 1
@@ -980,16 +987,21 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $workflowText | Should-NotMatchString 'STANDARDS_REF: main'
         }
 
-        It 'Warns for a sync workflow without the line that differs, and names -Force' {
+        It 'Warns on a run for <Names> for a sync workflow without the line that differs' -ForEach @(
+            @{ Names = 'Copilot,ClaudeCode,Codex' }
+            @{ Names = 'Copilot' }
+        ) {
+            $agents = @{ Agent = $Names -split ',' }
             $olderText = (Get-Content -LiteralPath $workflowTemplate -Raw) + '# Text of an earlier version.'
             $workflowPath = & $newProjectFile -RelativePath $syncWorkflow -Content $olderText
 
             $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
-            $files = @(& $installScript -ProjectPath $projectPath @quiet)
+            $files = @(& $installScript -ProjectPath $projectPath @agents @quiet)
 
             @($files | Where-Object { $_.Path -eq $syncWorkflow }) | Should-BeCollection -Count 0
             Get-Content -LiteralPath $workflowPath -Raw | Should-MatchString 'earlier version'
-            $expected = "*'$syncWorkflow' differs from the file of*-IncludeSyncWorkflow -Force to replace it."
+            $command = "with -Agent $Names -IncludeSyncWorkflow -Force to replace it."
+            $expected = "*'$syncWorkflow' differs from the file of*$command"
             @($warnings | Where-Object { "$_" -like $expected }) | Should-BeCollection -Count 1
         }
 
@@ -1011,8 +1023,12 @@ Describe 'Install-CopilotStandards.ps1' -Tag 'Unit' {
             $null = & $newProjectFile -RelativePath $syncWorkflow -Content $olderText
             $workflowPath = & $setProjectValue
 
-            $files = @(& $installScript -ProjectPath $projectPath -IncludeSyncWorkflow -Force)
+            # The workflow names one agent, and this run all three: the warning is the one for that.
+            $quiet = @{ WarningVariable = 'warnings'; WarningAction = 'SilentlyContinue' }
+            $files = @(& $installScript -ProjectPath $projectPath -IncludeSyncWorkflow -Force @quiet)
             $workflowText = Get-Content -LiteralPath $workflowPath -Raw
+            @($warnings) | Should-BeCollection -Count 1
+            "$($warnings[0])" | Should-BeLikeString '*names the agents Copilot, and this run*'
 
             (& $selectResult -Files $files -Path $syncWorkflow -Status 'Updated') | Should-BeCollection -Count 1
             $workflowText | Should-BeLikeString '# Generated from ai-powershell-standards.*'
