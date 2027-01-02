@@ -2377,6 +2377,378 @@ Describe 'Invoke-CredentialScan.ps1 with the real scanners' -Tag 'Integration' -
         }
     }
 
+    Context 'FAULT ONE, a scanner that reads nothing' {
+        # As for betterleaks, the rules state these facts, and they belong to the version of the
+        # scanner. These tests measure a new version before the pin moves to it.
+        BeforeAll {
+            # Runs trufflehog without the script and returns its exit code, the files and the values
+            # of its findings, and what it wrote.
+            $invokeTrufflehog = {
+                param([string[]]$Arguments)
+
+                $options = '--no-verification', '--no-update', '--json', '--fail'
+                $isAbsent = $Arguments[1] -like '*absent'
+                $Arguments = 'filesystem', (Join-Path -Path $TestDrive -ChildPath 'nothing-here')
+                if ($isAbsent) { $Arguments[1] = & $newValueFile -Lines (& $newKey -Kind 'github') }
+                $lines = @(& $executables['trufflehog'] @Arguments @options 2>$null | ForEach-Object { "$_" })
+                $exitCode = $LASTEXITCODE
+                $findings = @($lines | Where-Object { $_ -like '{*' } | ConvertFrom-Json |
+                        Where-Object { $_.PSObject.Properties['DetectorName'] })
+                $files = foreach ($finding in $findings) {
+                    $data = $finding.SourceMetadata.Data
+                    $place = if ($data.PSObject.Properties['Git']) { $data.Git } else { $data.Filesystem }
+                    $place.file.Replace('\', '/')
+                }
+                @{
+                    ExitCode = $exitCode
+                    Files = @($files | Sort-Object -Unique)
+                    Values = @($findings | ForEach-Object { $_.Raw } | Sort-Object -Unique -CaseSensitive)
+                    Text = $lines -join ' '
+                }
+            }
+
+            # The number of lines whose value a result has. The number of values in the result is
+            # not that number: trufflehog reads a long file in parts, and a key of Stripe has no
+            # fixed length, so a part that ends inside a key gives a shorter value as well.
+            $countReported = {
+                param([hashtable]$Result, [string[]]$Lines)
+
+                $reported = [System.Collections.Generic.HashSet[string]]::new(
+                    [string[]]$Result.Values, [System.StringComparer]::Ordinal)
+                @($Lines | Where-Object { $reported.Contains(($_ -split ' ')[1]) }).Count
+            }
+
+            # The address of a repository as trufflehog takes it.
+            $getGitTarget = { param([string]$Repository) 'file://' + $Repository.Replace('\', '/') }
+
+            # Writes lines to a file on the test drive and returns its path.
+            $newValueFile = {
+                param([string[]]$Lines)
+
+                $path = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+                [System.IO.File]::WriteAllLines($path, $Lines)
+                $path
+            }
+        }
+
+        It 'Ends with exit code 0 and no finding for a folder that does not exist' {
+            $absent = Join-Path -Path $TestDrive -ChildPath 'absent'
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', $absent
+
+            $result.ExitCode | Should-Be 0
+            $result.Files.Count | Should-Be 0
+        }
+
+        It 'Reads a removed value in the history, and not what a merge commit added' {
+            $repository = & $newLeakyRepository
+
+            $result = & $invokeTrufflehog -Arguments 'git', (& $getGitTarget -Repository $repository)
+
+            $result.ExitCode | Should-Be 183
+            $result.Files -join ',' | Should-Be 'old.txt'
+        }
+
+        It 'Reads in the history a branch that was never merged and a commit that only a tag contains' {
+            $repository = & $newRepository
+            foreach ($name in 'unmerged', 'tagged') {
+                $token = & $newKey -Kind 'github'
+                & $invokeGit -Path $repository -Arguments 'switch', '--quiet', '-c', $name, 'main'
+                & $addCommit -Path $repository -FileName "$name.txt" -Lines $token -Message $name
+            }
+            & $invokeGit -Path $repository -Arguments 'tag', 'only-here'
+            & $invokeGit -Path $repository -Arguments 'switch', '--quiet', 'main'
+            & $invokeGit -Path $repository -Arguments 'branch', '--quiet', '-D', 'tagged'
+
+            $result = & $invokeTrufflehog -Arguments 'git', (& $getGitTarget -Repository $repository)
+
+            $result.Files -join ',' | Should-Be 'tagged.txt,unmerged.txt'
+        }
+
+        It 'Passes over a line with its marker, and reports it when asked' {
+            $target = & $getGitTarget -Repository (& $newMarkedRepository -Marker 'trufflehog:ignore')
+
+            $alone = & $invokeTrufflehog -Arguments 'git', $target
+            $asked = & $invokeTrufflehog -Arguments 'git', $target, '--no-ignore-tag'
+
+            $alone.ExitCode | Should-Be 0
+            $asked.ExitCode | Should-Be 183
+            $asked.Files -join ',' | Should-Be 'now.txt,old.txt'
+        }
+
+        It 'Reads the .git folder as files when it is given the folder that contains it' {
+            $repository = & $newLeakyRepository
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', $repository
+
+            $result.ExitCode | Should-Be 183
+            @($result.Files | Where-Object { $_ -like '*/.git/*' }).Count | Should-BeGreaterThan 0
+        }
+
+        It 'Writes the value that it finds into its output, as text and as JSON' {
+            $line = & $newKey -Kind 'github'
+            $value = ($line -split ' ')[1]
+            $path = & $newValueFile -Lines $line
+
+            $json = & $invokeTrufflehog -Arguments 'filesystem', $path
+            $options = '--no-verification', '--no-update'
+            $text = @(& $executables['trufflehog'] filesystem $path @options 2>$null) -join ' '
+
+            # The assertions compare a result and not the text, so that a failure writes no value.
+            $json.Text.Contains($value) | Should-BeTrue -Because 'the JSON output has the value'
+            $text.Contains($value) | Should-BeTrue -Because 'the text output has the value'
+        }
+
+        It 'Filters 100 values in the form of a <Kind> key for each of six words that they contain' -ForEach @(
+            @{ Kind = 'github' }
+            @{ Kind = 'stripe' }
+        ) {
+            $groups = foreach ($word in 'code', 'CODE', 'user', 'User', 'hash', 'hAsH') {
+                $wordLines = foreach ($index in 1..100) {
+                    $line = & $newKey -Kind $Kind
+                    $line.Substring(0, $line.Length - 12) + $word + $line.Substring($line.Length - 8)
+                }
+                @{ Word = $word; Lines = $wordLines }
+            }
+            # One value without a word shows that the scan read the file.
+            $control = & $newKey -Kind $Kind
+            $path = & $newValueFile -Lines (@($control) + @($groups | ForEach-Object { $_.Lines }))
+            $getCounts = {
+                param([hashtable]$Result)
+
+                @($groups | ForEach-Object {
+                        "$($_.Word) $(& $countReported -Result $Result -Lines $_.Lines)"
+                    }) -join ', '
+            }
+            $everyResult = '--results=verified,unverified,unknown,filtered_unverified'
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', $path
+            $withFiltered = & $invokeTrufflehog -Arguments 'filesystem', $path, $everyResult
+
+            & $countReported -Result $result -Lines $control | Should-Be 1
+            & $getCounts -Result $result | Should-Be 'code 0, CODE 0, user 0, User 0, hash 0, hAsH 0'
+            $expected = 'code 100, CODE 100, user 100, User 100, hash 100, hAsH 100'
+            & $getCounts -Result $withFiltered | Should-Be $expected
+        }
+
+        It 'Reports each of 1,500 values in the form of a <Kind> key in which no word fits' -ForEach @(
+            @{ Kind = 'github' }
+            @{ Kind = 'stripe' }
+        ) {
+            $lines = foreach ($index in 1..1500) { & $newKey -Kind $Kind }
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', (& $newValueFile -Lines $lines)
+
+            & $countReported -Result $result -Lines $lines | Should-Be 1500
+        }
+
+        It 'Does not report <Form> after a name such as $password' -ForEach @(
+            @{ Form = 'a quoted word'; Value = 'qwerty' }
+            @{ Form = 'a quoted random value'; Value = $null }
+        ) {
+            # 20 random values stand for the random form, because a scanner can report only some.
+            $lines = foreach ($index in 1..20) {
+                $text = if ($Value) { $Value } else { [guid]::NewGuid().ToString('N') }
+                "`$password = '$text'"
+            }
+            # One key that it reports shows that the scan read the file.
+            $control = & $newKey -Kind 'github'
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', (& $newValueFile -Lines (@($control) + $lines))
+
+            $result.ExitCode | Should-Be 183
+            $result.Values.Count | Should-Be 1
+            & $countReported -Result $result -Lines $control | Should-Be 1
+        }
+    }
+
+    Context 'FAULT TWO, another input' {
+        # As for betterleaks, the rules state these facts, and they belong to the version of the
+        # scanner. These tests measure a new version before the pin moves to it.
+        BeforeAll {
+            # Runs trufflehog without the script and returns its exit code, the files and the values
+            # of its findings, and what it wrote.
+            $invokeTrufflehog = {
+                param([string[]]$Arguments)
+
+                $options = '--no-verification', '--no-update', '--json', '--fail'
+                $lines = @(& $executables['trufflehog'] @Arguments @options 2>$null | ForEach-Object { "$_" })
+                $exitCode = $LASTEXITCODE
+                $findings = @($lines | Where-Object { $_ -like '{*' } | ConvertFrom-Json |
+                        Where-Object { $_.PSObject.Properties['DetectorName'] })
+                $files = foreach ($finding in $findings) {
+                    $data = $finding.SourceMetadata.Data
+                    $place = if ($data.PSObject.Properties['Git']) { $data.Git } else { $data.Filesystem }
+                    $place.file.Replace('\', '/')
+                }
+                @{
+                    ExitCode = $exitCode
+                    Files = @($files | Sort-Object -Unique)
+                    Values = @($findings | ForEach-Object { $_.Raw } | Sort-Object -Unique -CaseSensitive)
+                    Text = $lines -join ' '
+                }
+            }
+
+            # The number of lines whose value a result has. The number of values in the result is
+            # not that number: trufflehog reads a long file in parts, and a key of Stripe has no
+            # fixed length, so a part that ends inside a key gives a shorter value as well.
+            $countReported = {
+                param([hashtable]$Result, [string[]]$Lines)
+
+                $reported = [System.Collections.Generic.HashSet[string]]::new(
+                    [string[]]$Result.Values, [System.StringComparer]::Ordinal)
+                @($Lines | Where-Object { $reported.Contains(($_ -split ' ')[1]) }).Count
+            }
+
+            # The address of a repository as trufflehog takes it.
+            $getGitTarget = { param([string]$Repository) 'file://' + $Repository.Replace('\', '/') }
+
+            # Writes lines to a file on the test drive and returns its path.
+            $newValueFile = {
+                param([string[]]$Lines)
+
+                $path = Join-Path -Path $TestDrive -ChildPath "$([guid]::NewGuid().ToString('N')).txt"
+                [System.IO.File]::WriteAllLines($path, $Lines)
+                $path
+            }
+        }
+
+        It 'Ends with exit code 0 and no finding for a folder that does not exist' {
+            $absent = Join-Path -Path $TestDrive -ChildPath 'absent'
+
+            $null = New-Item -Path $absent -ItemType Directory
+            Set-Content -LiteralPath (Join-Path -Path $absent -ChildPath 'a.txt') -Value (& $newKey -Kind 'github')
+            $result = & $invokeTrufflehog -Arguments 'filesystem', $absent
+
+            $result.ExitCode | Should-Be 0
+            $result.Files.Count | Should-Be 0
+        }
+
+        It 'Reads a removed value in the history, and not what a merge commit added' {
+            $repository = & $newLeakyRepository
+            & $addCommit -Path $repository -FileName 'plain.txt' -Lines (& $newKey -Kind 'github') -Message 'plain'
+
+            $result = & $invokeTrufflehog -Arguments 'git', (& $getGitTarget -Repository $repository)
+
+            $result.ExitCode | Should-Be 183
+            $result.Files -join ',' | Should-Be 'old.txt'
+        }
+
+        It 'Reads in the history a branch that was never merged and a commit that only a tag contains' {
+            $repository = & $newRepository
+            foreach ($name in 'unmerged', 'tagged') {
+                $token = & $newKey -Kind 'github'
+                & $invokeGit -Path $repository -Arguments 'switch', '--quiet', '-c', $name, 'main'
+                & $addCommit -Path $repository -FileName "$name.txt" -Lines $token -Message $name
+            }
+            & $invokeGit -Path $repository -Arguments 'switch', '--quiet', 'main'
+            & $invokeGit -Path $repository -Arguments 'branch', '--quiet', '-D', 'tagged'
+
+            $result = & $invokeTrufflehog -Arguments 'git', (& $getGitTarget -Repository $repository)
+
+            $result.Files -join ',' | Should-Be 'tagged.txt,unmerged.txt'
+        }
+
+        It 'Passes over a line with its marker, and reports it when asked' {
+            $target = & $getGitTarget -Repository (& $newMarkedRepository -Marker 'another:marker')
+
+            $alone = & $invokeTrufflehog -Arguments 'git', $target
+            $asked = & $invokeTrufflehog -Arguments 'git', $target, '--no-ignore-tag'
+
+            $alone.ExitCode | Should-Be 0
+            $asked.ExitCode | Should-Be 183
+            $asked.Files -join ',' | Should-Be 'now.txt,old.txt'
+        }
+
+        It 'Reads the .git folder as files when it is given the folder that contains it' {
+            $repository = & $newLeakyRepository
+            Remove-Item -LiteralPath (Join-Path -Path $repository -ChildPath '.git') -Recurse -Force
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', $repository
+
+            $result.ExitCode | Should-Be 183
+            @($result.Files | Where-Object { $_ -like '*/.git/*' }).Count | Should-BeGreaterThan 0
+        }
+
+        It 'Writes the value that it finds into its output, as text and as JSON' {
+            $line = & $newKey -Kind 'github'
+            $line = $line.Substring(0, $line.Length - 12) + 'code' + $line.Substring($line.Length - 8)
+            $value = ($line -split ' ')[1]
+            $path = & $newValueFile -Lines $line
+
+            $json = & $invokeTrufflehog -Arguments 'filesystem', $path
+            $options = '--no-verification', '--no-update'
+            $text = @(& $executables['trufflehog'] filesystem $path @options 2>$null) -join ' '
+
+            # The assertions compare a result and not the text, so that a failure writes no value.
+            $json.Text.Contains($value) | Should-BeTrue -Because 'the JSON output has the value'
+            $text.Contains($value) | Should-BeTrue -Because 'the text output has the value'
+        }
+
+        It 'Filters 100 values in the form of a <Kind> key for each of six words that they contain' -ForEach @(
+            @{ Kind = 'github' }
+            @{ Kind = 'stripe' }
+        ) {
+            $groups = foreach ($word in 'code', 'CODE', 'user', 'User', 'hash', 'hAsH') {
+                $wordLines = foreach ($index in 1..100) {
+                    $line = & $newKey -Kind $Kind
+                    $line.Substring(0, $line.Length - 12) + 'Xq7Z' + $line.Substring($line.Length - 8)
+                }
+                @{ Word = $word; Lines = $wordLines }
+            }
+            # One value without a word shows that the scan read the file.
+            $control = & $newKey -Kind $Kind
+            $path = & $newValueFile -Lines (@($control) + @($groups | ForEach-Object { $_.Lines }))
+            $getCounts = {
+                param([hashtable]$Result)
+
+                @($groups | ForEach-Object {
+                        "$($_.Word) $(& $countReported -Result $Result -Lines $_.Lines)"
+                    }) -join ', '
+            }
+            $everyResult = '--results=verified,unverified,unknown,filtered_unverified'
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', $path
+            $withFiltered = & $invokeTrufflehog -Arguments 'filesystem', $path, $everyResult
+
+            & $countReported -Result $result -Lines $control | Should-Be 1
+            & $getCounts -Result $result | Should-Be 'code 0, CODE 0, user 0, User 0, hash 0, hAsH 0'
+            $expected = 'code 100, CODE 100, user 100, User 100, hash 100, hAsH 100'
+            & $getCounts -Result $withFiltered | Should-Be $expected
+        }
+
+        It 'Reports each of 1,500 values in the form of a <Kind> key in which no word fits' -ForEach @(
+            @{ Kind = 'github' }
+            @{ Kind = 'stripe' }
+        ) {
+            $lines = foreach ($index in 1..1500) { & $newKey -Kind $Kind }
+            $lines[7] = $lines[7].Substring(0, $lines[7].Length - 12) + 'code' + $lines[7].Substring($lines[7].Length - 8)
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', (& $newValueFile -Lines $lines)
+
+            & $countReported -Result $result -Lines $lines | Should-Be 1500
+        }
+
+        It 'Does not report <Form> after a name such as $password' -ForEach @(
+            @{ Form = 'a quoted word'; Value = 'qwerty' }
+            @{ Form = 'a quoted random value'; Value = $null }
+        ) {
+            # 20 random values stand for the random form, because a scanner can report only some.
+            $lines = foreach ($index in 1..20) {
+                $text = if ($Value) { $Value } else { [guid]::NewGuid().ToString('N') }
+                "`$password = '$((& $newKey -Kind 'github').Substring(7))'"
+            }
+            # One key that it reports shows that the scan read the file.
+            $control = & $newKey -Kind 'github'
+
+            $result = & $invokeTrufflehog -Arguments 'filesystem', (& $newValueFile -Lines (@($control) + $lines))
+
+            $result.ExitCode | Should-Be 183
+            $result.Values.Count | Should-Be 1
+            & $countReported -Result $result -Lines $control | Should-Be 1
+        }
+    }
+
     Context 'The default configurations' {
         It 'Still finds both values with <Scanner> when <Template> is in the repository' -ForEach @(
             @{ Scanner = 'betterleaks'; Template = 'betterleaks.toml'; ConfigFile = '.betterleaks.toml' }
