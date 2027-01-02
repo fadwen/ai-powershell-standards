@@ -256,13 +256,17 @@ $agentNames = 'Copilot', 'ClaudeCode', 'Codex'
 $agentList = @($agentNames | Where-Object { $Agent -contains $_ }) -join ','
 
 # The agents that the text of a sync workflow names, in the same form. The result is empty when the
-# text names none, or has a value that is not a list of agents, such as an expression of GitHub.
+# text names none, or when one item of the value is not an agent. An expression of GitHub can have a
+# list of agents as its default, and one item between two of its commas is then an agent.
 $readSyncAgent = {
     param([string]$Text)
 
     $value = [regex]::Match($Text, '(?m)^  STANDARDS_AGENTS: (?<value>[^\n]*)$').Groups['value'].Value
     $value = ($value -replace '\s#.*$', '').Trim().Trim('"', "'")
     $names = @($value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if (@($names | Where-Object { $agentNames -notcontains $_ }).Count -gt 0) {
+        return ''
+    }
     @($agentNames | Where-Object { $names -contains $_ }) -join ','
 }
 
@@ -403,11 +407,13 @@ foreach ($optionalFile in $optionalFiles) {
     if (-not [string]::Equals($projectText, $currentText, [System.StringComparison]::Ordinal)) {
         $current = "$($manifest.Name) $($manifest.Version)"
         $outdated = "'$($optionalFile.Destination)' differs from the file of $current."
+        # Without -Agent, the command would install the files of all agents.
+        $command = "Run this script with -Agent $agentList -$($optionalFile.Switch)"
         $advice = if ($isInstalledCopy) {
-            "Run this script with -$($optionalFile.Switch) to update it."
+            "$command to update it."
         } else {
             $missingLine = "It does not have the line '$generatedMarker'."
-            "$missingLine Run this script with -$($optionalFile.Switch) -Force to replace it."
+            "$missingLine $command -Force to replace it."
         }
         Write-Warning "$outdated It was left unchanged. $advice"
     }
