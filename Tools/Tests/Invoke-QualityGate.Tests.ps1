@@ -165,6 +165,19 @@ Describe 'The workflow of the quality gate' -Tag 'Unit', 'Tools' {
     BeforeAll {
         $workflowPath = Join-Path -Path $repositoryRoot -ChildPath '.github/workflows/quality-gates-pr.yml'
         $workflowLines = @(Get-Content -LiteralPath $workflowPath | Where-Object { $_ -notmatch '^\s*#' })
+
+        # The names of the checks. A job with a matrix reports one for each label of that matrix.
+        $jobsText = ($workflowLines -join "`n") -split '(?m)^jobs:\n' | Select-Object -Last 1
+        $checkNames = foreach ($jobText in $jobsText -split '(?m)^  [a-z-]+:\n' | Where-Object { $_ }) {
+            $jobName = [regex]::Match($jobText, '(?m)^    name: (.+)$').Groups[1].Value
+            if ($jobName.Contains('${{ matrix.label }}')) {
+                foreach ($match in [regex]::Matches($jobText, "(?m)^          [ -] label: '?([^'\n]*)'?$")) {
+                    $jobName.Replace('${{ matrix.label }}', $match.Groups[1].Value)
+                }
+            } else {
+                $jobName
+            }
+        }
     }
 
     It 'Has a job that reports the required check <Check>' -ForEach @(
@@ -175,19 +188,11 @@ Describe 'The workflow of the quality gate' -Tag 'Unit', 'Tools' {
     ) {
         # The ruleset for main requires each check by this name. With another name, every pull
         # request waits for a check that never arrives.
-        $labels = @($workflowLines | Where-Object { $_ -match "^            label: '" } |
-                ForEach-Object { $_.Split("'")[1] })
-        $names = foreach ($line in $workflowLines | Where-Object { $_ -match '^    name: ' }) {
-            $name = $line.Substring('    name: '.Length)
-            if ($name.Contains('${{ matrix.label }}')) {
-                foreach ($label in $labels) { $name.Replace('${{ matrix.label }}', $label) }
-            } else {
-                $name
-            }
-        }
+        $matching = @($checkNames | Where-Object {
+                [string]::Equals($_, $Check, [System.StringComparison]::Ordinal)
+            })
 
-        @($names | Where-Object { [string]::Equals($_, $Check, [System.StringComparison]::Ordinal) }).Count |
-            Should-Be 1
+        $matching.Count | Should-Be 1
     }
 
     It 'Leaves out no pull request with a filter, and no job with a condition' {

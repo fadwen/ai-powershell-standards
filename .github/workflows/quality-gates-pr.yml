@@ -23,9 +23,8 @@ permissions:
 #
 # Do not add a paths filter to the pull_request trigger or an if: to a job either. A pull request
 # that the filter leaves out gets no checks and cannot merge. Neither can one whose matrix job is
-# skipped: that job reports one check under its unexpanded name and neither of the two required
-# ones. A skipped Markdown job counts as passed, so the pull request merges without the lint. The
-# same is true for the job on Windows PowerShell 5.1.
+# skipped: that job reports one check under its unexpanded name and none of the required ones. A
+# skipped Markdown job counts as passed, so the pull request merges without the lint.
 jobs:
   powershell:
     # The Windows job keeps the plain name. It is the one that also runs the tests that start
@@ -74,39 +73,56 @@ jobs:
         run: ./Tools/Invoke-QualityGate.ps1
 
   # Of the scripts under Tools, only the installer supports Windows PowerShell 5.1. Each other one
-  # needs PowerShell 7.6.
-  installer-windows-powershell:
-    name: Installer tests on Windows PowerShell 5.1
+  # needs PowerShell 7.6. The rules say that their templates run on 5.1, and standards/examples has
+  # those templates. The examples under powershell-standards/Examples are not here, because the
+  # module there requires 7.6.
+  #
+  # The ruleset requires the check of the installer tests. It does not require the check of the
+  # example tests.
+  windows-powershell:
+    name: ${{ matrix.label }} on Windows PowerShell 5.1
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Installer tests
+            path: ./Tools/Tests/Install-CopilotStandards.Tests.ps1
+          - label: Example tests
+            path: ./standards/examples
     runs-on: windows-latest
 
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Tools/Dependencies.psd1 has the version, so that this job has no pin of its own to move.
-      - name: Install Pester
-        id: pester
+      # Tools/Dependencies.psd1 has the versions, so that this job has no pin of its own to move.
+      # The logging examples write through the real PSFramework. Without it their tests are skipped.
+      - name: Save Pester and PSFramework
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $moduleFolder = Join-Path -Path $env:RUNNER_TEMP -ChildPath 'test-modules'
+          $null = New-Item -Path $moduleFolder -ItemType Directory
           $pins = (Import-PowerShellDataFile -LiteralPath ./Tools/Dependencies.psd1).Dependencies
-          $version = ($pins | Where-Object { $_.Name -eq 'Pester' }).Version
-          Install-PSResource -Name Pester -Version $version -TrustRepository
-          $module = Get-Module -Name Pester -ListAvailable | Where-Object { $_.Version -eq [version]$version }
-          "manifest=$(@($module)[0].Path)" >> $env:GITHUB_OUTPUT
+          foreach ($pin in $pins | Where-Object { $_.Name -in 'Pester', 'PSFramework' }) {
+              Save-PSResource -Name $pin.Name -Version $pin.Version -Path $moduleFolder -TrustRepository
+          }
 
-      - name: Run the installer tests
+      - name: Run the tests
         shell: powershell
         env:
-          PESTER_MANIFEST: ${{ steps.pester.outputs.manifest }}
+          TEST_PATH: ${{ matrix.path }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ($PSVersionTable.PSVersion.Major -ne 5) {
               throw "This step is for Windows PowerShell 5.1. It ran on $($PSVersionTable.PSVersion)."
           }
-          Import-Module -Name $env:PESTER_MANIFEST
+          # The folder comes first, because the runner has other versions of Pester.
+          $moduleFolder = Join-Path -Path $env:RUNNER_TEMP -ChildPath 'test-modules'
+          $env:PSModulePath = "$moduleFolder;$env:PSModulePath"
+          Import-Module -Name (Join-Path -Path $moduleFolder -ChildPath 'Pester')
           $configuration = New-PesterConfiguration
-          $configuration.Run.Path = './Tools/Tests/Install-CopilotStandards.Tests.ps1'
+          $configuration.Run.Path = $env:TEST_PATH
           $configuration.Run.PassThru = $true
           $configuration.Run.Shuffle = $true
           # The tests run with the error preference that a developer has, as in the gate.
