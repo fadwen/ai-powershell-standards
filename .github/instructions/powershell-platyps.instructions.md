@@ -165,6 +165,23 @@ $newMarkdownParameters = @{
 New-MarkdownCommandHelp @newMarkdownParameters
 ```
 
+Under strict mode, `New-MarkdownCommandHelp` and `Update-MarkdownCommandHelp` of PlatyPS 1.0.4 fail,
+also for a command with complete help. The error is, for example,
+`The property 'inputTypes' cannot be found on this object`. The first command then writes no file,
+and the second changes none. A build script sets strict mode (ERR-01). In such a script, call the two
+commands in a scope that disables it:
+
+```powershell
+& {
+    Set-StrictMode -Off
+    New-MarkdownCommandHelp @newMarkdownParameters
+}
+```
+
+This was measured with Microsoft.PowerShell.PlatyPS 1.0.4 on PowerShell 7.7.1, PowerShell 7.6.11, and
+Windows PowerShell 5.1. The other PlatyPS commands in the samples of this file worked under strict
+mode.
+
 Without `-Locale`, every file gets the culture of the computer that runs the command. The files then
 disagree with the `en-US` folder that the help is compiled into.
 
@@ -228,9 +245,16 @@ Measure-PlatyPSMarkdown -Path ./docs/ModuleName/*.md |
 `-Path { $_.FilePath }` is a script block that PowerShell evaluates for each pipeline item. Without
 the braces, `-Path $_.FilePath` binds one value before the pipeline runs, and the call fails.
 
-The update adds what it can read from the command, and keeps the existing text. It writes backup
-files next to the originals. Before you commit, compare each file with its backup. The update cannot
-infer two things:
+The update adds what it can read from the command, and keeps the existing text. In a script that sets
+strict mode, call `Update-MarkdownCommandHelp` in a scope that disables it, as the section about the
+first generation shows.
+
+The update writes backup files next to the originals, with the extension `.bak`. Before you commit,
+compare each file with its backup. Then remove the backups. While the backup of a file is still
+there, the next update of that file fails and changes nothing. To write no backups, pass `-NoBackup`,
+and for `Update-MarkdownModuleFile` also `-Force`. An older backup then does not stop the command.
+
+The update cannot infer two things:
 
 - Output types come from `[OutputType()]` on the function.
 - The update shows wildcard support only when the parameter has `[SupportsWildcards()]`.
@@ -464,7 +488,7 @@ the comparison passed.
 3. In each converted file, complete or remove the `## ALIASES` section.
 4. Add `.EXTERNALHELP` to every exported function (PLT-04). Then reduce the comment block of the
    function to a one-line `.SYNOPSIS`.
-5. Before you commit, compare every file with its backup.
+5. Before you commit, compare every file with its backup. Then remove the backups.
 
 ### Comment-based help keywords and their Markdown headings
 

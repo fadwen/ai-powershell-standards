@@ -18,14 +18,17 @@ has the rules, and each command that the steps below use.
    - Whether the exported functions have `.EXTERNALHELP`.
 3. For each command that has no Markdown yet, do these steps in this order:
    1. Make sure that the function has complete comment-based help.
-   2. Run `New-MarkdownCommandHelp` with `-Locale`.
+   2. Run `New-MarkdownCommandHelp` with `-Locale`. Under strict mode, it fails and writes no file. The
+      PlatyPS rules show how a script calls it.
    3. Add `.EXTERNALHELP`.
    4. Reduce the comment block to a one-line `.SYNOPSIS`.
 
    The order matters (PLT-04).
 4. For each command whose parameters changed, do these steps:
    1. Import the module.
-   2. Run `Update-MarkdownCommandHelp`.
+   2. Run `Update-MarkdownCommandHelp`, also without strict mode. When a backup file (`.bak`) of an
+      earlier update is still there, the update fails. Compare that backup with its file and remove
+      it first.
    3. Remove each parameter that the command no longer has, as the PlatyPS rules show. The update
       keeps such a parameter.
    4. Update the module page.
