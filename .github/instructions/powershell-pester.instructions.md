@@ -385,9 +385,9 @@ When a test asserts that a module function throws, pass `-ErrorAction Stop` insi
 
 A test for a fix is written when the code is already correct, so the test only passes at first. When
 such a test cannot fail, the usual cause is a mock, a preference, or an argument on the call. The
-guarded path then does not run. For example, Pester runs a test file without strict mode unless its
-`BeforeAll` sets it. A test for a function that disables strict mode then passes with that line
-removed.
+guarded path then does not run. For example, a test has strict mode only when its `BeforeAll` or the
+caller of Pester sets it. Without it, a test for a function that disables strict mode passes with
+that line removed.
 
 ```powershell
 $sourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Public/Get-Total.ps1'

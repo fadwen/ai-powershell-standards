@@ -525,8 +525,13 @@ on Pester 6.3.0 with PowerShell 7.6.11 and Windows PowerShell 5.1. The `.psm1` o
 | `Mock -ModuleName` | At the top of the file, outside any block | No error |
 | `Mock` declared inside `InModuleScope` | None | Fails |
 
-A mock declared with `-ModuleName` follows the strict mode that the blocks of the test file set. The
-strict mode of the module does not reach it. In the first two rows, the variable of an omitted
+The caller of `Invoke-Pester` had no strict mode in this measurement. When the calling script sets
+strict mode, a sequential run passes it on to the test file. The read then fails in every row. In a
+parallel run, the results are those of the table. See
+[What a Test Takes From Its Caller](./test-execution.md#what-a-test-takes-from-its-caller).
+
+A mock declared with `-ModuleName` follows the strict mode of the test file. The strict mode of the
+module does not reach it. In the first two rows, the variable of an omitted
 parameter and a missing property gave the same results. A mock declared inside `InModuleScope`
 follows the strict mode of the module. `Set-StrictMode` at the top of the test file, outside any
 block, changes nothing for a mock body.

@@ -63,6 +63,11 @@ how the `-ForEach` argument is written. These results were measured on Pester 6.
 | `-ForEach $users.ForEach({ @{ Name = $_.Name } })` | Discovery of the file fails: `was given an empty array for -ForEach`. |
 | `-ForEach ($users \| ForEach-Object { @{ Name = $_.Name } })` | Pester creates one test with the name `$null` in place of the value. The test runs with empty data. |
 
+These are the results without strict mode. When the script that calls `Invoke-Pester` sets strict
+mode, discovery fails for each of the three forms in a sequential run. The message is then
+`The variable '$users' cannot be retrieved because it has not been set`. See
+[What a Test Takes From Its Caller](./test-execution.md#what-a-test-takes-from-its-caller).
+
 The third form is the dangerous one. When you pipe `$null` to `ForEach-Object`, the script block
 runs once. The file thus reports one test where it must report many, and that test can pass.
 

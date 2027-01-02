@@ -304,7 +304,7 @@ sequential and parallel runs:
 
 | Statement in the setup file | Visible during discovery | Visible to the tests |
 | --- | --- | --- |
-| Top-level variable assignment | Yes | No, it reads as `$null` |
+| Top-level variable assignment | Yes | No, it reads as `$null`. Under strict mode, the read is an error. |
 | Top-level function definition or dot-sourced file | Yes | No, `CommandNotFoundException` |
 | Top-level `Import-Module` | Yes | Yes, because a loaded module stays in the session |
 | Variable or function defined inside `BeforeAll` | No | Yes |
