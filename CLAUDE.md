@@ -35,6 +35,8 @@ evidence file, or a workflow.
   - `./Tools/Invoke-QualityGate.ps1` (PowerShell 7.6, PSScriptAnalyzer 1.25.0, Pester 6.3.0)
   - `markdownlint-cli2 "**/*.md" "!**/docs/*/*.md" "!.claude/worktrees"` with `.markdownlint.json`
     (120-column lines)
+  - After a change to the installer or its tests, also the tests of the installer on Windows
+    PowerShell 5.1. `CONTRIBUTING.md` has the command under "The checks".
 - `Templates/` has templates only, and is not in the coverage.
   `Documentation/Anti-Patterns/Test-QualityGates.ps1` breaks the rules on purpose. Do not "fix"
   either.

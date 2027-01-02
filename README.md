@@ -316,7 +316,8 @@ longer form, which uploads the test results and the coverage as artifacts.
 
 This repository runs the same type of gate on itself.
 [quality-gates-pr.yml](.github/workflows/quality-gates-pr.yml) runs
-[Invoke-QualityGate.ps1](Tools/Invoke-QualityGate.ps1) and markdownlint on each pull request. See
+[Invoke-QualityGate.ps1](Tools/Invoke-QualityGate.ps1) and markdownlint on each pull request. It also
+runs the tests of the installer on Windows PowerShell 5.1. See
 [Work on this repository](#work-on-this-repository) for what the gate checks.
 
 ## Add your own rules

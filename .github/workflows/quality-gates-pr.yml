@@ -71,6 +71,59 @@ jobs:
         shell: pwsh
         run: ./Tools/Invoke-QualityGate.ps1
 
+  # Of the scripts under Tools, only the installer supports Windows PowerShell 5.1. Each other one
+  # needs PowerShell 7.6.
+  #
+  # The ruleset does not require this job. A required check blocks each pull request whose branch
+  # does not have the job, so it can become one only after the job is on main. Issue #298 is about
+  # that step, which also adds the name of the job to the required checks above.
+  installer-windows-powershell:
+    name: Installer tests on Windows PowerShell 5.1
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Tools/Dependencies.psd1 has the version, so that this job has no pin of its own to move.
+      - name: Install Pester
+        id: pester
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pins = (Import-PowerShellDataFile -LiteralPath ./Tools/Dependencies.psd1).Dependencies
+          $version = ($pins | Where-Object { $_.Name -eq 'Pester' }).Version
+          Install-PSResource -Name Pester -Version $version -TrustRepository
+          $module = Get-Module -Name Pester -ListAvailable | Where-Object { $_.Version -eq [version]$version }
+          "manifest=$(@($module)[0].Path)" >> $env:GITHUB_OUTPUT
+
+      - name: Run the installer tests
+        shell: powershell
+        env:
+          PESTER_MANIFEST: ${{ steps.pester.outputs.manifest }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSVersion.Major -ne 5) {
+              throw "This step is for Windows PowerShell 5.1. It ran on $($PSVersionTable.PSVersion)."
+          }
+          Import-Module -Name $env:PESTER_MANIFEST
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = './Tools/Tests/Install-CopilotStandards.Tests.ps1'
+          $configuration.Run.PassThru = $true
+          $configuration.Run.Shuffle = $true
+          # The tests run with the error preference that a developer has, as in the gate.
+          $result = & {
+              $ErrorActionPreference = 'Continue'
+              Invoke-Pester -Configuration $configuration
+          }
+          if ($null -eq $result -or $result.PassedCount + $result.FailedCount -eq 0) {
+              throw 'Pester ran no tests.'
+          }
+          if ($result.Result -ne 'Passed') {
+              $seed = $result.Configuration.Run.ShuffleSeed.Value
+              throw "Pester result is '$($result.Result)'. Replay with Run.ShuffleSeed = $seed."
+          }
+
   markdown:
     name: Markdown lint
     runs-on: ubuntu-latest

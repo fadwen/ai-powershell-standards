@@ -51,6 +51,10 @@ them each file that the agents read.
 - **Test a claim before you write it.** A statement can be about the behavior of PowerShell, Pester,
   or a tool. Run such a statement on PowerShell 7.6 and Windows PowerShell 5.1 first. Say in the
   rule what was measured. Run a statement about PowerShell 7.7 on PowerShell 7.7 as well.
+- **Test the installer on both editions.** `Tools/Install-CopilotStandards.ps1` also supports Windows
+  PowerShell 5.1. After a change to the script or to its tests, run
+  `Tools/Tests/Install-CopilotStandards.Tests.ps1` there too. [The checks](#the-checks) has the
+  command. CI does so in a job of its own, and the gate runs the tests on PowerShell 7 only.
 - **Put a long measurement in an evidence file.** An agent loads a rule file with each matching
   file, so a note there has the conclusion and the cautions. A table of results, or the steps of a
   measurement, goes into an evidence file, under a heading with the rule ID. The evidence file is in
@@ -93,6 +97,20 @@ runs them. Some tests of the credential scan download and run betterleaks, gitle
 They run in CI as well. On your own computer, they run only when the environment variable
 `CREDENTIAL_SCAN_INTEGRATION` is `1`.
 
+On Windows, one more command runs the tests of the installer on Windows PowerShell 5.1. Start it in
+PowerShell 7. Windows PowerShell does not find a Pester that PowerShell 7 installed, so the command
+gives it the path in an environment variable:
+
+```powershell
+$pester = Get-Module -Name Pester -ListAvailable |
+    Sort-Object -Property Version -Descending |
+    Select-Object -First 1
+$env:PESTER_MANIFEST = $pester.Path
+$command = ('Import-Module -Name $env:PESTER_MANIFEST; ' +
+    'Invoke-Pester -Path ./Tools/Tests/Install-CopilotStandards.Tests.ps1')
+& powershell -NoProfile -ExecutionPolicy RemoteSigned -Command $command
+```
+
 A different command checks the Markdown:
 
 ```bash
@@ -106,13 +124,18 @@ is a different checkout. A warning names the folder. The last pattern of the Mar
 the worktrees that Claude Code makes. Add a pattern for a worktree that you keep in a different
 place inside the folder.
 
-CI runs the gate on Windows, Linux, and macOS, lints the Markdown, and scans the repository for
-credentials. Four of the five checks are required for `main`. A pull request cannot merge until each
-of them passes, and the ruleset permits no bypass.
+CI runs the gate on Windows, Linux, and macOS, and the tests of the installer on Windows PowerShell
+5.1. It also lints the Markdown, and scans the repository for credentials. Four of the six checks are
+required for `main`. A pull request cannot merge until each of them passes, and the ruleset permits
+no bypass.
 
 The gate on macOS is not required while GitHub has too few macOS runners. GitHub often cancels the
 macOS job before the job starts. The run then shows as failed, but no test failed. Read the result
 of the macOS job when it has one.
+
+The tests of the installer on Windows PowerShell 5.1 are not required either
+([#298](https://github.com/fadwen/ai-powershell-standards/issues/298)). Correct a failure of that job
+before the merge all the same.
 
 The scan is `Tools/Invoke-CredentialScan.ps1`, the script that the repository ships. It runs in two
 ways:
