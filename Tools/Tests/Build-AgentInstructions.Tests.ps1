@@ -534,25 +534,19 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             }
         }
 
-        It 'Answers <Answer> without an error for <Place> with the function of the SEC-12 sample' -ForEach @(
-            @{ Place = 'a relative path in a sibling'; Parts = '..', 'root2', 'b.txt'; Answer = $false }
-            @{ Place = 'a full path in a sibling'; Base = '<parent>'; Parts = 'root2', 'b.txt'; Answer = $false }
-            @{ Place = 'a full path above the root'; Base = '<parent>'; Parts = , 'secret.txt'; Answer = $false }
-            @{ Place = 'a full path in the root'; Base = '<root>'; Parts = 'reports', 'b.txt'; Answer = $true }
+        It 'Answers <Answer> without an error for the child path <ChildForm> with the SEC-12 sample' -ForEach @(
+            @{ ChildForm = '../root2/b.txt'; Answer = $false }
+            @{ ChildForm = '<parent>/root2/b.txt'; Answer = $false }
+            @{ ChildForm = '<parent>/secret.txt'; Answer = $false }
+            @{ ChildForm = '<root>/reports/b.txt'; Answer = $true }
         ) {
             # The name of the sibling folder starts with the name of the root. The root is compared
             # with the separator at its end: as text, '<parent>/root2/b.txt' starts with
             # '<parent>/root' too.
-            $childPath = switch ($Base) {
-                '<parent>' { Split-Path -Path $root -Parent }
-                '<root>' { $root }
-                default { $null }
-            }
-            foreach ($part in $Parts) {
-                $childPath = if ($childPath) { Join-Path -Path $childPath -ChildPath $part } else { $part }
-            }
+            $childText = $ChildForm.Replace('<parent>', (Split-Path -Path $root -Parent)).Replace('<root>', $root)
+            $childText = $childText.Replace('/', [string][System.IO.Path]::DirectorySeparatorChar)
 
-            $output = @(Test-PathInRoot -Root $root -ChildPath $childPath -ErrorAction Continue 2>&1)
+            $output = @(Test-PathInRoot -Root $root -ChildPath $childText -ErrorAction Continue 2>&1)
 
             $output | Should-BeCollection -Count 1
             $output[0] | Should-Be $Answer
@@ -677,14 +671,6 @@ Describe 'Content of instruction files and documents' -Tag 'Unit' {
             $rootText = $rootText.Replace('<root>', $root)
             $inFolder = Join-Path -Path 'reports' -ChildPath 'a.txt'
             $output = @(Test-PathInRoot -Root $rootText -ChildPath $inFolder -ErrorAction Continue 2>&1)
-
-            $output | Should-BeCollection -Count 1
-            $output[0] | Should-BeTrue
-        }
-
-        It 'Takes a child path that is a full path with the SEC-12 sample' {
-            $fullChild = Join-Path -Path (Join-Path -Path $root -ChildPath 'reports') -ChildPath 'a.txt'
-            $output = @(Test-PathInRoot -Root $root -ChildPath $fullChild -ErrorAction Continue 2>&1)
 
             $output | Should-BeCollection -Count 1
             $output[0] | Should-BeTrue
