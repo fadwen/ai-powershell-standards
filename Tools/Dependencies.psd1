@@ -117,6 +117,7 @@
             PinnedIn = @{
                 'Templates/Workflows/credential-scan.yml' = 'actions/checkout@{1} # v{0}'
                 'Templates/Workflows/sync-copilot-standards.yml' = 'actions/checkout@{1} # v{0}'
+                'Templates/Workflows/README.md' = '- `actions/checkout` v{0}'
             }
             Commit = '3d3c42e5aac5ba805825da76410c181273ba90b1'
         }
@@ -127,6 +128,7 @@
             Version = '8.1.5'
             PinnedIn = @{
                 'Templates/Workflows/sync-copilot-standards.yml' = 'peter-evans/create-pull-request@{1} # v{0}'
+                'Templates/Workflows/README.md' = '- `peter-evans/create-pull-request` v{0}'
             }
             Commit = 'e5b5aa8e18f676760a46ca8f5678522165749f77'
         }

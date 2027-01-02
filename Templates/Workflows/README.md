@@ -124,6 +124,6 @@ history. The reason is that a scan of one commit passes while a credential is in
 
 ### What it uses
 
-- `actions/checkout` v7.0.1, pinned to a commit.
+- `actions/checkout`, pinned to the same commit as in the sync workflow.
 - The release archive of the scanner. The script downloads the archive from the repository of the
   scanner on GitHub. It compares the archive with the hash above, and then unpacks the archive.
